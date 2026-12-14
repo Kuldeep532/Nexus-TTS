@@ -929,14 +929,24 @@ class MainActivity : ComponentActivity() {
 
             Text("Voice", style = MaterialTheme.typography.titleMedium)
             Box {
-                OutlinedButton(onClick = { voiceMenuExpanded = true }, modifier = Modifier.fillMaxWidth(),
-                    enabled = when (provider) {
-                        "piper" -> languageVoices.isNotEmpty() && !piperBusy
-                        "kokoro" -> kokoroStore.isInstalled() && kokoroLanguageVoices.isNotEmpty()
-                        "supertonic" -> supertonicStore.isInstalled()
-                        "pocket" -> pocketStore.isInstalled() && voiceSamples.hasSample()
-                        else -> selectedSystemVoices.isNotEmpty()
-                    }) {
+                OutlinedButton(onClick = {
+                    when (provider) {
+                        "piper", "kokoro", "supertonic" -> {
+                            downloadsTab = true
+                            settingsTab = false
+                            generateVoiceTab = false
+                        }
+                        "pocket" -> {
+                            if (pocketStore.isInstalled() && voiceSamples.hasSample()) voiceMenuExpanded = true
+                            else {
+                                downloadsTab = false
+                                settingsTab = false
+                                generateVoiceTab = true
+                            }
+                        }
+                        else -> voiceMenuExpanded = true
+                    }
+                }, modifier = Modifier.fillMaxWidth()) {
                     Text(when (provider) {
                         "pocket" -> if (pocketStore.isInstalled()) settings.pocketVoiceName.ifBlank { "My Voice" } else "Generate your personal voice first"
                         "supertonic" -> settings.voiceForLanguage("supertonic", supertonicLanguage).toIntOrNull()?.let { "Speaker ${it + 1}" } ?: "Choose a speaker in Voice Library"
