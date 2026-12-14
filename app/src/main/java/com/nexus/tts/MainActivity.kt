@@ -121,6 +121,18 @@ class MainActivity : ComponentActivity() {
         val systemLanguages = systemVoices.map { it.locale.toLanguageTag() }.distinct().sorted()
         val selectedSystemVoices = systemVoices.filter { it.locale.toLanguageTag() == systemLanguage }
         val languageVoices = piperVoices.filter { it.locale == piperLanguage }
+        val activeVoiceKey = when (provider) {
+            "piper" -> piperVoiceId
+            "kokoro" -> kokoroVoiceId
+            "system" -> settings.systemVoiceName
+            else -> voice
+        }
+        LaunchedEffect(activeVoiceKey) {
+            if (activeVoiceKey.isNotBlank()) {
+                rate = settings.rateForVoice(activeVoiceKey)
+                pitch = settings.pitchForVoice(activeVoiceKey)
+            }
+        }
 
         Column(
             modifier = Modifier
@@ -378,8 +390,8 @@ class MainActivity : ComponentActivity() {
             }
 
             Text("Voice controls", style = MaterialTheme.typography.titleMedium)
-            SliderSetting("Speech rate", rate, 0.5f..3f, enabled = speechRateMode == "custom" && customRateEnabled) { rate = it; settings.rate = it }
-            SliderSetting("Pitch", pitch, 0.5f..2f, enabled = customPitchEnabled) { pitch = it; settings.pitch = it }
+            SliderSetting("Speech rate", rate, 0.5f..3f, enabled = speechRateMode == "custom" && customRateEnabled) { rate = it; settings.setRateForVoice(activeVoiceKey, it) }
+            SliderSetting("Pitch", pitch, 0.5f..2f, enabled = customPitchEnabled) { pitch = it; settings.setPitchForVoice(activeVoiceKey, it) }
             if (speechRateMode == "talkback") Text("Speech rate follows the rate requested by TalkBack. Change this in Settings to enable custom voice speed.")
             if (provider == "piper" || provider == "kokoro") Text("For downloaded offline voices, use Settings > Downloaded Voice Models to set an individual rate and pitch.")
             Button(
