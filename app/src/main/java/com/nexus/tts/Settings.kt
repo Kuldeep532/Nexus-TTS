@@ -38,10 +38,12 @@ class Settings(ctx: Context) {
     fun pitchForVoice(voiceId: String): Float = sp.getFloat("voicePitch:$voiceId", 1f)
     fun setRateForVoice(voiceId: String, value: Float) = sp.edit().putFloat("voiceRate:$voiceId", value).apply()
     fun setPitchForVoice(voiceId: String, value: Float) = sp.edit().putFloat("voicePitch:$voiceId", value).apply()
+    private fun languageKey(language: String): String =
+        java.util.Locale.forLanguageTag(language).language.ifBlank { language.lowercase() }
     fun voiceForLanguage(engine: String, language: String): String =
-        sp.getString("voice:$engine:${language.lowercase()}", "").orEmpty()
+        sp.getString("voice:$engine:${languageKey(language)}", "").orEmpty()
     fun setVoiceForLanguage(engine: String, language: String, voiceId: String) {
-        sp.edit().putString("voice:$engine:${language.lowercase()}", voiceId).apply()
+        sp.edit().putString("voice:$engine:${languageKey(language)}", voiceId).apply()
     }
     fun isVoiceSelected(engine: String, voiceId: String): Boolean =
         sp.all.any { (key, value) ->
