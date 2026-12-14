@@ -27,11 +27,9 @@ class NexusTtsService : TextToSpeechService() {
     override fun onCreate() {
         super.onCreate()
         s = Settings(this)
-        if (s.provider !in setOf("system", "kokoro", "kitten")) s.provider = "system"
-        File(filesDir, "piper-voices").deleteRecursively()
+        if (s.provider !in setOf("system", "piper", "kokoro", "kitten")) s.provider = "system"
         File(filesDir, "pocket-tts").deleteRecursively()
         File(filesDir, "supertonic-3").deleteRecursively()
-        s.clearVoiceSelections("piper")
         s.clearVoiceSelections("pocket")
         s.clearVoiceSelections("supertonic")
         system = SystemProvider(this, { s.systemEngine }, { s.systemVoiceName })
@@ -185,6 +183,16 @@ class NexusTtsService : TextToSpeechService() {
 
     override fun onLoadVoice(name: String?): Int {
         if (name.isNullOrBlank()) return TextToSpeech.ERROR
+        if (name.startsWith("piper:")) {
+            val id = name.removePrefix("piper:")
+            if (id.matches(Regex("[A-Za-z0-9._-]+")) && id in installedPiperVoiceIds()) {
+                s.piperVoiceId = id
+                s.setVoiceForLanguage("piper", localeForPiper(id).language, id)
+                s.provider = "piper"
+                return TextToSpeech.SUCCESS
+            }
+            return TextToSpeech.ERROR
+        }
         if (name.startsWith("kitten:")) {
             val sid = name.removePrefix("kitten:").toIntOrNull()
             if (sid != null && sid in 0..7 && kittenStore.isInstalled()) {
@@ -215,6 +223,7 @@ class NexusTtsService : TextToSpeechService() {
     override fun onIsValidVoiceName(name: String?): Int =
         if (name != null && (
             name == "system:default" ||
+                (name.startsWith("piper:") && name.removePrefix("piper:").matches(Regex("[A-Za-z0-9._-]+")) && name.removePrefix("piper:") in installedPiperVoiceIds()) ||
                 (name.startsWith("kitten:") && (name.removePrefix("kitten:").toIntOrNull() ?: -1) in 0..7 && kittenStore.isInstalled()) ||
                 (name.startsWith("kokoro:") && KokoroVoices.all.any { it.id == name.removePrefix("kokoro:") })
             )
