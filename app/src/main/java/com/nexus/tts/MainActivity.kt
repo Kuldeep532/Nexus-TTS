@@ -711,48 +711,52 @@ class MainActivity : ComponentActivity() {
                 Text("Pocket TTS currently creates personal voices in English. The model is stored on this phone after generation.")
             } else if (downloadsTab) {
                 Text("Voice Library", style = MaterialTheme.typography.headlineSmall)
-                Text("Choose a voice, listen to its sample, and download the model only when you want to use it.")
-                Text("Kitten Nano 0.2 · English · 8 voices", style = MaterialTheme.typography.titleMedium)
-                Text("A compact offline English model with eight speaker choices. Download the model once, then choose any speaker.")
+                Text("Choose a voice and download its model once.")
+                Text("Kitten Nano · English", style = MaterialTheme.typography.titleMedium)
                 val kittenSpeakerNames = listOf("Expr Voice 2 Male", "Expr Voice 2 Female", "Expr Voice 3 Male", "Expr Voice 3 Female", "Expr Voice 4 Male", "Expr Voice 4 Female", "Expr Voice 5 Male", "Expr Voice 5 Female")
-                (0..7).forEach { sid ->
-                    val selected = settings.voiceForLanguage("kitten", "en") == sid.toString()
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            TextButton(onClick = {
-                                if (kittenStore.isInstalled()) playLocalVoiceSample("kitten:$sid", "en-US")
-                                else {
-                                    val speakerAnchors = listOf("speaker-0---expr-voice-2-m", "speaker-1---expr-voice-2-f", "speaker-2---expr-voice-3-m", "speaker-3---expr-voice-3-f", "speaker-4---expr-voice-4-m", "speaker-5---expr-voice-4-f", "speaker-6---expr-voice-5-m", "speaker-7---expr-voice-5-f")
-                                    kokoroMessage = "Download this voice pack to hear the sample."
-                                }
-                            }, modifier = Modifier.weight(1f)) { Text(kittenSpeakerNames[sid]) }
-                            if (selected && settings.provider == "kitten") Text("Currently in use")
-                            if (!kittenStore.isInstalled()) {
-                                TextButton(enabled = !kittenBusy, onClick = {
-                                    kittenBusy = true
-                                    kittenMessage = "Downloading the Kitten English voice model..."
-                                    scope.launch {
-                                        val result = withContext(Dispatchers.IO) { runCatching { kittenStore.download() } }
-                                        result.onSuccess { kittenMessage = "Kitten is downloaded. Choose Use voice to activate a speaker." }
-                                        result.onFailure { error -> kittenMessage = error.message?.take(180) ?: "The Kitten voice model could not be downloaded. Check your connection and storage, then try again." }
-                                        kittenBusy = false
-                                    }
-                                }) { Text(if (kittenBusy) "Downloading" else "Download") }
-                            } else if (!selected || settings.provider != "kitten") {
-                                TextButton(onClick = {
-                                    kittenVoiceSid = sid
-                                    settings.kittenVoiceSid = sid
-                                    settings.setVoiceForLanguage("kitten", "en", sid.toString())
-                                    provider = "kitten"; settings.provider = "kitten"
-                                }) { Text("Use voice") }
-                            }
+                var kittenBrowseExpanded by remember { mutableStateOf(false) }
+                Box {
+                    OutlinedButton(onClick = { kittenBrowseExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(kittenSpeakerNames[kittenVoiceSid.coerceIn(0, 7)])
+                    }
+                    DropdownMenu(expanded = kittenBrowseExpanded, onDismissRequest = { kittenBrowseExpanded = false }) {
+                        kittenSpeakerNames.forEachIndexed { sid, name ->
+                            DropdownMenuItem(text = { Text(name) }, onClick = {
+                                kittenVoiceSid = sid
+                                settings.kittenVoiceSid = sid
+                                settings.setVoiceForLanguage("kitten", "en", sid.toString())
+                                kittenBrowseExpanded = false
+                            })
                         }
+                    }
+                }
+                if (!kittenStore.isInstalled()) {
+                    OutlinedButton(enabled = !kittenBusy, onClick = {
+                        kittenBusy = true
+                        scope.launch {
+                            val result = withContext(Dispatchers.IO) { runCatching { kittenStore.download() } }
+                            kittenMessage = if (result.isSuccess) "Kitten voice is ready." else "Download नहीं हो सका। इंटरनेट और खाली जगह जाँचकर फिर कोशिश करें।"
+                            kittenBusy = false
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(if (kittenBusy) "Downloading…" else "Download Kitten") }
+                } else {
+                    OutlinedButton(onClick = {
+                        settings.kittenVoiceSid = kittenVoiceSid
+                        settings.setVoiceForLanguage("kitten", "en", kittenVoiceSid.toString())
+                        settings.provider = "kitten"
+                        provider = "kitten"
+                        downloadsTab = false
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Use selected Kitten voice") }
+                    TextButton(onClick = { playLocalVoiceSample("kitten:$kittenVoiceSid", "en-US") }) {
+                        Text("Test sample")
                     }
                 }
                 if (kittenBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 Text(kittenMessage)
+                Divider()
                 Text("Kokoro · 54 voices", style = MaterialTheme.typography.titleMedium)
                 var kokoroBrowseLanguageExpanded by remember { mutableStateOf(false) }
+                var kokoroBrowseVoiceExpanded by remember { mutableStateOf(false) }
                 Box {
                     OutlinedButton(onClick = { kokoroBrowseLanguageExpanded = true }, modifier = Modifier.fillMaxWidth()) {
                         Text(java.util.Locale.forLanguageTag(kokoroLanguage).getDisplayName())
@@ -770,40 +774,42 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-                kokoroLanguageVoices.forEach { item ->
-                    val selected = settings.voiceForLanguage("kokoro", item.locale) == item.id
-                    val active = selected && settings.provider == "kokoro"
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            TextButton(onClick = {
-                                if (kokoroStore.isInstalled()) playLocalVoiceSample("kokoro:${item.id}", item.locale)
-                                else {
-                                    val sid = KokoroVoices.all.indexOfFirst { it.id == item.id }
-                                    kokoroMessage = "Download this voice pack to hear the sample."
-                                }
-                            }, modifier = Modifier.weight(1f)) { Text(item.label) }
-                            if (active) Text("Currently in use")
-                            if (!kokoroStore.isInstalled()) {
-                                TextButton(enabled = !kokoroBusy, onClick = {
-                                    kokoroBusy = true
-                                    kokoroMessage = "Downloading the Kokoro voice pack..."
-                                    scope.launch {
-                                        val result = withContext(Dispatchers.IO) { runCatching { kokoroStore.download() } }
-                                        kokoroMessage = if (result.isSuccess) "Kokoro is downloaded. Choose Use voice for this voice." else result.exceptionOrNull()?.message?.take(180) ?: "Kokoro could not be downloaded. Check storage and connection."
-                                        kokoroBusy = false
-                                    }
-                                }) { Text(if (kokoroBusy) "Downloading" else "Download") }
-                            } else if (!active) {
-                                TextButton(onClick = {
-                                    settings.setVoiceForLanguage("kokoro", item.locale, item.id)
-                                    kokoroVoiceId = item.id
-                                    settings.kokoroVoiceId = item.id
-                                    provider = "kokoro"; settings.provider = "kokoro"
-                                }) { Text("Use voice") }
-                            }
+                Box {
+                    OutlinedButton(onClick = { kokoroBrowseVoiceExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(kokoroLanguageVoices.firstOrNull { it.id == kokoroVoiceId }?.label ?: "Choose a Kokoro voice")
+                    }
+                    DropdownMenu(expanded = kokoroBrowseVoiceExpanded, onDismissRequest = { kokoroBrowseVoiceExpanded = false }) {
+                        kokoroLanguageVoices.forEach { item ->
+                            DropdownMenuItem(text = { Text(item.label) }, onClick = {
+                                kokoroVoiceId = item.id
+                                settings.kokoroVoiceId = item.id
+                                settings.setVoiceForLanguage("kokoro", item.locale, item.id)
+                                kokoroBrowseVoiceExpanded = false
+                            })
                         }
                     }
+                }
+                if (!kokoroStore.isInstalled()) {
+                    OutlinedButton(enabled = !kokoroBusy, onClick = {
+                        kokoroBusy = true
+                        scope.launch {
+                            val result = withContext(Dispatchers.IO) { runCatching { kokoroStore.download() } }
+                            kokoroMessage = if (result.isSuccess) "Kokoro voice is ready." else "Download नहीं हो सका। इंटरनेट और खाली जगह जाँचकर फिर कोशिश करें।"
+                            kokoroBusy = false
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(if (kokoroBusy) "Downloading…" else "Download Kokoro") }
+                } else {
+                    OutlinedButton(onClick = {
+                        settings.kokoroVoiceId = kokoroVoiceId
+                        settings.setVoiceForLanguage("kokoro", kokoroLanguage, kokoroVoiceId)
+                        settings.provider = "kokoro"
+                        provider = "kokoro"
+                        downloadsTab = false
+                    }, modifier = Modifier.fillMaxWidth(), enabled = kokoroLanguageVoices.any { it.id == kokoroVoiceId }) {
+                        Text("Use selected Kokoro voice")
+                    }
+                    TextButton(onClick = { playLocalVoiceSample("kokoro:$kokoroVoiceId", kokoroLanguage) },
+                        enabled = kokoroLanguageVoices.any { it.id == kokoroVoiceId }) { Text("Test sample") }
                 }
                 if (kokoroBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 Text(kokoroMessage)
