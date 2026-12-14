@@ -541,27 +541,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-                if (!supertonicStore.isInstalled()) {
-                    Button(
-                        onClick = {
-                            supertonicBusy = true
-                            supertonicMessage = "Downloading the multilingual voice pack..."
-                            scope.launch {
-                                val result = withContext(Dispatchers.IO) { runCatching { supertonicStore.download() } }
-                                result.onSuccess {
-                                    supertonicMessage = "The multilingual voices are ready."
-                                }.onFailure {
-                                    supertonicMessage = "The voice pack could not be downloaded. Please check your connection and free storage, then try again."
-                                }
-                                supertonicBusy = false
-                            }
-                        },
-                        enabled = !supertonicBusy,
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text(if (supertonicBusy) "Downloading..." else "Download Supertonic voices") }
-                    Text(supertonicMessage)
-                    if (supertonicBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                }
+                if (!supertonicStore.isInstalled()) Text("Supertonic downloads automatically when you first play a voice.")
 
                 Text("Kokoro · 54 built-in voices", style = MaterialTheme.typography.titleMedium)
                 Text("Choose a language to browse its voices.")
@@ -603,24 +583,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-                if (!kokoroStore.isInstalled()) {
-                    Button(
-                        onClick = {
-                            kokoroBusy = true
-                            kokoroMessage = "Downloading Kokoro voices..."
-                            scope.launch {
-                                val result = withContext(Dispatchers.IO) { runCatching { kokoroStore.download() } }
-                                result.onSuccess { kokoroMessage = "Kokoro voices are ready to use offline." }
-                                    .onFailure { kokoroMessage = "Kokoro voices could not be downloaded. Please check your connection and free storage." }
-                                kokoroBusy = false
-                            }
-                        },
-                        enabled = !kokoroBusy,
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text(if (kokoroBusy) "Downloading..." else "Download Kokoro voices") }
-                    Text(kokoroMessage)
-                    if (kokoroBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                }
+                if (!kokoroStore.isInstalled()) Text("Kokoro downloads automatically when you first play a voice.")
 
                 Text("Piper · Download individual voices", style = MaterialTheme.typography.titleMedium)
                 Text("Choose a language, listen to a sample, then download only the voices you want.")
