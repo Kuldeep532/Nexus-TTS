@@ -61,3 +61,16 @@ Source code is present for the Piper catalog, Kokoro model downloader and MediaP
 ## Microsoft offline voice status
 
 See [MICROSOFT_OFFLINE.md](MICROSOFT_OFFLINE.md) for the official Microsoft Embedded Speech option, its Android requirements, limited-access approval requirement, and the safe fallback plan. Remote TTS servers cannot provide offline synthesis, and unofficial Edge endpoints are not treated as an official Microsoft integration.
+
+## Voice selection and mixed-language reading
+
+- Speech rate and pitch are editable numeric fields. Rate remains linked to the TalkBack-requested speed unless custom speed is enabled; custom pitch can be enabled separately.
+- The language mode has two choices:
+  - **Optimize**: reads the complete passage using one selected language and voice.
+  - **Auto**: separates Devanagari Hindi and Latin-script English sections, then selects a matching voice for each section. Unsupported offline languages fall back to the selected phone speech engine.
+- The initial phone language comes from the Android device locale. Users can select another language in Nexus TTS without opening Android speech settings.
+- Offline voice packs are downloaded on first actual speech generation. Piper downloads only the selected individual voice; Kokoro and Supertonic download their shared model pack; Pocket TTS downloads its model when a saved personal recording is used.
+- Download management offers playback on voice-card tap and delete actions. Kokoro and Supertonic voices share one model pack, so deleting from one of those voice rows removes the shared pack and all voices in that pack.
+- The Voice screen includes a direct phone-engine test and lists installed phone TTS engines and the selected engine's available voice names. The ordinary speech test uses Nexus TTS, so the two tests help distinguish app-engine problems from phone-engine problems.
+
+These changes have not been APK-build verified or tested on a physical device. APK builds remain manual-only through the GitHub Actions **Run workflow** action.
