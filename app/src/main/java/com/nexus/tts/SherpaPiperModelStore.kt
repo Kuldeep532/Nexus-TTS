@@ -111,6 +111,7 @@ class SherpaPiperModelStore(context: Context) {
             check(archive.length() > 0L) { "The selected voice download was empty." }
             onProgress(DownloadProgress(archive.length(), archive.length(), extracting = true))
             extractSafely(archive, staging)
+            verifyOfficialVoiceLicense(staging)
 
             val model = findModelFile(staging)
                 ?: error("The downloaded voice package does not contain a compatible speech model.")
@@ -138,6 +139,31 @@ class SherpaPiperModelStore(context: Context) {
     }
 
     fun delete(voice: SherpaPiperVoice): Boolean = modelDirectory(voice).deleteRecursively()
+
+    /**
+     * Piper voices have individual dataset/model terms. Keep only packages whose
+     * official MODEL_CARD states a permissive license and does not identify the
+     * known non-commercial Lessac training lineage.
+     */
+    private fun verifyOfficialVoiceLicense(directory: File) {
+        val card = directory.walkTopDown().firstOrNull {
+            it.isFile && it.name.equals("MODEL_CARD", ignoreCase = true)
+        } ?: error("This Piper voice does not include its official license information, so it cannot be installed.")
+
+        val text = card.readText()
+        val license = Regex("(?im)^\\s*License\\s*:\\s*(.+?)\\s*$")
+            .find(text)?.groupValues?.get(1)?.trim()
+            ?: error("The Piper voice license could not be confirmed. This voice was not installed.")
+
+        val normalized = license.lowercase().replace(Regex("[^a-z0-9]"), "")
+        val allowed = normalized in setOf(
+            "cc0", "cc01", "ccby30", "ccby40", "mit", "apache20", "bsd3clause"
+        )
+        val hasRestrictedLineage = text.contains("lessac", ignoreCase = true)
+        require(allowed && !hasRestrictedLineage) {
+            "This Piper voice has restricted or unverified usage terms, so it was not installed. Please choose another voice."
+        }
+    }
 
     private fun extractSafely(archive: File, destination: File) {
         destination.mkdirs()
