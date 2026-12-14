@@ -115,7 +115,7 @@ class MainActivity : ComponentActivity() {
         var voiceMenuExpanded by remember { mutableStateOf(false) }
         var ttsMenuExpanded by remember { mutableStateOf(false) }
         var piperBusy by remember { mutableStateOf(false) }
-        var piperMessage by remember { mutableStateOf("Loading offline voice list...") }
+        var piperMessage by remember { mutableStateOf("Getting available voices...") }
         var pendingPiperVoice by remember { mutableStateOf<SherpaPiperVoice?>(null) }
         var pendingKokoroVoiceId by remember { mutableStateOf("") }
 
@@ -131,7 +131,7 @@ class MainActivity : ComponentActivity() {
                         voiceSampleReady = true
                         pocketMessage = "Your voice sample is saved privately on this phone."
                     }.onFailure {
-                        pocketMessage = it.message ?: "This audio sample could not be used. Please choose a WAV recording."
+                        pocketMessage = "This recording could not be used. Please choose a clear WAV audio file."
                     }
                 }
             }
@@ -151,7 +151,7 @@ class MainActivity : ComponentActivity() {
                 piperMessage = if (voices.isEmpty()) "No offline voices are available." else
                     "${voices.size} offline voice choices are available."
             }.onFailure {
-                piperMessage = it.message ?: "The offline voice list could not be loaded."
+                piperMessage = "The voice list is temporarily unavailable. Please try again later."
             }
         }
 
@@ -243,7 +243,7 @@ class MainActivity : ComponentActivity() {
                 OutlinedTextField(value = replacements, onValueChange = { replacements = it; settings.replacements = it },
                     label = { Text("Pronunciation replacements") }, supportingText = { Text("One rule per line: word=replacement") },
                     modifier = Modifier.fillMaxWidth(), minLines = 3)
-                Text("These profiles tune local Piper and Kokoro speech. Installed phone engines and online voices use their own processing behavior.")
+                Text("Custom speed and pitch settings apply to supported downloaded voices. Other phone voices use their own settings.")
                 Text("Performance mode", style = MaterialTheme.typography.titleMedium)
                 var performanceMenuExpanded by remember { mutableStateOf(false) }
                 Box {
@@ -257,10 +257,10 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 Text(when (performanceMode) {
-                    "optimize" -> "Optimize prioritizes stable audio processing and controlled memory use. It cannot guarantee that Android or a voice model will never lag or close."
-                    "all" -> "All uses the largest supported synthesis capacity. It may use more memory and battery."
-                    "mix" -> "Mix uses a medium synthesis capacity to balance responsiveness and resources."
-                    else -> "Auto uses balanced settings for the selected voice engine."
+                    "optimize" -> "Uses less memory to help keep speech smooth on phones with limited storage or memory."
+                    "all" -> "Uses more processing power and may use more battery."
+                    "mix" -> "Balances speech speed with battery and memory use."
+                    else -> "Automatically chooses balanced settings for your phone."
                 })
                 SliderSetting("Speech volume", volume, 0f..1f) { volume = it; settings.volume = it }
                 Button(
@@ -346,7 +346,7 @@ class MainActivity : ComponentActivity() {
                                 pocketProgress = 1f
                                 pocketMessage = "Your offline voice is ready. Open the Voice tab and select Pocket TTS to use it."
                             }.onFailure {
-                                pocketMessage = it.message ?: "The offline voice could not be prepared. Please try again."
+                                pocketMessage = "Your voice could not be prepared. Please check the recording and free storage, then try again."
                             }
                             pocketBusy = false
                         }
@@ -371,7 +371,7 @@ class MainActivity : ComponentActivity() {
                     ) { Text("Delete saved voice sample") }
                 }
                 Text(pocketMessage)
-                Text("The current offline cloning model is English-focused. Other languages and larger voice models will be added only when their Android support and usage licences are verified.")
+                Text("Pocket TTS currently creates personal voices in English. Supertonic 3 provides additional offline languages and ready-made voices.")
             } else if (downloadsTab) {
                 Text("Voice Library", style = MaterialTheme.typography.headlineSmall)
                 Text("Listen to a voice sample first. Download only the voices you want.")
@@ -708,7 +708,7 @@ class MainActivity : ComponentActivity() {
                     Text(speechStatus, style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            Text("1. TTS", style = MaterialTheme.typography.titleMedium)
+            Text("Voice engine", style = MaterialTheme.typography.titleMedium)
             Box {
                 OutlinedButton(onClick = { ttsMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(when (provider) {
@@ -767,7 +767,7 @@ class MainActivity : ComponentActivity() {
                             java.util.Locale.forLanguageTag(it).getDisplayName()
                         } ?: "Choose Kokoro language"
                         "piper" -> piperLanguages.firstOrNull { it == piperLanguage }
-                            ?.let { java.util.Locale.forLanguageTag(it).getDisplayName() } ?: "Loading offline languages"
+                            ?.let { java.util.Locale.forLanguageTag(it).getDisplayName() } ?: "Loading available languages"
                         else -> systemLanguages.firstOrNull { it == systemLanguage }
                             ?.let { java.util.Locale.forLanguageTag(it).getDisplayName() } ?: "Choose language"
                     })
@@ -885,16 +885,16 @@ class MainActivity : ComponentActivity() {
                 if (piperBusy) CircularProgressIndicator()
             }
             if (provider == "system" && systemVoices.isEmpty()) {
-                Text("No voices were reported by this engine. Download a voice in Android text-to-speech settings.")
+                Text("No voices are available from this phone service yet. You can add voices in your phone's speech settings.")
                 OutlinedButton(onClick = { startActivity(Intent("com.android.settings.TTS_SETTINGS")) },
-                    modifier = Modifier.fillMaxWidth()) { Text("Open phone voice settings") }
+                    modifier = Modifier.fillMaxWidth()) { Text("Open phone speech settings") }
             }
 
             Text("Voice controls", style = MaterialTheme.typography.titleMedium)
             SliderSetting("Speech rate", rate, 0.5f..3f, enabled = speechRateMode == "custom" && customRateEnabled) { rate = it; settings.setRateForVoice(activeVoiceKey, it) }
             SliderSetting("Pitch", pitch, 0.5f..2f, enabled = customPitchEnabled) { pitch = it; settings.setPitchForVoice(activeVoiceKey, it) }
             if (speechRateMode == "talkback") Text("Speech rate follows the rate requested by TalkBack. Change this in Settings to enable custom voice speed.")
-            if (provider == "piper" || provider == "kokoro") Text("For downloaded offline voices, use Settings > Downloaded Voice Models to set an individual rate and pitch.")
+            if (provider == "piper" || provider == "kokoro") Text("You can save different speed and pitch settings for each downloaded voice in the Downloads tab.")
             }
           }
           NavigationBar {
@@ -933,7 +933,7 @@ class MainActivity : ComponentActivity() {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Selected voice: $kokoroVoiceId")
                         Text("Language: " + java.util.Locale.forLanguageTag(KokoroVoices.all.firstOrNull { it.id == kokoroVoiceId }?.locale ?: "en-US").getDisplayName())
-                        Text("These controls affect this voice only. Enable custom rate or pitch in Settings to use these values. Pitch adjustment may also change playback duration in the current offline engines.")
+                        Text("These settings are saved for this voice. Turn on custom speed or pitch in Settings to use them.")
                         SliderSetting("Speech rate", voiceRateEdit, 0.5f..2f) { voiceRateEdit = it }
                         SliderSetting("Pitch", voicePitchEdit, 0.7f..1.4f) { voicePitchEdit = it }
                     }
@@ -1002,7 +1002,7 @@ class MainActivity : ComponentActivity() {
                                     piperMessage = "${candidate.name} is downloaded and selected."
                                     pendingPiperVoice = null
                                 }.onFailure {
-                                    piperMessage = it.message ?: "This voice could not be downloaded."
+                                    piperMessage = "This voice could not be downloaded. Please check your connection and available storage."
                                 }
                                 piperBusy = false
                             }
@@ -1053,7 +1053,7 @@ class MainActivity : ComponentActivity() {
                                 kokoroMessage = "Kokoro is downloaded and ready for offline speech."
                                 pendingKokoroVoiceId = ""
                             }.onFailure {
-                                kokoroMessage = it.message ?: "The Kokoro model could not be downloaded."
+                                kokoroMessage = "Kokoro voices could not be downloaded. Please check your connection and available storage."
                             }
                             kokoroBusy = false
                         }
