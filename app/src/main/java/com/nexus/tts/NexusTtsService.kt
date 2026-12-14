@@ -94,9 +94,6 @@ class NexusTtsService : TextToSpeechService() {
     override fun onGetLanguage(): Array<String> = arrayOf(lang, country, "")
 
     override fun onGetVoices(): List<Voice> {
-        if (s.provider == "kokoro" && kokoroStore.isInstalled()) {
-            kokoro.warmUp(s.rateForVoice(s.kokoroVoiceId))
-        }
         val offlineVoices = installedPiperVoiceIds().map { id ->
             Voice(
                 "piper:$id",
@@ -229,7 +226,6 @@ class NexusTtsService : TextToSpeechService() {
                 s.kokoroVoiceId = id
                 KokoroVoices.all.firstOrNull { it.id == id }?.let { s.setVoiceForLanguage("kokoro", it.locale, id) }
                 s.provider = "kokoro"
-                kokoro.warmUp(s.rateForVoice(id))
                 return TextToSpeech.SUCCESS
             }
             return TextToSpeech.ERROR
@@ -254,11 +250,11 @@ class NexusTtsService : TextToSpeechService() {
     }
 
     override fun onDestroy() {
-        piper.release()
-        if (::kokoro.isInitialized) kokoro.release()
-        if (::pocket.isInitialized) pocket.release()
-        if (::supertonic.isInitialized) supertonic.release()
-        if (::kitten.isInitialized) kitten.release()
+        runCatching { if (::piper.isInitialized) piper.release() }
+        runCatching { if (::kokoro.isInitialized) kokoro.release() }
+        runCatching { if (::pocket.isInitialized) pocket.release() }
+        runCatching { if (::supertonic.isInitialized) supertonic.release() }
+        runCatching { if (::kitten.isInitialized) kitten.release() }
         super.onDestroy()
     }
 
