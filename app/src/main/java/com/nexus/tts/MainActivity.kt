@@ -83,6 +83,9 @@ class MainActivity : ComponentActivity() {
         var voicePitchEdit by remember { mutableFloatStateOf(1f) }
         var replacements by remember { mutableStateOf(settings.replacements) }
         var testEngine by remember { mutableStateOf<TextToSpeech?>(null) }
+        var speechText by remember { mutableStateOf("नमस्ते। यह Nexus TTS का परीक्षण है।") }
+        var speechStatus by remember { mutableStateOf("अपना टेक्स्ट लिखें और आवाज़ जाँचें।") }
+        var speechPlaying by remember { mutableStateOf(false) }
         var piperVoices by remember { mutableStateOf(emptyList<SherpaPiperVoice>()) }
         var piperLanguage by remember { mutableStateOf("") }
         var piperVoiceId by remember { mutableStateOf(settings.piperVoiceId) }
@@ -167,20 +170,17 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        Column(
+        Column(modifier = Modifier.fillMaxSize()) {
+          Column(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .statusBarsPadding()
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+          ) {
             Text("Nexus TTS", style = MaterialTheme.typography.headlineMedium)
-            TabRow(selectedTabIndex = when { settingsTab -> 2; generateVoiceTab -> 1; else -> 0 }) {
-                Tab(selected = !settingsTab && !generateVoiceTab, onClick = { settingsTab = false; generateVoiceTab = false }, text = { Text("Voice") })
-                Tab(selected = generateVoiceTab, onClick = { settingsTab = false; generateVoiceTab = true }, text = { Text("Generate Your Own Voice") })
-                Tab(selected = settingsTab, onClick = { settingsTab = true; generateVoiceTab = false }, text = { Text("Settings") })
-            }
             if (settingsTab) {
                 Text("Speech and Number Controls", style = MaterialTheme.typography.titleLarge)
                 Text("Number reading style", style = MaterialTheme.typography.titleMedium)
@@ -349,6 +349,74 @@ class MainActivity : ComponentActivity() {
                 Text(pocketMessage)
                 Text("The current offline cloning model is English-focused. Other languages and larger voice models will be added only when their Android support and usage licences are verified.")
             } else {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("Speech test", style = MaterialTheme.typography.titleLarge)
+                    Text("यहाँ टेक्स्ट लिखकर चुनी हुई TTS आवाज़ जाँचें।")
+                    OutlinedTextField(
+                        value = speechText,
+                        onValueChange = { speechText = it },
+                        label = { Text("Text to speak") },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 3,
+                        maxLines = 7
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        Button(
+                            onClick = {
+                                val sample = speechText.trim()
+                                if (sample.isBlank()) {
+                                    speechStatus = "पहले बोलने के लिए टेक्स्ट लिखें।"
+                                } else {
+                                    testEngine?.stop()
+                                    testEngine?.shutdown()
+                                    speechPlaying = false
+                                    testEngine = TextToSpeech(this@MainActivity, { status ->
+                                        if (status == TextToSpeech.SUCCESS) {
+                                            testEngine?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                                                override fun onStart(id: String?) {
+                                                    speechPlaying = true
+                                                    speechStatus = "आवाज़ चल रही है।"
+                                                }
+                                                override fun onDone(id: String?) {
+                                                    speechPlaying = false
+                                                    speechStatus = "परीक्षण पूरा हुआ।"
+                                                }
+                                                override fun onError(id: String?) {
+                                                    speechPlaying = false
+                                                    speechStatus = "आवाज़ नहीं चल सकी। चुनी हुई आवाज़ और डाउनलोड स्थिति जाँचें।"
+                                                }
+                                            })
+                                            val result = testEngine?.speak(sample, TextToSpeech.QUEUE_FLUSH, null, "nexus-screen-test")
+                                            if (result == TextToSpeech.ERROR) {
+                                                speechStatus = "आवाज़ शुरू नहीं हो सकी।"
+                                            } else {
+                                                speechStatus = "आवाज़ शुरू की जा रही है।"
+                                            }
+                                        } else {
+                                            speechPlaying = false
+                                            speechStatus = "फोन का TTS इंजन शुरू नहीं हो सका।"
+                                        }
+                                    }, packageName)
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Test speech") }
+                        OutlinedButton(
+                            onClick = {
+                                testEngine?.stop()
+                                speechPlaying = false
+                                speechStatus = "आवाज़ रोक दी गई।"
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Stop") }
+                    }
+                    Text(speechStatus, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
             Text("1. TTS", style = MaterialTheme.typography.titleMedium)
             Box {
                 OutlinedButton(onClick = { ttsMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
@@ -541,6 +609,27 @@ class MainActivity : ComponentActivity() {
             if (speechRateMode == "talkback") Text("Speech rate follows the rate requested by TalkBack. Change this in Settings to enable custom voice speed.")
             if (provider == "piper" || provider == "kokoro") Text("For downloaded offline voices, use Settings > Downloaded Voice Models to set an individual rate and pitch.")
             }
+          }
+          NavigationBar {
+              NavigationBarItem(
+                  selected = !settingsTab && !generateVoiceTab,
+                  onClick = { settingsTab = false; generateVoiceTab = false },
+                  icon = { Text("TTS") },
+                  label = { Text("Voice") }
+              )
+              NavigationBarItem(
+                  selected = generateVoiceTab,
+                  onClick = { settingsTab = false; generateVoiceTab = true },
+                  icon = { Text("VOICE") },
+                  label = { Text("My Voice") }
+              )
+              NavigationBarItem(
+                  selected = settingsTab,
+                  onClick = { settingsTab = true; generateVoiceTab = false },
+                  icon = { Text("SET") },
+                  label = { Text("Settings") }
+              )
+          }
         }
 
         if (showKokoroVoiceSettings) {
