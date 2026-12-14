@@ -222,6 +222,9 @@ class MainActivity : ComponentActivity() {
                 pitch = it
                 settings.pitch = it
             }
+            if (provider == "piper") {
+                Text("Piper voices currently use their natural pitch. This pitch control applies to the other voice sources.")
+            }
             SliderSetting("Volume", volume, 0f..1f) {
                 volume = it
                 settings.volume = it
