@@ -26,6 +26,13 @@ The workflow runs only when started manually. It does not run for every code cha
 ## Android project
 - Application ID: `com.nexus.tts`
 - Minimum Android version: Android 7.0 (API 24)
+## Official Sherpa Piper catalog
+
+- Added discovery of the official sherpa-onnx `tts-models` release catalog.
+- The catalog lists Piper bundles in sherpa-onnx's expected model format, including locale, voice name, quality tier, quantization, and archive size.
+- This is catalog discovery only. Archive download/extraction, model loading, playback, voice selection, and TalkBack verification are still pending.
+- Individual model licenses must be checked before redistribution or bundling.
+
 ## Offline voice library foundation
 
 - Added an on-demand Piper catalog reader backed by the upstream Piper voice catalog.
