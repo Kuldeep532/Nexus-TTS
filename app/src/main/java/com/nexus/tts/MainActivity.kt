@@ -201,7 +201,8 @@ class MainActivity : ComponentActivity() {
                     val locale = java.util.Locale.forLanguageTag(languageTag)
                     testEngine?.setLanguage(locale)
                     testEngine?.voice = android.speech.tts.Voice(voiceName, locale, android.speech.tts.Voice.QUALITY_HIGH, android.speech.tts.Voice.LATENCY_NORMAL, false, emptySet())
-                    testEngine?.speak("Hello! This is a sample of this voice.", TextToSpeech.QUEUE_FLUSH, null, "nexus-voice-preview")
+                    val sampleText = if (locale.language.equals("hi", true)) "नमस्ते। यह चुनी हुई आवाज़ का नमूना है।" else "Hello! This is a sample of this voice."
+                    testEngine?.speak(sampleText, TextToSpeech.QUEUE_FLUSH, null, "nexus-voice-preview")
                 }
             }, packageName)
         }
