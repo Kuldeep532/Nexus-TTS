@@ -170,8 +170,8 @@ class MainActivity : ComponentActivity() {
                 if (status == TextToSpeech.SUCCESS) {
                     systemVoices.clear()
                     systemVoices.addAll(probe.voices?.toList().orEmpty())
-                    if (systemVoices.none { it.locale.toLanguageTag() == systemLanguage }) {
-                        systemLanguage = systemVoices.firstOrNull()?.locale?.toLanguageTag().orEmpty()
+                    if (systemLanguage.isBlank()) {
+                        systemLanguage = java.util.Locale.getDefault().toLanguageTag()
                         settings.systemLanguage = systemLanguage
                     }
                 }
