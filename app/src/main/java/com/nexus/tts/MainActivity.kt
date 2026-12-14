@@ -974,6 +974,8 @@ class MainActivity : ComponentActivity() {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Phone TTS check", style = MaterialTheme.typography.titleMedium)
                     Text("Phone engine: " + (installedEngines.firstOrNull { it.first == engine }?.second ?: "Not selected"))
+                    Text("Available phone engines")
+                    installedEngines.forEach { item -> Text(item.second) }
                     Text(systemVoices.size.toString() + " phone voices found for this engine.")
                     systemVoices.forEach { item -> Text(item.name + " — " + item.locale.getDisplayName()) }
                     OutlinedButton(onClick = {
@@ -986,6 +988,11 @@ class MainActivity : ComponentActivity() {
                                 val voices = phoneTestEngine?.voices.orEmpty()
                                 val chosen = voices.firstOrNull { it.locale.language.equals(locale.language, true) } ?: voices.firstOrNull()
                                 if (chosen != null) phoneTestEngine?.voice = chosen
+                                phoneTestEngine?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                                    override fun onStart(id: String?) { phoneTtsStatus = "Phone speech is playing." }
+                                    override fun onDone(id: String?) { phoneTtsStatus = "Phone TTS test completed." }
+                                    override fun onError(id: String?) { phoneTtsStatus = "Phone TTS could not play the test." }
+                                })
                                 val result = phoneTestEngine?.speak("This is a direct test of your phone text to speech engine.", TextToSpeech.QUEUE_FLUSH, null, "nexus-phone-tts-check")
                                 phoneTtsStatus = if (result == TextToSpeech.ERROR) "The phone engine could not start speech." else "The phone engine accepted the test."
                             } else phoneTtsStatus = "The selected phone speech engine could not start."
