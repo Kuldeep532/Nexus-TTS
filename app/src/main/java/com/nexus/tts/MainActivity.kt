@@ -526,18 +526,19 @@ class MainActivity : ComponentActivity() {
                         ) {
                             Text("Speaker ${sid + 1}", modifier = Modifier.weight(1f))
                             TextButton(onClick = {
-                                if (supertonicStore.isInstalled()) {
-                                    supertonicLanguage = "en"
-                                    settings.supertonicLanguage = "en"
-                                    supertonicVoiceSid = sid
-                                    settings.supertonicVoiceSid = sid
-                                    playLocalVoiceSample("supertonic:$sid", "en-US")
-                                } else {
-                                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
-                                        "https://k2-fsa.github.io/sherpa/onnx/tts/all/English/supertonic-3-en.html#speaker-$sid"
-                                    )))
-                                }
-                            }) { Text("Test") }
+                                supertonicLanguage = "en"
+                                settings.supertonicLanguage = "en"
+                                supertonicVoiceSid = sid
+                                settings.supertonicVoiceSid = sid
+                                playLocalVoiceSample("supertonic:$sid", "en-US")
+                            }) { Text("Play") }
+                            if (supertonicStore.isInstalled()) {
+                                TextButton(onClick = {
+                                    supertonicStore.delete()
+                                    if (settings.provider == "supertonic") { settings.provider = "system"; provider = "system" }
+                                    supertonicMessage = "The shared Supertonic model and all its speakers were deleted."
+                                }) { Text("Delete") }
+                            }
                         }
                     }
                 }
@@ -570,16 +571,17 @@ class MainActivity : ComponentActivity() {
                         ) {
                             Text(item.label, modifier = Modifier.weight(1f))
                             TextButton(onClick = {
-                                if (kokoroStore.isInstalled()) {
-                                    kokoroVoiceId = item.id
-                                    settings.kokoroVoiceId = item.id
-                                    playLocalVoiceSample("kokoro:${item.id}", item.locale)
-                                } else {
-                                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
-                                        "https://k2-fsa.github.io/sherpa/onnx/tts/all/Chinese-English/kokoro-multi-lang-v1_0.html#speaker-$sid"
-                                    )))
-                                }
-                            }) { Text("Test") }
+                                kokoroVoiceId = item.id
+                                settings.kokoroVoiceId = item.id
+                                playLocalVoiceSample("kokoro:${item.id}", item.locale)
+                            }) { Text("Play") }
+                            if (kokoroStore.isInstalled()) {
+                                TextButton(onClick = {
+                                    kokoroStore.delete()
+                                    if (settings.provider == "kokoro") { settings.provider = "system"; provider = "system" }
+                                    kokoroMessage = "The shared Kokoro model and all its voices were deleted."
+                                }) { Text("Delete") }
+                            }
                         }
                     }
                 }
