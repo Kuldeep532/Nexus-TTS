@@ -11,6 +11,13 @@ Nexus TTS is an Android text-to-speech app designed for clear, accessible speech
 - **Pocket TTS personal voice:** Personal voice workflow, subject to its recording and model preparation requirements.
 - **Installed Android speech engines:** Voices supplied by an engine already installed on the phone. Availability and terms remain with that provider.
 
+### Reading preferences
+- Language detection can be turned on or off. Mixed Language switches between Hindi and English by script; Auto Language chooses the dominant Hindi or English script for the full text.
+- Preferred language is Hindi or English. Other detected languages can fall back to the preferred language.
+- Symbol processing offers None, Some, Most and All. Emoji processing can be enabled to speak names for common emoji.
+- Number processing can be turned off. Numbers up to five digits and longer numbers have separate Full number, Individual digits and Pairs of digits choices.
+- Nexus TTS output sample rate can be selected from 16, 22.05, 24, 44.1 and 48 kHz. These output and reading controls apply to Nexus TTS generated speech; installed engines may manage their own audio behavior.
+
 Microsoft Edge Read Aloud / unofficial online voice endpoints are not part of the app. Nexus TTS does not connect to a Microsoft online voice catalogue or use unofficial Microsoft voice endpoints. A Microsoft voice can appear only if it is supplied by an officially installed Android speech engine on the device.
 
 ## Voice licensing
@@ -32,7 +39,7 @@ A license check is a conservative software filter, not a legal opinion or a guar
 - After a voice is selected, one small **Test Voice** button plays a fixed sample.
 - Voice Library offers downloadable Piper, Kokoro and Kitten offline models. Kokoro uses one shared model bundle containing all 54 voice profiles: choose a voice, download the shared bundle once, then press Use selected voice. A separate language picker is not shown for Kokoro; the selected voice determines its language. Kokoro uses streaming PCM output, starts model warm-up when Android selects a voice, uses GPU acceleration when supported, falls back to CPU when necessary, and keeps its compiled model cache in app-private storage for faster later starts.
 - Downloaded voice models remain on the phone until the user deletes them.
-- The app keeps a two-tab bottom navigation: Configure and Settings. Voice Library and downloaded voice management are available from Settings.
+- The app uses four bottom tabs: Configure, My Voices, Generate Voice and Settings. My Voices opens downloaded voice management; Generate Voice guides the user through importing a short WAV reference and preparing the offline Pocket TTS engine.
 - Configure includes engine, language and voice selection, a working voice preview, and per-voice speech-rate and pitch sliders that save as they change.
 - Settings includes mixed Hindi/English language detection, primary-language selection, symbol and emoji handling, number reading, performance and volume controls, downloaded voice management, and app information.
 - Voice previews do not use embedded web pages.
