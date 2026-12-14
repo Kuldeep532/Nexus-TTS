@@ -153,10 +153,10 @@ class MainActivity : ComponentActivity() {
                 var numberMenuExpanded by remember { mutableStateOf(false) }
                 Box {
                     OutlinedButton(onClick = { numberMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(when (numberMode) { "whole" -> "Read numbers as whole numbers"; "digits" -> "Read every digit separately"; "groups" -> "Read digits in groups"; else -> "Automatic (language-aware)" })
+                        Text(when (numberMode) { "whole" -> "Read numbers as whole numbers"; "digits" -> "Read every digit separately"; "groups" -> "Digital announcement (94 77 46)"; else -> "Automatic (language-aware)" })
                     }
                     DropdownMenu(expanded = numberMenuExpanded, onDismissRequest = { numberMenuExpanded = false }) {
-                        listOf("automatic" to "Automatic (language-aware)", "whole" to "Read numbers as whole numbers", "digits" to "Read every digit separately", "groups" to "Read digits in groups").forEach { (value, label) ->
+                        listOf("automatic" to "Automatic (language-aware)", "whole" to "Read numbers as whole numbers", "digits" to "Read every digit separately", "groups" to "Digital announcement (94 77 46)").forEach { (value, label) ->
                             DropdownMenuItem(text = { Text(label) }, onClick = { numberMode = value; settings.numberMode = value; numberMenuExpanded = false })
                         }
                     }
@@ -170,6 +170,7 @@ class MainActivity : ComponentActivity() {
                 }
                 SettingSwitch("Allow custom speech rate", customRateEnabled) { customRateEnabled = it; settings.customRateEnabled = it }
                 SettingSwitch("Allow custom pitch", customPitchEnabled) { customPitchEnabled = it; settings.customPitchEnabled = it }
+                Text("These number options affect text spoken through Nexus TTS. Incoming-call announcements also depend on the phone app and its caller announcement settings.")
                 Text("Symbol controls", style = MaterialTheme.typography.titleMedium)
                 SettingSwitch("Block emojis", blockEmojis) { blockEmojis = it; settings.blockEmojis = it }
                 SettingSwitch("Skip symbols", blockSymbols) { blockSymbols = it; settings.blockSymbols = it }
@@ -212,6 +213,17 @@ class MainActivity : ComponentActivity() {
                     }, modifier = Modifier.fillMaxWidth()) { Text("${model.name}, ${model.languageName}, ${model.quality}") }
                 }
                 SliderSetting("Speech volume", volume, 0f..1f) { volume = it; settings.volume = it }
+                Button(
+                    onClick = {
+                        testEngine?.shutdown()
+                        testEngine = TextToSpeech(this@MainActivity, { status ->
+                            if (status == TextToSpeech.SUCCESS) {
+                                testEngine?.speak("This is Nexus TTS. Speech test.", TextToSpeech.QUEUE_FLUSH, null, "nexus-tts-test")
+                            }
+                        }, packageName)
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Test voice") }
                 Text("App Information", style = MaterialTheme.typography.titleLarge)
                 Text("Nexus TTS")
                 Text("Version 1.0")
@@ -394,24 +406,6 @@ class MainActivity : ComponentActivity() {
             SliderSetting("Pitch", pitch, 0.5f..2f, enabled = customPitchEnabled) { pitch = it; settings.setPitchForVoice(activeVoiceKey, it) }
             if (speechRateMode == "talkback") Text("Speech rate follows the rate requested by TalkBack. Change this in Settings to enable custom voice speed.")
             if (provider == "piper" || provider == "kokoro") Text("For downloaded offline voices, use Settings > Downloaded Voice Models to set an individual rate and pitch.")
-            Button(
-                onClick = {
-                    testEngine?.shutdown()
-                    testEngine = TextToSpeech(this@MainActivity, { status ->
-                        if (status == TextToSpeech.SUCCESS) {
-                            testEngine?.speak(
-                                "This is Nexus TTS. Speech test.",
-                                TextToSpeech.QUEUE_FLUSH,
-                                null,
-                                "nexus-tts-test"
-                            )
-                        }
-                    }, packageName)
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Test voice")
-                }
             }
             }
         }
