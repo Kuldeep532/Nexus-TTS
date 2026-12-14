@@ -1,0 +1,142 @@
+package com.nexus.tts
+
+import android.content.Context
+import com.github.csukuangfj.piper.phonemize.piperPhonemizeInitialize
+import com.github.csukuangfj.piper.phonemize.piperPhonemizeText
+import com.k2fsa.sherpa.onnx.GenerationConfig
+import com.k2fsa.sherpa.onnx.OfflineTts
+import com.k2fsa.sherpa.onnx.getOfflineTtsConfig
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.Locale
+
+/**
+ * Local Piper synthesis through the official sherpa-onnx Android runtime.
+ * Model packages must first be installed by SherpaPiperModelStore.
+ */
+class SherpaPiperProvider(
+    context: Context,
+    private val selectedVoiceId: () -> String
+) : VoiceProvider {
+    private val appContext = context.applicationContext
+    private val lock = Any()
+
+    @Volatile private var loadedVoiceId: String? = null
+    @Volatile private var engine: OfflineTts? = null
+
+    override fun synthesize(
+        text: String,
+        lang: String,
+        rate: Float,
+        pitch: Float,
+        volume: Float,
+        sink: PcmSink,
+        isCancelled: () -> Boolean
+    ): Boolean {
+        if (isCancelled()) return false
+
+        val voiceId = selectedVoiceId()
+        if (!voiceId.matches(Regex("[A-Za-z0-9._-]+"))) return false
+
+        val tts = try {
+            loadVoice(voiceId)
+        } catch (_: Exception) {
+            return false
+        }
+
+        val phonemeLanguage = tts.lang().ifBlank {
+            voiceId.substringBefore('-').replace('_', '-').lowercase(Locale.ROOT)
+        }
+        val phonemes = try {
+            piperPhonemizeText(text, phonemeLanguage)?.use { result ->
+                Array(result.numSentences) { index -> result.getPhonemes(index) }
+            } ?: return false
+        } catch (_: Exception) {
+            return false
+        }
+
+        if (phonemes.isEmpty() || isCancelled()) return false
+
+        var audioStarted = false
+        var audioWritten = false
+        return try {
+            val generation = GenerationConfig(
+                speed = rate.coerceIn(0.5f, 2.0f),
+                phonemeCodepoints = phonemes
+            )
+            tts.generateWithConfigAndCallback("", generation) { samples ->
+                if (isCancelled()) {
+                    0
+                } else {
+                    if (!audioStarted) {
+                        sink.start(tts.sampleRate(), 1)
+                        audioStarted = true
+                    }
+                    val pcm = toPcm16(samples, volume.coerceIn(0f, 2f))
+                    if (pcm.isNotEmpty()) {
+                        sink.write(pcm, 0, pcm.size)
+                        audioWritten = true
+                    }
+                    1
+                }
+            }
+            !isCancelled() && audioWritten
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun loadVoice(voiceId: String): OfflineTts = synchronized(lock) {
+        if (loadedVoiceId == voiceId) engine?.let { return it }
+
+        engine?.release()
+        engine = null
+        loadedVoiceId = null
+
+        val directory = File(appContext.filesDir, "piper-voices/$voiceId")
+        require(directory.isDirectory) { "This offline voice has not been downloaded." }
+        val model = directory.walkTopDown()
+            .firstOrNull { it.isFile && it.extension.equals("onnx", ignoreCase = true) }
+            ?: error("The offline voice model is missing.")
+        require(directory.walkTopDown().any { it.isFile && it.name == "tokens.txt" }) {
+            "The offline voice data is incomplete."
+        }
+
+        initializePhonemizer()
+        val config = getOfflineTtsConfig(
+            modelDir = model.parentFile?.absolutePath ?: directory.absolutePath,
+            modelName = model.name,
+            numThreads = maxOf(1, minOf(4, Runtime.getRuntime().availableProcessors()))
+        )
+        val created = OfflineTts(assetManager = null, config = config)
+        engine = created
+        loadedVoiceId = voiceId
+        created
+    }
+
+    private fun toPcm16(samples: FloatArray, volume: Float): ByteArray {
+        val buffer = ByteBuffer.allocate(samples.size * 2).order(ByteOrder.LITTLE_ENDIAN)
+        samples.forEach { sample ->
+            val scaled = (sample * volume).coerceIn(-1f, 1f)
+            buffer.putShort((scaled * Short.MAX_VALUE).toInt().toShort())
+        }
+        return buffer.array()
+    }
+
+    companion object {
+        @Volatile private var phonemizerInitialized = false
+        private val phonemizerLock = Any()
+
+        private fun initializePhonemizer() {
+            if (phonemizerInitialized) return
+            synchronized(phonemizerLock) {
+                if (!phonemizerInitialized) {
+                    // The library carries its own phonemizer data; no network is needed.
+                    piperPhonemizeInitialize()
+                    phonemizerInitialized = true
+                }
+            }
+        }
+    }
+}
