@@ -452,19 +452,10 @@ class NexusTtsService : TextToSpeechService() {
                     else if (s.otherLanguageBehavior == "primary") s.preferredLanguage else language
                 if (detectionEnabled && requestedMode in setOf("auto", "mixed")) {
                     chooseLanguageVoice(synthesisLanguage)
+                } else if (!detectionEnabled) {
+                    chooseLanguageVoice(s.preferredLanguage)
                 }
-                val tag = if (detectionEnabled && requestedMode in setOf("auto", "mixed")) {
-                    Locale.forLanguageTag(synthesisLanguage).toLanguageTag()
-                } else {
-                    when (originalProvider) {
-                        "piper" -> Locale.forLanguageTag(originalPiperVoice.substringBefore('-').replace('_', '-')).toLanguageTag()
-                        "kokoro" -> KokoroVoices.all.firstOrNull { it.id == originalKokoroVoice }?.locale ?: requestTag
-                        "pocket" -> "en-US"
-                        "supertonic" -> originalSupertonicLanguage
-                        "kitten" -> "en-US"
-                        else -> s.preferredLanguage.ifBlank { requestTag }
-                    }
-                }
+                val tag = Locale.forLanguageTag(synthesisLanguage).toLanguageTag()
                 val currentVoiceKey = voiceKey()
                 val rate = if (useCustomRate) s.rateForVoice(currentVoiceKey) else talkBackRate
                 val pitch = if (s.customPitchEnabled) s.pitchForVoice(currentVoiceKey)
