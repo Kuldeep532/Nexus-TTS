@@ -345,10 +345,12 @@ class NexusTtsService : TextToSpeechService() {
                     if (chosen == null || !kokoroStore.isInstalled()) s.provider = "system" else s.kokoroVoiceId = chosen.id
                 }
                 "supertonic" -> {
-                    if (language !in SupertonicProvider.SUPPORTED_LANGUAGES || !supertonicStore.isInstalled()) s.provider = "system"
-                    else {
+                    val saved = s.voiceForLanguage("supertonic", language).toIntOrNull()
+                    if (language !in SupertonicProvider.SUPPORTED_LANGUAGES || !supertonicStore.isInstalled() || saved == null) {
+                        s.provider = "system"
+                    } else {
                         s.supertonicLanguage = language
-                        s.supertonicVoiceSid = s.voiceForLanguage("supertonic", language).toIntOrNull() ?: s.supertonicVoiceSid
+                        s.supertonicVoiceSid = saved.coerceIn(0, 9)
                     }
                 }
                 "pocket" -> if (!language.equals("en", true) || !pocketStore.isInstalled()) s.provider = "system"
