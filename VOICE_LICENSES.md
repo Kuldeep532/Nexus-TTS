@@ -32,6 +32,16 @@ The licence filter is intentionally conservative. A permissive dataset label is 
 - License text included in this repository: [licenses/PIPER-PHONEMIZE-GPL-3.0.txt](licenses/PIPER-PHONEMIZE-GPL-3.0.txt).
 - This runtime license is separate from each Piper voice MODEL_CARD. Including this dependency in a distributed Android app creates a material GPL compliance obligation. Review the complete app distribution and source-code obligations before publishing an APK. A proprietary/closed-source release may require replacing this dependency with a license-compatible phonemizer.
 
+## Kokoro runtime and performance
+
+- Runtime: Google MediaPipe Tasks Audio TextToSpeech API, using the official Kokoro-82M LiteRT-LM bundle.
+- Model source: https://huggingface.co/litert-community/Kokoro-82M
+- The downloaded `kokoro_int8_fp16.litertlm` bundle contains all 54 voice profiles and the multilingual text front-end. A voice is selected by its embedded voice ID; it is not a separate model download.
+- Nexus TTS streams generated PCM chunks to Android as they become available instead of waiting for a complete audio file.
+- The service warms the model asynchronously after a Kokoro voice is selected, keeps the engine loaded between utterances, uses the GPU delegate when available, and falls back to CPU if GPU initialization fails.
+- A persistent app-private cache stores compiled model assets between app sessions.
+- The first launch or first model preparation may take longer. One-second startup cannot be guaranteed on every phone; it depends on hardware, thermal state, memory and model preparation.
+
 ## Kitten Nano 0.2
 
 - Model: Kitten Nano 0.2.
