@@ -273,17 +273,6 @@ class MainActivity : ComponentActivity() {
                     else -> "Automatically chooses balanced settings for your phone."
                 })
                 SliderSetting("Speech volume", volume, 0f..1f) { volume = it; settings.volume = it }
-                Button(
-                    onClick = {
-                        testEngine?.shutdown()
-                        testEngine = TextToSpeech(this@MainActivity, { status ->
-                            if (status == TextToSpeech.SUCCESS) {
-                                testEngine?.speak("This is Nexus TTS. Speech test.", TextToSpeech.QUEUE_FLUSH, null, "nexus-tts-test")
-                            }
-                        }, packageName)
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("Test voice") }
                 Text("App Information", style = MaterialTheme.typography.titleLarge)
                 Text("Nexus TTS")
                 Text("Version 1.0")
@@ -762,6 +751,13 @@ class MainActivity : ComponentActivity() {
                     Text(speechStatus, style = MaterialTheme.typography.bodyMedium)
                 }
             }
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+            Text("Choose your voice", style = MaterialTheme.typography.titleLarge)
+            Text("Select a voice engine, language and speaker.")
             Text("Voice engine", style = MaterialTheme.typography.titleMedium)
             Box {
                 OutlinedButton(onClick = { ttsMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
@@ -810,7 +806,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            Text("2. Language", style = MaterialTheme.typography.titleMedium)
+            Text("Language", style = MaterialTheme.typography.titleMedium)
             Box {
                 OutlinedButton(onClick = { languageMenuExpanded = true }, modifier = Modifier.fillMaxWidth(),
                     enabled = provider != "piper" || piperLanguages.isNotEmpty()) {
@@ -864,7 +860,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            Text("3. Voice", style = MaterialTheme.typography.titleMedium)
+            Text("Voice", style = MaterialTheme.typography.titleMedium)
             Box {
                 OutlinedButton(onClick = { voiceMenuExpanded = true }, modifier = Modifier.fillMaxWidth(),
                     enabled = provider != "piper" || (languageVoices.isNotEmpty() && !piperBusy)) {
@@ -949,6 +945,8 @@ class MainActivity : ComponentActivity() {
             SliderSetting("Pitch", pitch, 0.5f..2f, enabled = customPitchEnabled) { pitch = it; settings.setPitchForVoice(activeVoiceKey, it) }
             if (speechRateMode == "talkback") Text("Speech rate follows the rate requested by TalkBack. Change this in Settings to enable custom voice speed.")
             if (provider == "piper" || provider == "kokoro") Text("You can save different speed and pitch settings for each downloaded voice in the Downloads tab.")
+                }
+            }
             }
           }
           NavigationBar {
