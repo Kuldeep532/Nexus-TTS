@@ -73,7 +73,7 @@ class SherpaPiperProvider(
                     0
                 } else {
                     if (!audioStarted) {
-                        sink.start(tts.sampleRate(), 1)
+                        sink.start((tts.sampleRate() * pitch.coerceIn(0.7f, 1.4f)).toInt(), 1)
                         audioStarted = true
                     }
                     val pcm = toPcm16(samples, volume.coerceIn(0f, 2f))
