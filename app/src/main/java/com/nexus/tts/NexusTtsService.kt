@@ -27,7 +27,14 @@ class NexusTtsService : TextToSpeechService() {
     override fun onCreate() {
         super.onCreate()
         s = Settings(this)
-        if (s.provider == "edge") s.provider = "system"
+        if (s.provider !in setOf("system", "kokoro", "kitten")) s.provider = "system"
+        File(filesDir, "piper-voices").deleteRecursively()
+        File(filesDir, "pocket-tts").deleteRecursively()
+        File(filesDir, "supertonic-3").deleteRecursively()
+        VoiceSampleStore(this).deleteSample()
+        s.clearVoiceSelections("piper")
+        s.clearVoiceSelections("pocket")
+        s.clearVoiceSelections("supertonic")
         system = SystemProvider(this, { s.systemEngine }, { s.systemVoiceName })
         piper = SherpaPiperProvider(this, { s.piperVoiceId }, { s.performanceMode })
         piperStore = SherpaPiperModelStore(this)
@@ -193,24 +200,6 @@ class NexusTtsService : TextToSpeechService() {
             s.provider = "system"
             return TextToSpeech.SUCCESS
         }
-        if (name.startsWith("supertonic:")) {
-            val sid = name.removePrefix("supertonic:").toIntOrNull()
-            if (sid != null && sid in 0..9) {
-                s.supertonicVoiceSid = sid
-                s.setVoiceForLanguage("supertonic", s.supertonicLanguage, sid.toString())
-                s.provider = "supertonic"
-                return TextToSpeech.SUCCESS
-            }
-            return TextToSpeech.ERROR
-        }
-        if (name == "pocket:custom") {
-            if (voiceSamples.hasSample()) {
-                s.pocketVoiceName = s.pocketVoiceName.ifBlank { "My Voice" }
-                s.provider = "pocket"
-                return TextToSpeech.SUCCESS
-            }
-            return TextToSpeech.ERROR
-        }
         if (name.startsWith("kokoro:")) {
             val id = name.removePrefix("kokoro:")
             if (KokoroVoices.all.any { it.id == id }) {
@@ -238,8 +227,6 @@ class NexusTtsService : TextToSpeechService() {
         if (name != null && (
             name == "system:default" ||
                 (name.startsWith("kitten:") && (name.removePrefix("kitten:").toIntOrNull() ?: -1) in 0..7 && kittenStore.isInstalled()) ||
-                (name == "pocket:custom" && voiceSamples.hasSample()) ||
-                (name.startsWith("supertonic:") && (name.removePrefix("supertonic:").toIntOrNull() ?: -1) in 0..9) ||
                 (name.startsWith("kokoro:") && KokoroVoices.all.any { it.id == name.removePrefix("kokoro:") }) ||
                 (name.startsWith("piper:") && name.removePrefix("piper:").matches(Regex("[A-Za-z0-9._-]+")))
             )
