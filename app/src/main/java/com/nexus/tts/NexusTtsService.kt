@@ -47,7 +47,8 @@ class NexusTtsService : TextToSpeechService() {
         }
         if (edgeMatch) return true
         if (kokoroStore.isInstalled() && KokoroVoices.all.any {
-            Locale.forLanguageTag(it.locale).language.equals(requested, true)
+            val locale = Locale.forLanguageTag(it.locale)
+            locale.isO3Language.equals(requested, true) || locale.language.equals(requested, true)
         }) return true
 
         return installedPiperVoiceIds().any { id ->

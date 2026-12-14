@@ -19,7 +19,7 @@ class KokoroModelStore(context: Context) {
     fun isInstalled(): Boolean = model.isFile && model.length() > MIN_MODEL_BYTES
     fun modelFile(): File = model
 
-    fun download(onProgress: (Long, Long) -> Unit = {}): File {
+    fun download(onProgress: (Long, Long) -> Unit = { _, _ -> }): File {
         root.mkdirs()
         require(root.usableSpace > 450L * 1024L * 1024L) {
             "At least 450 MB of free storage is required for this voice model."

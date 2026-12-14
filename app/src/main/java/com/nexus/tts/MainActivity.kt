@@ -167,6 +167,8 @@ class MainActivity : ComponentActivity() {
                         RadioButton(selected = speechRateMode == value, onClick = { speechRateMode = value; settings.speechRateMode = value })
                     }
                 }
+                Text("Set Speech and Pitch by Voice", style = MaterialTheme.typography.titleMedium)
+                Text("Each selected voice can keep its own speed and pitch. The default TalkBack-controlled rate stays locked until custom control is enabled.")
                 SettingSwitch("Allow custom speech rate", customRateEnabled) { customRateEnabled = it; settings.customRateEnabled = it }
                 SettingSwitch("Allow custom pitch", customPitchEnabled) { customPitchEnabled = it; settings.customPitchEnabled = it }
                 Text("These number options affect text spoken through Nexus TTS. Incoming-call announcements also depend on the phone app and its caller announcement settings.")
@@ -176,6 +178,7 @@ class MainActivity : ComponentActivity() {
                 OutlinedTextField(value = replacements, onValueChange = { replacements = it; settings.replacements = it },
                     label = { Text("Pronunciation replacements") }, supportingText = { Text("One rule per line: word=replacement") },
                     modifier = Modifier.fillMaxWidth(), minLines = 3)
+                Text("These profiles tune local Piper and Kokoro speech. Installed phone engines and online voices use their own processing behavior.")
                 Text("Performance mode", style = MaterialTheme.typography.titleMedium)
                 var performanceMenuExpanded by remember { mutableStateOf(false) }
                 Box {
@@ -287,7 +290,7 @@ class MainActivity : ComponentActivity() {
                         "kokoro" -> kokoroLanguages.forEach { code ->
                             DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
                                 kokoroLanguage = code
-                                kokoroVoiceId = kokoroLanguageVoices.firstOrNull()?.id ?: kokoroVoiceId
+                                kokoroVoiceId = KokoroVoices.all.firstOrNull { it.locale == code }?.id ?: kokoroVoiceId
                                 languageMenuExpanded = false
                             })
                         }
@@ -416,7 +419,7 @@ class MainActivity : ComponentActivity() {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Selected voice: $kokoroVoiceId")
                         Text("Language: " + java.util.Locale.forLanguageTag(KokoroVoices.all.firstOrNull { it.id == kokoroVoiceId }?.locale ?: "en-US").getDisplayName())
-                        Text("These controls affect this voice only. Enable custom rate or pitch in Settings to use these values.")
+                        Text("These controls affect this voice only. Enable custom rate or pitch in Settings to use these values. Pitch adjustment may also change playback duration in the current offline engines.")
                         SliderSetting("Speech rate", voiceRateEdit, 0.5f..2f) { voiceRateEdit = it }
                         SliderSetting("Pitch", voicePitchEdit, 0.7f..1.4f) { voicePitchEdit = it }
                     }
