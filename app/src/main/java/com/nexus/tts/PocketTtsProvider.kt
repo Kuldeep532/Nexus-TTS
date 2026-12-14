@@ -20,6 +20,7 @@ class PocketTtsProvider(
     private val lock = Any()
     @Volatile private var engine: OfflineTts? = null
     @Volatile private var loadedSamplePath: String? = null
+    @Volatile private var loadedPerformanceMode: String? = null
 
     override fun synthesize(
         text: String,
@@ -73,10 +74,11 @@ class PocketTtsProvider(
 
     private fun getEngine(reference: File): OfflineTts = synchronized(lock) {
         val path = reference.absolutePath
-        if (engine != null && loadedSamplePath == path) return engine!!
+        val mode = performanceMode()
+        if (engine != null && loadedSamplePath == path && loadedPerformanceMode == mode) return engine!!
         engine?.release()
         engine = null
-        val threads = when (performanceMode()) {
+        val threads = when (mode) {
             "all" -> maxOf(2, minOf(4, Runtime.getRuntime().availableProcessors()))
             else -> 2
         }
@@ -96,6 +98,7 @@ class PocketTtsProvider(
         OfflineTts(config = config).also {
             engine = it
             loadedSamplePath = path
+            loadedPerformanceMode = mode
         }
     }
 
@@ -103,6 +106,7 @@ class PocketTtsProvider(
         engine?.release()
         engine = null
         loadedSamplePath = null
+        loadedPerformanceMode = null
     }
 
     private fun toPcm16(samples: FloatArray, volume: Float): ByteArray {
