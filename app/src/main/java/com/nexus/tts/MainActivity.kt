@@ -641,7 +641,7 @@ class MainActivity : ComponentActivity() {
                                         playLocalVoiceSample("piper:${model.id}", model.locale)
                                     } else {
                                         startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
-                                            "https://k2-fsa.github.io/sherpa/onnx/tts/all/$languageFolder/${model.id}.html"
+                                            "https://k2-fsa.github.io/sherpa/onnx/tts/all/$languageFolder/vits-piper-${model.id}.html"
                                         )))
                                     }
                                 }) { Text("Test") }
@@ -1070,7 +1070,7 @@ class MainActivity : ComponentActivity() {
                             onClick = {
                                 val folder = java.util.Locale.forLanguageTag(candidate.locale).getDisplayLanguage(java.util.Locale.ENGLISH)
                                 startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
-                                    "https://k2-fsa.github.io/sherpa/onnx/tts/all/$folder/${candidate.id}.html"
+                                    "https://k2-fsa.github.io/sherpa/onnx/tts/all/$folder/vits-piper-${candidate.id}.html"
                                 )))
                             }
                         ) { Text("Test sample") }
