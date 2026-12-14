@@ -620,6 +620,8 @@ class MainActivity : ComponentActivity() {
                                 settings.kittenVoiceSid = sid
                                 settings.setVoiceForLanguage("kitten", "en", sid.toString())
                                 kittenBrowseExpanded = false
+                                if (kittenStore.isInstalled()) playLocalVoiceSample("kitten:$sid", "en-US")
+                                else kittenMessage = "Download Kitten to hear this voice."
                             })
                         }
                     }
@@ -641,9 +643,6 @@ class MainActivity : ComponentActivity() {
                         provider = "kitten"
                         downloadsTab = false
                     }, modifier = Modifier.fillMaxWidth()) { Text("Use selected Kitten voice") }
-                    TextButton(onClick = { playLocalVoiceSample("kitten:$kittenVoiceSid", "en-US") }) {
-                        Text("Test sample")
-                    }
                 }
                 if (kittenBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 Text(kittenMessage)
@@ -679,6 +678,8 @@ class MainActivity : ComponentActivity() {
                                 settings.kokoroVoiceId = item.id
                                 settings.setVoiceForLanguage("kokoro", item.locale, item.id)
                                 kokoroBrowseVoiceExpanded = false
+                                if (kokoroStore.isInstalled()) playLocalVoiceSample("kokoro:${item.id}", item.locale)
+                                else kokoroMessage = "Download Kokoro to hear this voice."
                             })
                         }
                     }
@@ -702,8 +703,6 @@ class MainActivity : ComponentActivity() {
                     }, modifier = Modifier.fillMaxWidth(), enabled = kokoroLanguageVoices.any { it.id == kokoroVoiceId }) {
                         Text("Use selected Kokoro voice")
                     }
-                    TextButton(onClick = { playLocalVoiceSample("kokoro:$kokoroVoiceId", kokoroLanguage) },
-                        enabled = kokoroLanguageVoices.any { it.id == kokoroVoiceId }) { Text("Test sample") }
                 }
                 if (kokoroBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 Text(kokoroMessage)
