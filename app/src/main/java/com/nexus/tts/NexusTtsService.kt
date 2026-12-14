@@ -13,6 +13,9 @@ class NexusTtsService : TextToSpeechService() {
     private lateinit var piper: SherpaPiperProvider
     private lateinit var kokoro: KokoroProvider
     private lateinit var kokoroStore: KokoroModelStore
+    private lateinit var pocket: PocketTtsProvider
+    private lateinit var pocketStore: PocketTtsModelStore
+    private lateinit var voiceSamples: VoiceSampleStore
     private var lang = "eng"
     private var country = "USA"
 
@@ -24,6 +27,9 @@ class NexusTtsService : TextToSpeechService() {
         piper = SherpaPiperProvider(this, { s.piperVoiceId }, { s.performanceMode })
         kokoroStore = KokoroModelStore(this)
         kokoro = KokoroProvider(this, kokoroStore, { s.kokoroVoiceId }, { s.performanceMode })
+        pocketStore = PocketTtsModelStore(this)
+        voiceSamples = VoiceSampleStore(this)
+        pocket = PocketTtsProvider(this, pocketStore, { voiceSamples.sampleFile }, { s.performanceMode })
     }
 
     private fun installedPiperVoiceIds(): List<String> {
@@ -46,6 +52,7 @@ class NexusTtsService : TextToSpeechService() {
             locale.isO3Language == requested || locale.language.equals(requested, true)
         }
         if (edgeMatch) return true
+        if (pocketStore.isInstalled() && voiceSamples.hasSample() && requested.equals("eng", true)) return true
         if (kokoroStore.isInstalled() && KokoroVoices.all.any {
             val locale = Locale.forLanguageTag(it.locale)
             locale.isO3Language.equals(requested, true) || locale.language.equals(requested, true)
@@ -93,10 +100,13 @@ class NexusTtsService : TextToSpeechService() {
                 emptySet()
             )
         }
+        val pocketVoices = if (pocketStore.isInstalled() && voiceSamples.hasSample()) listOf(
+            Voice("pocket:custom", Locale.US, Voice.QUALITY_HIGH, Voice.LATENCY_NORMAL, false, emptySet())
+        ) else emptyList()
         val kokoroVoices = if (kokoroStore.isInstalled()) KokoroVoices.all.map {
             Voice("kokoro:${it.id}", Locale.forLanguageTag(it.locale), Voice.QUALITY_HIGH, Voice.LATENCY_NORMAL, false, emptySet())
         } else emptyList()
-        return onlineVoices + offlineVoices + kokoroVoices
+        return onlineVoices + offlineVoices + kokoroVoices + pocketVoices
     }
 
     override fun onGetDefaultVoiceNameFor(l: String, c: String?, v: String?): String {
@@ -105,6 +115,9 @@ class NexusTtsService : TextToSpeechService() {
             localeForPiper(it).language.equals(locale.language, true)
         }
         if (piperVoice != null) return "piper:$piperVoice"
+        if (pocketStore.isInstalled() && voiceSamples.hasSample() && locale.language.equals("en", true)) {
+            return "pocket:custom"
+        }
         if (kokoroStore.isInstalled()) {
             KokoroVoices.all.firstOrNull { Locale.forLanguageTag(it.locale).language == locale.language }?.let {
                 return "kokoro:${it.id}"
@@ -117,6 +130,14 @@ class NexusTtsService : TextToSpeechService() {
 
     override fun onLoadVoice(name: String?): Int {
         if (name.isNullOrBlank()) return TextToSpeech.ERROR
+        if (name == "pocket:custom") {
+            if (pocketStore.isInstalled() && voiceSamples.hasSample()) {
+                s.pocketVoiceName = s.pocketVoiceName.ifBlank { "My Voice" }
+                s.provider = "pocket"
+                return TextToSpeech.SUCCESS
+            }
+            return TextToSpeech.ERROR
+        }
         if (name.startsWith("kokoro:")) {
             val id = name.removePrefix("kokoro:")
             if (kokoroStore.isInstalled() && KokoroVoices.all.any { it.id == id }) {
@@ -146,6 +167,7 @@ class NexusTtsService : TextToSpeechService() {
     override fun onIsValidVoiceName(name: String?): Int =
         if (name != null && (
             Voices.edge.any { it.name == name } ||
+                (name == "pocket:custom" && pocketStore.isInstalled() && voiceSamples.hasSample()) ||
                 (name.startsWith("kokoro:") && kokoroStore.isInstalled() && KokoroVoices.all.any { it.id == name.removePrefix("kokoro:") }) ||
                 (name.startsWith("piper:") && name.removePrefix("piper:") in installedPiperVoiceIds())
             )
@@ -159,6 +181,7 @@ class NexusTtsService : TextToSpeechService() {
     override fun onDestroy() {
         piper.release()
         if (::kokoro.isInitialized) kokoro.release()
+        if (::pocket.isInitialized) pocket.release()
         super.onDestroy()
     }
 
@@ -176,6 +199,7 @@ class NexusTtsService : TextToSpeechService() {
         val voiceKey = when (s.provider) {
             "piper" -> s.piperVoiceId
             "kokoro" -> s.kokoroVoiceId
+            "pocket" -> s.pocketVoiceName
             "system" -> s.systemVoiceName
             else -> s.edgeVoice
         }
@@ -212,6 +236,7 @@ class NexusTtsService : TextToSpeechService() {
         val selectedProvider = when (s.provider) {
             "piper" -> piper
             "kokoro" -> kokoro
+            "pocket" -> pocket
             "system" -> system
             else -> edge
         }
