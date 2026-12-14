@@ -1293,7 +1293,9 @@ class MainActivity : ComponentActivity() {
                             "kitten" -> "kitten:$kittenVoiceSid"
                             "supertonic" -> "supertonic:$supertonicVoiceSid"
                             "pocket" -> "pocket:custom"
-                            else -> "system:default"
+                            else -> settings.systemVoiceName
+                                .takeIf { it.isNotBlank() }
+                                ?: selectedSystemVoices.firstOrNull()?.name.orEmpty()
                         }
                         val sample = sampleTextForLanguage(selectedLocale)
                         val previewEnginePackage = if (provider == "system") engine.takeIf { it.isNotBlank() } else packageName
@@ -1317,11 +1319,25 @@ class MainActivity : ComponentActivity() {
                                         testEngine = null
                                     }
                                 })
-                                testEngine?.setLanguage(java.util.Locale.forLanguageTag(selectedLocale))
                                 val locale = java.util.Locale.forLanguageTag(selectedLocale)
                                 val matchingVoice = testEngine?.voices?.firstOrNull { it.name == selectedVoiceName }
-                                if (matchingVoice != null) testEngine?.voice = matchingVoice else testEngine?.setLanguage(locale)
-                                val result = testEngine?.speak(sample, TextToSpeech.QUEUE_FLUSH, null, "nexus-screen-test")
+                                val selectionResult = if (matchingVoice != null) {
+                                    testEngine?.voice = matchingVoice
+                                    TextToSpeech.SUCCESS
+                                } else {
+                                    testEngine?.setLanguage(locale)
+                                }
+                                if (selectionResult == TextToSpeech.LANG_MISSING_DATA ||
+                                    selectionResult == TextToSpeech.LANG_NOT_SUPPORTED ||
+                                    selectionResult == TextToSpeech.ERROR
+                                ) {
+                                    speechPlaying = false
+                                    speechStatus = "इस भाषा की आवाज़ उपलब्ध नहीं है। Android की Text-to-speech सेटिंग में भाषा डाउनलोड करें।"
+                                    testEngine?.shutdown()
+                                    testEngine = null
+                                    return@TextToSpeech
+                                }
+                                val result = testEngine?.speak(sample, TextToSpeech.QUEUE_FLUSH, android.os.Bundle(), "nexus-screen-test")
                                 if (result == TextToSpeech.ERROR) speechStatus = "आवाज़ शुरू नहीं हो सकी।"
                             } else {
                                 speechPlaying = false
