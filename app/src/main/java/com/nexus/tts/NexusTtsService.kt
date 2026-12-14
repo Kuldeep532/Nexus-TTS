@@ -58,7 +58,7 @@ class NexusTtsService : TextToSpeechService() {
     }
 
     private fun supportsLanguage(requested: String): Boolean {
-        if (s.provider == "kitten") return requested.equals("en", true) || requested.equals("eng", true)
+        if (s.provider == "kitten") return kittenStore.isInstalled() && (requested.equals("en", true) || requested.equals("eng", true))
         if (requested.isNotBlank() && s.provider != "system") return true
         if (s.provider == "system" && requested.isNotBlank()) return true
         val normalizedRequested = Locale.getAvailableLocales()
@@ -357,7 +357,7 @@ class NexusTtsService : TextToSpeechService() {
         fun chooseLanguageVoice(language: String) {
             when (s.provider) {
                 "kitten" -> {
-                    val saved = s.voiceForLanguage("kitten", language).toIntOrNull()
+                    val saved = s.voiceForLanguage("kitten", language).toIntOrNull() ?: s.kittenVoiceSid
                     if (!language.equals("en", true) || !kittenStore.isInstalled() || saved == null) {
                         s.provider = "system"
                     } else {
