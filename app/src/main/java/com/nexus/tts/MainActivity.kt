@@ -186,6 +186,10 @@ class MainActivity : ComponentActivity() {
             val savedSupertonicSid = settings.supertonicVoiceSid
             val savedPocketName = settings.pocketVoiceName
             val savedSystemVoice = settings.systemVoiceName
+            val previewEngineKey = voiceName.substringBefore(':')
+            val previewLanguageKey = java.util.Locale.forLanguageTag(languageTag).language
+            val savedMappedVoice = settings.voiceForLanguage(previewEngineKey, previewLanguageKey)
+            val savedSupertonicLanguage = settings.supertonicLanguage
             val localReady = when {
                 voiceName.startsWith("piper:") -> piperVoices.firstOrNull { it.id == voiceName.removePrefix("piper:") }?.let { piperStore.isInstalled(it) } == true
                 voiceName.startsWith("kokoro:") -> kokoroStore.isInstalled()
@@ -224,9 +228,8 @@ class MainActivity : ComponentActivity() {
                                 settings.supertonicVoiceSid = savedSupertonicSid
                                 settings.pocketVoiceName = savedPocketName
                                 settings.systemVoiceName = savedSystemVoice
-                                val previewEngine = voiceName.substringBefore(':')
-                                val previewLanguage = java.util.Locale.forLanguageTag(languageTag).language
-                                settings.setVoiceForLanguage(previewEngine, previewLanguage, settings.voiceForLanguage(previewEngine, previewLanguage))
+                                settings.supertonicLanguage = savedSupertonicLanguage
+                                settings.setVoiceForLanguage(previewEngineKey, previewLanguageKey, savedMappedVoice)
                             }
                             override fun onStart(id: String?) {}
                             override fun onDone(id: String?) { restoreSelection() }
@@ -502,6 +505,22 @@ class MainActivity : ComponentActivity() {
 
                 Text("Supertonic 3 · 10 speakers", style = MaterialTheme.typography.titleMedium)
                 Text("One shared model supports 31 languages. Download it once, then choose any speaker.")
+                var supertonicBrowseLanguageExpanded by remember { mutableStateOf(false) }
+                Box {
+                    OutlinedButton(onClick = { supertonicBrowseLanguageExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(java.util.Locale.forLanguageTag(supertonicLanguage).getDisplayName())
+                    }
+                    DropdownMenu(expanded = supertonicBrowseLanguageExpanded, onDismissRequest = { supertonicBrowseLanguageExpanded = false }) {
+                        supertonicLanguages.forEach { code ->
+                            DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
+                                supertonicLanguage = code
+                                settings.supertonicLanguage = code
+                                supertonicVoiceSid = settings.voiceForLanguage("supertonic", code).toIntOrNull() ?: supertonicVoiceSid
+                                supertonicBrowseLanguageExpanded = false
+                            })
+                        }
+                    }
+                }
                 (0..9).forEach { sid ->
                     val selected = settings.voiceForLanguage("supertonic", supertonicLanguage) == sid.toString() ||
                         (provider == "supertonic" && supertonicVoiceSid == sid && supertonicLanguage == settings.supertonicLanguage)
