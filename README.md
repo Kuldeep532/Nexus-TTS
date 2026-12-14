@@ -27,7 +27,7 @@ A license check is a conservative software filter, not a legal opinion or a guar
 - Home shows Engine, Language and Voice selection in that order.
 - The text-entry box has been removed from the Home screen.
 - After a voice is selected, one small **Test Voice** button plays a fixed sample.
-- Voice Library offers downloadable Piper, Kokoro and Kitten offline models.
+- Voice Library offers downloadable Piper, Kokoro and Kitten offline models. Kokoro uses one shared model bundle containing all 54 voice profiles: choose a voice, download the shared bundle once, then press Use selected voice. A separate language picker is not shown for Kokoro; the selected voice determines its language. Kokoro uses streaming PCM output, starts model warm-up when Android selects a voice, uses GPU acceleration when supported, falls back to CPU when necessary, and keeps its compiled model cache in app-private storage for faster later starts.
 - Downloaded voice models remain on the phone until the user deletes them.
 - The app keeps a simple bottom navigation for Home, Voice Library and Settings.
 - Voice previews do not use embedded web pages.
