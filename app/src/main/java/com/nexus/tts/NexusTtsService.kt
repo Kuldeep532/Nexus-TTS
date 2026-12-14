@@ -174,6 +174,8 @@ class NexusTtsService : TextToSpeechService() {
         val useCustomRate = s.speechRateMode == "custom" && s.customRateEnabled
         val rate = if (s.provider == "piper" && useCustomRate) {
             s.rateForVoice(s.piperVoiceId)
+        } else if (s.provider == "kokoro" && useCustomRate) {
+            s.rateForVoice(s.kokoroVoiceId)
         } else if (useCustomRate) {
             s.rate
         } else {
@@ -182,6 +184,8 @@ class NexusTtsService : TextToSpeechService() {
         val useCustomPitch = s.customPitchEnabled
         val pitch = if (s.provider == "piper" && useCustomPitch) {
             s.pitchForVoice(s.piperVoiceId)
+        } else if (s.provider == "kokoro" && useCustomPitch) {
+            s.pitchForVoice(s.kokoroVoiceId)
         } else if (useCustomPitch) {
             s.pitch
         } else {
