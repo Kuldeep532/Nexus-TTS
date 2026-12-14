@@ -284,6 +284,10 @@ class MainActivity : ComponentActivity() {
             if (infoPage.isNotBlank()) { infoPage = "" }
             else if (settingsTab && managedVoiceId.isNotBlank()) {
                 managedVoiceId = ""
+            } else if (myVoicesTab) {
+                myVoicesTab = false
+                settingsTab = false
+                settingsPage = "menu"
             } else if (settingsTab && settingsPage != "menu") {
                 settingsPage = "menu"
             } else {
