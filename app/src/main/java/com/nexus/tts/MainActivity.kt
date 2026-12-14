@@ -755,14 +755,14 @@ class MainActivity : ComponentActivity() {
 
             } else {
             Text("Nexus TTS", style = MaterialTheme.typography.headlineMedium)
-            Text("Choose your speech engine, language and voice.")
+            Text("Choose a speech engine and voice. Some engines also offer language selection.")
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
             Text("Voice Setup", style = MaterialTheme.typography.titleLarge)
-            Text("Select a voice engine, language and speaker.")
+            Text("Choose the speech engine and voice you want to use.")
             Text("Select Engine", style = MaterialTheme.typography.titleMedium)
             Box {
                 OutlinedButton(onClick = { ttsMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
