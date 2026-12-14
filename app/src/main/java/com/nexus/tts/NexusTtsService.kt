@@ -144,10 +144,10 @@ class NexusTtsService : TextToSpeechService() {
         }
         if (s.provider == "piper") {
             val installed = installedPiperVoiceIds()
-            val saved = s.voiceForLanguage("piper", locale.language)
-            val matching = listOf(saved, s.piperVoiceId).firstNotNullOfOrNull { id ->
-                id.takeIf { it in installed && localeForPiper(it).language.equals(locale.language, true) }
-            } ?: installed.firstOrNull { localeForPiper(it).language.equals(locale.language, true) }
+            val saved = s.voiceForLanguage("piper", locale.language).ifBlank { s.piperVoiceId }
+            val matching = saved.takeIf {
+                it in installed && localeForPiper(it).language.equals(locale.language, true)
+            }
             if (matching != null) return "piper:$matching"
         }
         if (s.provider == "pocket" && pocketStore.isInstalled() && voiceSamples.hasSample() &&
@@ -155,14 +155,9 @@ class NexusTtsService : TextToSpeechService() {
             return "pocket:custom"
         }
         if (s.provider == "kokoro" && kokoroStore.isInstalled()) {
-            val saved = s.voiceForLanguage("kokoro", locale.language)
-            val selected = KokoroVoices.all.firstOrNull {
+            val saved = s.voiceForLanguage("kokoro", locale.language).ifBlank { s.kokoroVoiceId }
+            val matching = KokoroVoices.all.firstOrNull {
                 it.id == saved && Locale.forLanguageTag(it.locale).language.equals(locale.language, true)
-            } ?: KokoroVoices.all.firstOrNull {
-                it.id == s.kokoroVoiceId && Locale.forLanguageTag(it.locale).language.equals(locale.language, true)
-            }
-            val matching = selected ?: KokoroVoices.all.firstOrNull {
-                Locale.forLanguageTag(it.locale).language.equals(locale.language, true)
             }
             if (matching != null) return "kokoro:${matching.id}"
         }
@@ -338,15 +333,15 @@ class NexusTtsService : TextToSpeechService() {
                     val candidates = piperCatalog.load().filter {
                         Locale.forLanguageTag(it.locale).language.equals(language, true) && piperStore.isInstalled(it)
                     }
-                    val saved = s.voiceForLanguage("piper", language)
-                    val chosen = candidates.firstOrNull { it.id == saved } ?: candidates.firstOrNull()
+                    val saved = s.voiceForLanguage("piper", language).ifBlank { s.piperVoiceId }
+                    val chosen = candidates.firstOrNull { it.id == saved }
                     if (chosen == null) s.provider = "system" else s.piperVoiceId = chosen.id
                 }
                 "kokoro" -> {
-                    val saved = s.voiceForLanguage("kokoro", language)
+                    val saved = s.voiceForLanguage("kokoro", language).ifBlank { s.kokoroVoiceId }
                     val chosen = KokoroVoices.all.firstOrNull {
                         it.id == saved && Locale.forLanguageTag(it.locale).language.equals(language, true)
-                    } ?: KokoroVoices.all.firstOrNull { Locale.forLanguageTag(it.locale).language.equals(language, true) }
+                    }
                     if (chosen == null || !kokoroStore.isInstalled()) s.provider = "system" else s.kokoroVoiceId = chosen.id
                 }
                 "supertonic" -> {
