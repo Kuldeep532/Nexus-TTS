@@ -31,25 +31,36 @@ object TextFilter {
             }
         }
 
-        val skippedSymbols = setOf(42, 35, 95, 126, 94, 124, 92, 60, 62, 91, 93, 123, 125)
         val result = StringBuilder()
         var index = 0
         while (index < filtered.length) {
             val codePoint = filtered.codePointAt(index)
             index += Character.charCount(codePoint)
-
             if (settings.blockEmojis && isEmoji(codePoint)) continue
 
             val type = Character.getType(codePoint)
-            if (settings.blockSymbols &&
-                (type == Character.MATH_SYMBOL.toInt() ||
-                    type == Character.OTHER_SYMBOL.toInt() ||
-                    codePoint in skippedSymbols)
-            ) {
-                result.append(' ')
-                continue
+            val isPunctuation = type in setOf(
+                Character.CONNECTOR_PUNCTUATION.toInt(),
+                Character.DASH_PUNCTUATION.toInt(),
+                Character.START_PUNCTUATION.toInt(),
+                Character.END_PUNCTUATION.toInt(),
+                Character.INITIAL_QUOTE_PUNCTUATION.toInt(),
+                Character.FINAL_QUOTE_PUNCTUATION.toInt(),
+                Character.OTHER_PUNCTUATION.toInt()
+            )
+            val isSymbol = type in setOf(
+                Character.MATH_SYMBOL.toInt(),
+                Character.CURRENCY_SYMBOL.toInt(),
+                Character.MODIFIER_SYMBOL.toInt(),
+                Character.OTHER_SYMBOL.toInt()
+            )
+            val keep = when (settings.symbolMode) {
+                "none" -> !isPunctuation && !isSymbol
+                "basic" -> !(isSymbol || (isPunctuation && codePoint !in listOf(46, 44, 63, 33, 58, 59)))
+                "standard" -> !(isSymbol && codePoint !in listOf(36, 163, 8377, 8364, 165, 43, 45, 37))
+                else -> true
             }
-            result.appendCodePoint(codePoint)
+            if (keep) result.appendCodePoint(codePoint) else result.append(' ')
         }
         return result.toString().replace(Regex("\\s+"), " ").trim()
     }
