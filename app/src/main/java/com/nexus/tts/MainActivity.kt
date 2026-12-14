@@ -221,10 +221,17 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 Text("Speech rate behavior", style = MaterialTheme.typography.titleMedium)
-                listOf("talkback" to "Follow TalkBack speech rate", "custom" to "Use custom rate for each voice and language").forEach { (value, label) ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(label, modifier = Modifier.weight(1f))
-                        RadioButton(selected = speechRateMode == value, onClick = { speechRateMode = value; settings.speechRateMode = value })
+                Box {
+                    OutlinedButton(onClick = { speechRateMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (speechRateMode == "custom") "Use a custom speed for each voice" else "Follow the phone's reading speed")
+                    }
+                    DropdownMenu(expanded = speechRateMenuExpanded, onDismissRequest = { speechRateMenuExpanded = false }) {
+                        DropdownMenuItem(text = { Text("Follow the phone's reading speed") }, onClick = {
+                            speechRateMode = "talkback"; settings.speechRateMode = "talkback"; speechRateMenuExpanded = false
+                        })
+                        DropdownMenuItem(text = { Text("Use a custom speed for each voice") }, onClick = {
+                            speechRateMode = "custom"; settings.speechRateMode = "custom"; speechRateMenuExpanded = false
+                        })
                     }
                 }
                 Text("Set Speech and Pitch by Voice", style = MaterialTheme.typography.titleMedium)
@@ -295,9 +302,20 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(if (voiceSampleReady) "Choose a different audio sample" else "Upload voice sample") }
                 Text(if (voiceSampleReady) "A voice sample is saved privately on this phone." else "No voice sample selected.")
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Checkbox(checked = voiceSampleConsent, onCheckedChange = { voiceSampleConsent = it })
-                    Text("I confirm this is my own voice or I have clear permission to use it.")
+                Text("Voice recording permission", style = MaterialTheme.typography.titleMedium)
+                var permissionMenuExpanded by remember { mutableStateOf(false) }
+                Box {
+                    OutlinedButton(onClick = { permissionMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (voiceSampleConsent) "Permission confirmed" else "Choose permission status")
+                    }
+                    DropdownMenu(expanded = permissionMenuExpanded, onDismissRequest = { permissionMenuExpanded = false }) {
+                        DropdownMenuItem(text = { Text("This is my voice or I have permission") }, onClick = {
+                            voiceSampleConsent = true; permissionMenuExpanded = false
+                        })
+                        DropdownMenuItem(text = { Text("I do not have permission") }, onClick = {
+                            voiceSampleConsent = false; permissionMenuExpanded = false
+                        })
+                    }
                 }
                 Text("Offline voice model", style = MaterialTheme.typography.titleMedium)
                 Text("Pocket TTS voice cloning model. The model download is about 98 MB. After setup, speech generation works offline.")
@@ -912,9 +930,9 @@ class MainActivity : ComponentActivity() {
                 title = { Text(infoPage) },
                 text = {
                     Text(when (infoPage) {
-                        "About Us" -> "Nexus TTS is an accessible text-to-speech app with supported phone engines, downloadable offline voices and online speech choices. Developed by Kuldeep Kumar Yadav. Operated by Kuldeep Digital Services."
-                        "Privacy Policy" -> "Your selected engine, language, voice and preferences are stored on this device. Downloaded offline voice files are stored in app-private storage. If you choose an online voice, the text you ask to speak is sent to that online service for speech generation. Do not send confidential information through online voices."
-                        else -> "Use only voice engines and voice models that you are permitted to use. Voice availability and quality depend on the selected provider. Online speech requires internet access and is subject to that provider's terms and privacy policy. Offline voice packages may have separate licenses."
+                        "About Us" -> "Nexus TTS helps you listen to text with phone voices and downloadable voices that can work offline. Developed by Kuldeep Kumar Yadav. Operated by Kuldeep Digital Services."
+                        "Privacy Policy" -> "Your choices and downloaded voices stay on this phone. Your personal voice recording stays inside the app and is not uploaded. If you use a phone voice service that works online, the text may be sent to that service. Avoid using online voices for private information."
+                        else -> "Use only voices that you own or are allowed to use. Each voice may have its own usage conditions. Downloaded voices can be removed from the Downloads screen."
                     })
                 },
                 confirmButton = { TextButton(onClick = { infoPage = "" }) { Text("Close") } }
@@ -946,16 +964,18 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun SettingSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(label, modifier = Modifier.weight(1f))
-            Switch(
-                checked = checked,
-                onCheckedChange = onChange,
-                modifier = Modifier.semantics { contentDescription = label }
-            )
+        var expanded by remember { mutableStateOf(false) }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(label, style = MaterialTheme.typography.bodyMedium)
+            Box {
+                OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (checked) "On" else "Off")
+                }
+                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    DropdownMenuItem(text = { Text("On") }, onClick = { onChange(true); expanded = false })
+                    DropdownMenuItem(text = { Text("Off") }, onClick = { onChange(false); expanded = false })
+                }
+            }
         }
     }
 
