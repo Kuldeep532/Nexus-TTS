@@ -1112,8 +1112,8 @@ class MainActivity : ComponentActivity() {
                         },
                         confirmButton = { TextButton(onClick = { languageMenuExpanded = false }) { Text("Close") } }
                     )
-                }            }
-
+                }
+            }
 
             Text("Select Voice", style = MaterialTheme.typography.titleMedium)
             Box {
@@ -1212,7 +1212,8 @@ class MainActivity : ComponentActivity() {
                         },
                         confirmButton = { TextButton(onClick = { voiceMenuExpanded = false }) { Text("Close") } }
                     )
-                }            }
+                }
+            }
             when (provider) {
                 "piper" -> {
                     val selected = piperVoices.firstOrNull { it.id == piperVoiceId && it.locale == piperLanguage }
