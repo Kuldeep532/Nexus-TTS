@@ -82,7 +82,8 @@ class KokoroProvider(
                 selectedVoiceId(),
                 null,
                 safeRate,
-undefined
+                bucket,
+                appContext.cacheDir.absolutePath
             )
             com.google.mediapipe.tasks.audio.texttospeech.TextToSpeech.create(options).also {
                 task = it
