@@ -744,8 +744,8 @@ class MainActivity : ComponentActivity() {
                                                 "supertonic" -> "supertonic:$supertonicVoiceSid"
                                                 else -> "system:default"
                                             }
-                                            val selectedLocale = java.util.Locale.forLanguageTag(selectedLocale)
-                                    testEngine?.voice = android.speech.tts.Voice(selectedVoiceName, selectedLocale, android.speech.tts.Voice.QUALITY_HIGH, android.speech.tts.Voice.LATENCY_NORMAL, false, emptySet())
+                                            val selectedLocaleObject = java.util.Locale.forLanguageTag(selectedLocale)
+                                            testEngine?.voice = android.speech.tts.Voice(selectedVoiceName, selectedLocaleObject, android.speech.tts.Voice.QUALITY_HIGH, android.speech.tts.Voice.LATENCY_NORMAL, false, emptySet())
                                             val result = testEngine?.speak(sample, TextToSpeech.QUEUE_FLUSH, null, "nexus-screen-test")
                                             if (result == TextToSpeech.ERROR) {
                                                 speechStatus = "आवाज़ शुरू नहीं हो सकी।"
@@ -1037,6 +1037,30 @@ class MainActivity : ComponentActivity() {
                 }
             }
             Text(if (languageMode == "auto") "Hindi sections use a Hindi voice and English sections use an English voice. The app switches automatically." else "The complete text is read with one selected language and voice, without switching between Hindi and English.")
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Phone TTS check", style = MaterialTheme.typography.titleMedium)
+                    Text("Phone engine: " + (installedEngines.firstOrNull { it.first == engine }?.second ?: "Not selected"))
+                    Text(systemVoices.size.toString() + " phone voices found for this engine.")
+                    systemVoices.forEach { item -> Text(item.name + " — " + item.locale.getDisplayName()) }
+                    OutlinedButton(onClick = {
+                        phoneTestEngine?.stop()
+                        phoneTestEngine?.shutdown()
+                        phoneTtsStatus = "Checking the phone speech engine..."
+                        phoneTestEngine = TextToSpeech(this@MainActivity, { status ->
+                            if (status == TextToSpeech.SUCCESS) {
+                                val locale = java.util.Locale.forLanguageTag(systemLanguage.ifBlank { java.util.Locale.getDefault().toLanguageTag() })
+                                val voices = phoneTestEngine?.voices.orEmpty()
+                                val chosen = voices.firstOrNull { it.locale.language.equals(locale.language, true) } ?: voices.firstOrNull()
+                                if (chosen != null) phoneTestEngine?.voice = chosen
+                                val result = phoneTestEngine?.speak("This is a direct test of your phone text to speech engine.", TextToSpeech.QUEUE_FLUSH, null, "nexus-phone-tts-check")
+                                phoneTtsStatus = if (result == TextToSpeech.ERROR) "The phone engine could not start speech." else "The phone engine accepted the test."
+                            } else phoneTtsStatus = "The selected phone speech engine could not start."
+                        }, engine)
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Test phone TTS directly") }
+                    Text(phoneTtsStatus)
+                }
+            }
             Text("Voice controls", style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(
                 value = rateInput,
