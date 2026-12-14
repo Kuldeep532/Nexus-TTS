@@ -33,7 +33,9 @@ class KokoroModelStore(context: Context) {
                 check(response.isSuccessful) { "The Kokoro voice model could not be downloaded." }
                 val body = response.body ?: error("The Kokoro voice model download was empty.")
                 val total = body.contentLength()
-                require(total in MIN_MODEL_BYTES..MAX_MODEL_BYTES) { "The downloaded model size is not valid." }
+                require(total <= MAX_MODEL_BYTES && (total < 0L || total >= MIN_MODEL_BYTES)) {
+                    "The downloaded model size is not valid."
+                }
                 body.byteStream().use { input ->
                     FileOutputStream(partial).use { output ->
                         val buffer = ByteArray(64 * 1024)
