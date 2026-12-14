@@ -95,6 +95,11 @@ class MainActivity : ComponentActivity() {
         var rate by remember { mutableFloatStateOf(settings.rate) }
         var pitch by remember { mutableFloatStateOf(settings.pitch) }
         var languageMode by remember { mutableStateOf(settings.languageMode) }
+        var languageDetectionEnabled by remember { mutableStateOf(settings.languageDetectionEnabled) }
+        var preferredLanguage by remember { mutableStateOf(settings.preferredLanguage) }
+        var numberProcessingEnabled by remember { mutableStateOf(settings.numberProcessingEnabled) }
+        var shortNumberMode by remember { mutableStateOf(settings.shortNumberMode) }
+        var longNumberMode by remember { mutableStateOf(settings.longNumberMode) }
         var volume by remember { mutableFloatStateOf(settings.volume) }
         var blockEmojis by remember { mutableStateOf(settings.blockEmojis) }
         var blockSymbols by remember { mutableStateOf(settings.blockSymbols) }
@@ -345,6 +350,55 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 OutlinedButton(onClick = { infoPage = "" }, modifier = Modifier.fillMaxWidth()) { Text("Back to App Information") }
+            } else if (generateVoiceTab) {
+                Text("Generate Voice", style = MaterialTheme.typography.headlineSmall)
+                Text("Create your personal offline voice from a short recording. Your recording stays on this phone.")
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Checkbox(checked = voiceSampleConsent, onCheckedChange = { voiceSampleConsent = it })
+                    Text("I understand this recording will be used to create my personal voice on this device.")
+                }
+                OutlinedButton(
+                    onClick = { voiceSamplePicker.launch(arrayOf("audio/wav", "audio/x-wav", "audio/*")) },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = voiceSampleConsent && !pocketBusy
+                ) { Text(if (voiceSampleReady) "Replace voice recording" else "Choose voice recording (WAV)") }
+                Text(if (voiceSampleReady) "A voice recording is saved on this phone." else "Choose a clear 3–30 second WAV recording.")
+                OutlinedButton(
+                    onClick = {
+                        scope.launch {
+                            pocketBusy = true
+                            pocketMessage = "Preparing your offline personal voice model. Keep the app open."
+                            val result = withContext(Dispatchers.IO) { runCatching { pocketStore.download() } }
+                            result.onSuccess {
+                                provider = "pocket"
+                                settings.provider = "pocket"
+                                pocketMessage = "Your personal voice is ready. Select My Voice in Configure to use it."
+                            }.onFailure {
+                                pocketMessage = it.message ?: "The personal voice could not be prepared. Please try again."
+                            }
+                            pocketBusy = false
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = voiceSampleReady && voiceSampleConsent && !pocketBusy && !pocketStore.isInstalled()
+                ) { Text(if (pocketBusy) "Preparing voice..." else if (pocketStore.isInstalled()) "Personal voice ready" else "Generate my voice") }
+                if (pocketStore.isInstalled()) {
+                    Button(onClick = {
+                        provider = "pocket"; settings.provider = "pocket"
+                        generateVoiceTab = false
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Use My Voice") }
+                }
+                OutlinedButton(
+                    onClick = {
+                        voiceSamples.deleteSample()
+                        pocketStore.delete()
+                        voiceSampleReady = false
+                        pocketMessage = "Your personal recording and generated model were deleted from this phone."
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = voiceSampleReady || pocketStore.isInstalled()
+                ) { Text("Delete personal voice data") }
+                Text(pocketMessage)
             } else if (settingsTab) {
                 if (managedVoiceId.isNotBlank()) {
                     Text("Voice settings", style = MaterialTheme.typography.headlineSmall)
@@ -433,28 +487,24 @@ class MainActivity : ComponentActivity() {
                 ) { Text("Voice Library and Downloads") }
                 Text("Language detection", style = MaterialTheme.typography.titleLarge)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Text("Detect mixed Hindi and English", modifier = Modifier.weight(1f))
-                    Switch(
-                        checked = languageMode == "auto",
-                        onCheckedChange = {
-                            languageMode = if (it) "auto" else "primary"
-                            settings.languageMode = languageMode
-                        },
-                        modifier = Modifier.semantics { contentDescription = "Automatic language detection" }
-                    )
+                    Text("Enable language detection", modifier = Modifier.weight(1f))
+                    Switch(checked = languageDetectionEnabled, onCheckedChange = {
+                        languageDetectionEnabled = it
+                        settings.languageDetectionEnabled = it
+                    }, modifier = Modifier.semantics { contentDescription = "Enable language detection" })
                 }
                 Text("Language detection mode", style = MaterialTheme.typography.titleMedium)
                 var detectionModeExpanded by remember { mutableStateOf(false) }
                 Box {
                     OutlinedButton(onClick = { detectionModeExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (languageMode == "auto") "Mixed languages" else "Use primary language")
+                        Text(if (languageMode == "mixed") "Mixed Language" else "Auto Language")
                     }
                     DropdownMenu(expanded = detectionModeExpanded, onDismissRequest = { detectionModeExpanded = false }) {
-                        DropdownMenuItem(text = { Text("Mixed languages") }, onClick = {
-                            languageMode = "auto"; settings.languageMode = "auto"; detectionModeExpanded = false
+                        DropdownMenuItem(text = { Text("Mixed Language") }, onClick = {
+                            languageMode = "mixed"; settings.languageMode = "mixed"; detectionModeExpanded = false
                         })
-                        DropdownMenuItem(text = { Text("Use primary language") }, onClick = {
-                            languageMode = "primary"; settings.languageMode = "primary"; detectionModeExpanded = false
+                        DropdownMenuItem(text = { Text("Auto Language") }, onClick = {
+                            languageMode = "auto"; settings.languageMode = "auto"; detectionModeExpanded = false
                         })
                     }
                 }
@@ -462,13 +512,13 @@ class MainActivity : ComponentActivity() {
                 var primaryLanguageExpanded by remember { mutableStateOf(false) }
                 Box {
                     OutlinedButton(onClick = { primaryLanguageExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(java.util.Locale.forLanguageTag(systemLanguage).getDisplayName())
+                        Text(if (preferredLanguage == "hi") "Hindi" else "English")
                     }
                     DropdownMenu(expanded = primaryLanguageExpanded, onDismissRequest = { primaryLanguageExpanded = false }) {
-                        systemLanguages.forEach { code ->
-                            DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
-                                systemLanguage = code
-                                settings.systemLanguage = code
+                        listOf("hi" to "Hindi", "en" to "English").forEach { (code, label) ->
+                            DropdownMenuItem(text = { Text(label) }, onClick = {
+                                preferredLanguage = code
+                                settings.preferredLanguage = code
                                 primaryLanguageExpanded = false
                             })
                         }
@@ -493,17 +543,34 @@ class MainActivity : ComponentActivity() {
                 } else {
                     Text("Choose a voice on the Home screen to adjust its speed and pitch.")
                 }
-                Text("Number reading style", style = MaterialTheme.typography.titleMedium)
-                var numberMenuExpanded by remember { mutableStateOf(false) }
-                Box {
-                    OutlinedButton(onClick = { numberMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(when (numberMode) { "whole" -> "Read numbers as whole numbers"; "digits" -> "Read every digit separately"; "groups" -> "Digital announcement (94 77 46)"; else -> "Automatic (language-aware)" })
-                    }
-                    DropdownMenu(expanded = numberMenuExpanded, onDismissRequest = { numberMenuExpanded = false }) {
-                        listOf("automatic" to "Automatic (language-aware)", "whole" to "Read numbers as whole numbers", "digits" to "Read every digit separately", "groups" to "Digital announcement (94 77 46)").forEach { (value, label) ->
-                            DropdownMenuItem(text = { Text(label) }, onClick = { numberMode = value; settings.numberMode = value; numberMenuExpanded = false })
+                Text("Number processing", style = MaterialTheme.typography.titleLarge)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text("Enable number processing", modifier = Modifier.weight(1f))
+                    Switch(checked = numberProcessingEnabled, onCheckedChange = {
+                        numberProcessingEnabled = it
+                        settings.numberProcessingEnabled = it
+                    })
+                }
+                @Composable
+                fun NumberModeSelector(title: String, value: String, onSelect: (String) -> Unit) {
+                    var expanded by remember { mutableStateOf(false) }
+                    Text(title, style = MaterialTheme.typography.titleMedium)
+                    Box {
+                        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), enabled = numberProcessingEnabled) {
+                            Text(when (value) { "individual" -> "Individual digits"; "pairs" -> "Pairs of digits"; else -> "Full number" })
+                        }
+                        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                            listOf("full" to "Full number", "individual" to "Individual digits", "pairs" to "Pairs of digits").forEach { (mode, label) ->
+                                DropdownMenuItem(text = { Text(label) }, onClick = { onSelect(mode); expanded = false })
+                            }
                         }
                     }
+                }
+                NumberModeSelector("Numbers up to five digits", shortNumberMode) {
+                    shortNumberMode = it; settings.shortNumberMode = it
+                }
+                NumberModeSelector("Numbers longer than five digits", longNumberMode) {
+                    longNumberMode = it; settings.longNumberMode = it
                 }
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Checkbox(checked = customRateEnabled, onCheckedChange = {
@@ -519,7 +586,7 @@ class MainActivity : ComponentActivity() {
                         blockEmojis = !it
                         settings.blockEmojis = !it
                     })
-                    Text("Speak emojis")
+                    Text("Emoji processing")
                 }
                 Text("Symbol reading", style = MaterialTheme.typography.titleMedium)
                 var symbolMenuExpanded by remember { mutableStateOf(false) }
@@ -527,16 +594,16 @@ class MainActivity : ComponentActivity() {
                     OutlinedButton(onClick = { symbolMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
                         Text(when (symbolMode) {
                             "none" -> "None — do not speak symbols"
-                            "basic" -> "Basic — common punctuation only"
-                            "standard" -> "Standard — common symbols and punctuation"
+                            "some" -> "Some — essential punctuation"
+                            "most" -> "Most — punctuation and common symbols"
                             else -> "All — read every supported symbol"
                         })
                     }
                     DropdownMenu(expanded = symbolMenuExpanded, onDismissRequest = { symbolMenuExpanded = false }) {
                         listOf(
                             "none" to "None — do not speak symbols",
-                            "basic" to "Basic — common punctuation only",
-                            "standard" to "Standard — common symbols and punctuation",
+                            "some" to "Some — essential punctuation",
+                            "most" to "Most — punctuation and common symbols",
                             "all" to "All — read every supported symbol"
                         ).forEach { (value, label) ->
                             DropdownMenuItem(text = { Text(label) }, onClick = {
@@ -684,7 +751,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             } else if (downloadsTab) {
-                Text("Voice Library", style = MaterialTheme.typography.headlineSmall)
+                Text("My Voices", style = MaterialTheme.typography.headlineSmall)
                 Text("Choose a voice and download its model once.")
                 Text("Piper · Offline voices", style = MaterialTheme.typography.titleMedium)
                 Text("Official Piper voice packages are checked against their included voice license before they are kept. Voices with missing, unclear or restricted terms are not activated.")
@@ -1160,7 +1227,19 @@ class MainActivity : ComponentActivity() {
                   label = { Text("Configure") }
               )
               NavigationBarItem(
-                  selected = settingsTab || downloadsTab || generateVoiceTab,
+                  selected = downloadsTab,
+                  onClick = { downloadsTab = true; settingsTab = false; generateVoiceTab = false; managedVoiceId = "" },
+                  icon = { Text("VOICES") },
+                  label = { Text("My Voices") }
+              )
+              NavigationBarItem(
+                  selected = generateVoiceTab,
+                  onClick = { generateVoiceTab = true; settingsTab = false; downloadsTab = false },
+                  icon = { Text("CREATE") },
+                  label = { Text("Generate Voice") }
+              )
+              NavigationBarItem(
+                  selected = settingsTab,
                   onClick = {
                       settingsTab = true
                       settingsPage = "speech"
