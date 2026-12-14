@@ -10,7 +10,7 @@ Only these voice sources are currently shown in the app:
 - **Kitten Nano 0.2:** Eight built-in English voices. The model is downloaded once and runs on the phone.
 - **Installed Android speech engines:** Voices supplied by a speech engine already installed on the phone. Their availability and terms are controlled by that provider.
 
-The app no longer offers Piper, Supertonic 3, Pocket TTS voice cloning, or unofficial Microsoft/Edge connections. Older downloads and personal voice recordings from those removed options are cleared when the updated app starts.
+The app no longer offers Piper, Supertonic 3, Pocket TTS voice cloning, or unofficial Microsoft/Edge connections. Older model downloads for those removed options are cleared when the updated app starts. Any previously saved personal voice recording remains in private app storage, but the current release no longer uses it.
 
 ## Voice licensing
 
