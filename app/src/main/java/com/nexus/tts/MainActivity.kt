@@ -133,6 +133,8 @@ class MainActivity : ComponentActivity() {
         var voiceMenuExpanded by remember { mutableStateOf(false) }
         var ttsMenuExpanded by remember { mutableStateOf(false) }
         var piperBusy by remember { mutableStateOf(false) }
+        var piperCatalogLoading by remember { mutableStateOf(false) }
+        var piperRefreshKey by remember { mutableIntStateOf(0) }
         var piperMessage by remember { mutableStateOf("Getting available voices...") }
 
         val voiceSamplePicker = rememberLauncherForActivityResult(
@@ -153,9 +155,10 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        LaunchedEffect(Unit) {
+        LaunchedEffect(piperRefreshKey) {
             if (engine.isNotBlank()) settings.systemEngine = engine
             scope.launch {
+                piperCatalogLoading = true
                 val result = withContext(Dispatchers.IO) { runCatching { piperCatalog.load() } }
                 result.onSuccess { catalog ->
                     piperVoices = catalog
@@ -168,6 +171,7 @@ class MainActivity : ComponentActivity() {
                 }.onFailure {
                     piperMessage = "Piper voice list could not be loaded. Check your internet connection and try again."
                 }
+                piperCatalogLoading = false
             }
         }
 
@@ -192,7 +196,7 @@ class MainActivity : ComponentActivity() {
                 } else {
                     systemVoicesLoaded = false
                 }
-            }, engine.ifBlank { null })
+            }, engine.takeIf { it.isNotBlank() })
             onDispose {
                 runCatching { probe.stop() }
                 runCatching { probe.shutdown() }
@@ -202,7 +206,7 @@ class MainActivity : ComponentActivity() {
         val piperLanguages = piperVoices.map { it.locale }.distinct().sorted()
         val supertonicLanguages = listOf("ar","bg","hr","cs","da","nl","en","et","fi","fr","de","el","hi","hu","id","it","ja","ko","lv","lt","pl","pt","ro","ru","sk","sl","es","sv","tr","uk","vi")
         val kokoroLanguageVoices = KokoroVoices.all
-        val systemLanguages = (systemVoices.map { it.locale.toLanguageTag() } + systemLanguage + java.util.Locale.getDefault().toLanguageTag()).distinct().sorted()
+        val systemLanguages = if (systemVoicesLoaded) systemVoices.map { it.locale.toLanguageTag() }.distinct().sorted() else emptyList()
         val selectedSystemVoices = systemVoices.filter {
             it.locale.toLanguageTag().equals(systemLanguage, true) ||
                 it.locale.language.equals(java.util.Locale.forLanguageTag(systemLanguage).language, true)
@@ -969,7 +973,8 @@ class MainActivity : ComponentActivity() {
                                         }) { Text(java.util.Locale.forLanguageTag(code).getDisplayLanguage()) }
                                     }
                                     "piper" -> if (piperLanguages.isEmpty()) {
-                                        Text("Loading available languages. Please wait.")
+                                        Text(if (piperCatalogLoading) "Loading available languages. Please wait." else piperMessage)
+                                        TextButton(enabled = !piperCatalogLoading, onClick = { piperRefreshKey++ }) { Text("Load languages again") }
                                     } else piperLanguages.forEach { code ->
                                         TextButton(onClick = {
                                             piperLanguage = code
@@ -1050,7 +1055,20 @@ class MainActivity : ComponentActivity() {
                                             voiceMenuExpanded = false
                                         }) { Text(names[sid]) }
                                     }
-                                    "pocket" -> Text("Your personal voice is managed in Generate Voice.")
+                                    "pocket" -> if (pocketStore.isInstalled() && voiceSamples.hasSample()) {
+                                        TextButton(onClick = {
+                                            provider = "pocket"
+                                            settings.provider = "pocket"
+                                            voiceMenuExpanded = false
+                                        }) { Text("Use My Voice") }
+                                    } else {
+                                        Text("Prepare your personal voice in Generate Voice.")
+                                        TextButton(onClick = {
+                                            voiceMenuExpanded = false
+                                            settingsTab = false
+                                            generateVoiceTab = true
+                                        }) { Text("Generate Voice") }
+                                    }
                                     "supertonic" -> (0..9).forEach { sid ->
                                         TextButton(onClick = {
                                             supertonicVoiceSid = sid
@@ -1074,7 +1092,10 @@ class MainActivity : ComponentActivity() {
                                     }
                                     "piper" -> {
                                         val choices = piperVoices.filter { it.locale == piperLanguage }
-                                        if (choices.isEmpty()) Text(if (piperVoices.isEmpty()) "Loading voices. Please wait." else "No voices are available for this language.")
+                                        if (choices.isEmpty()) {
+                                            Text(if (piperCatalogLoading) "Loading voices. Please wait." else "No voices are available for this language.")
+                                            TextButton(enabled = !piperCatalogLoading, onClick = { piperRefreshKey++ }) { Text("Load voices again") }
+                                        }
                                         choices.forEach { item ->
                                             TextButton(onClick = {
                                                 piperVoiceId = item.id
