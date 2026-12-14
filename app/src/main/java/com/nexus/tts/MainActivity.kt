@@ -1048,53 +1048,69 @@ class MainActivity : ComponentActivity() {
                         else -> java.util.Locale.forLanguageTag(systemLanguage).getDisplayName()
                     })
                 }
-                DropdownMenu(expanded = languageMenuExpanded, onDismissRequest = { languageMenuExpanded = false }) {
-                    when (provider) {
-                        "pocket", "kitten" -> DropdownMenuItem(text = { Text("English (United States)") }, onClick = { languageMenuExpanded = false })
-                        "kokoro" -> KokoroVoices.all.map { java.util.Locale.forLanguageTag(it.locale).language }.distinct().forEach { code ->
-                            DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
-                                kokoroLanguage = code
-                                val selected = KokoroVoices.all.firstOrNull { java.util.Locale.forLanguageTag(it.locale).language == code }
-                                if (selected != null) {
-                                    kokoroVoiceId = selected.id
-                                    settings.kokoroVoiceId = selected.id
-                                    settings.setVoiceForLanguage("kokoro", selected.locale, selected.id)
+                if (languageMenuExpanded) {
+                    AlertDialog(
+                        onDismissRequest = { languageMenuExpanded = false },
+                        title = { Text("Choose language") },
+                        text = {
+                            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                                when (provider) {
+                                    "pocket", "kitten" -> TextButton(onClick = { languageMenuExpanded = false }) { Text("English (United States)") }
+                                    "kokoro" -> KokoroVoices.all.map { java.util.Locale.forLanguageTag(it.locale).language }.distinct().forEach { code ->
+                                        TextButton(onClick = {
+                                            kokoroLanguage = code
+                                            val selected = KokoroVoices.all.firstOrNull { java.util.Locale.forLanguageTag(it.locale).language == code }
+                                            if (selected != null) {
+                                                kokoroVoiceId = selected.id
+                                                settings.kokoroVoiceId = selected.id
+                                                settings.setVoiceForLanguage("kokoro", selected.locale, selected.id)
+                                            }
+                                            voiceMenuExpanded = false
+                                            languageMenuExpanded = false
+                                        }) { Text(java.util.Locale.forLanguageTag(code).getDisplayLanguage()) }
+                                    }
+                                    "supertonic" -> supertonicLanguages.forEach { code ->
+                                        TextButton(onClick = {
+                                            supertonicLanguage = code
+                                            settings.supertonicLanguage = code
+                                            supertonicVoiceSid = settings.voiceForLanguage("supertonic", code).toIntOrNull() ?: 0
+                                            settings.supertonicVoiceSid = supertonicVoiceSid
+                                            voiceMenuExpanded = false
+                                            languageMenuExpanded = false
+                                        }) { Text(java.util.Locale.forLanguageTag(code).getDisplayLanguage()) }
+                                    }
+                                    "piper" -> if (piperLanguages.isEmpty()) {
+                                        Text("Loading available languages. Please wait.")
+                                    } else piperLanguages.forEach { code ->
+                                        TextButton(onClick = {
+                                            piperLanguage = code
+                                            val choices = piperVoices.filter { it.locale == code }
+                                            val saved = settings.voiceForLanguage("piper", code)
+                                            piperVoiceId = saved.takeIf { id -> choices.any { it.id == id } }
+                                                ?: choices.firstOrNull()?.id.orEmpty()
+                                            voiceMenuExpanded = false
+                                            languageMenuExpanded = false
+                                        }) { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }
+                                    }
+                                    else -> if (systemLanguages.isEmpty()) {
+                                        Text("Checking the voices installed on this phone. Please wait.")
+                                    } else systemLanguages.forEach { code ->
+                                        TextButton(onClick = {
+                                            systemLanguage = code
+                                            settings.systemLanguage = code
+                                            settings.systemVoiceName = settings.voiceForLanguage("system", code).ifBlank {
+                                                systemVoices.firstOrNull { it.locale.toLanguageTag() == code }?.name.orEmpty()
+                                            }
+                                            voiceMenuExpanded = false
+                                            languageMenuExpanded = false
+                                        }) { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }
+                                    }
                                 }
-                                languageMenuExpanded = false
-                            })
-                        }
-                        "supertonic" -> supertonicLanguages.forEach { code ->
-                            DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
-                                supertonicLanguage = code
-                                settings.supertonicLanguage = code
-                                supertonicVoiceSid = settings.voiceForLanguage("supertonic", code).toIntOrNull() ?: supertonicVoiceSid
-                                settings.supertonicVoiceSid = supertonicVoiceSid
-                                languageMenuExpanded = false
-                            })
-                        }
-                        "piper" -> piperLanguages.forEach { code ->
-                            DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
-                                piperLanguage = code
-                                val saved = settings.voiceForLanguage("piper", code)
-                                val choices = piperVoices.filter { it.locale == code }
-                                piperVoiceId = saved.takeIf { id -> choices.any { it.id == id } }
-                                    ?: settings.piperVoiceId.takeIf { id -> choices.any { it.id == id } }.orEmpty()
-                                languageMenuExpanded = false
-                            })
-                        }
-                        else -> systemLanguages.forEach { code ->
-                            DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
-                                systemLanguage = code
-                                settings.systemLanguage = code
-                                settings.systemVoiceName = settings.voiceForLanguage("system", code).ifBlank {
-                                    systemVoices.firstOrNull { it.locale.toLanguageTag() == code }?.name.orEmpty()
-                                }
-                                languageMenuExpanded = false
-                            })
-                        }
-                    }
-                }
-            }
+                            }
+                        },
+                        confirmButton = { TextButton(onClick = { languageMenuExpanded = false }) { Text("Close") } }
+                    )
+                }            }
 
 
             Text("Select Voice", style = MaterialTheme.typography.titleMedium)
@@ -1125,102 +1141,73 @@ class MainActivity : ComponentActivity() {
                             ?: selectedSystemVoices.firstOrNull()?.name ?: "Choose installed voice"
                     })
                 }
-                DropdownMenu(expanded = voiceMenuExpanded, onDismissRequest = { voiceMenuExpanded = false }) {
-                    when (provider) {
-                        "kitten" -> (0..7).forEach { sid ->
-                            val speakerNames = listOf("Expr Voice 2 Male", "Expr Voice 2 Female", "Expr Voice 3 Male", "Expr Voice 3 Female", "Expr Voice 4 Male", "Expr Voice 4 Female", "Expr Voice 5 Male", "Expr Voice 5 Female")
-                            DropdownMenuItem(text = { Text(speakerNames[sid]) }, onClick = {
-                                kittenVoiceSid = sid
-                                settings.kittenVoiceSid = sid
-                                settings.setVoiceForLanguage("kitten", "en", sid.toString())
-                                provider = "kitten"; settings.provider = "kitten"
-                                voiceMenuExpanded = false
-                            }, trailingIcon = { TextButton(onClick = { playLocalVoiceSample("kitten:$sid", "en-US") }) { Text("Play") } })
-                        }
-                        "pocket" -> DropdownMenuItem(
-                            text = { Text(settings.pocketVoiceName.ifBlank { "My Voice" }) },
-                            onClick = { voiceMenuExpanded = false },
-                            trailingIcon = { TextButton(onClick = { playLocalVoiceSample("pocket:custom", "en-US") }) { Text("Test") } }
-                        )
-                        "supertonic" -> (0..9).forEach { sid ->
-                            DropdownMenuItem(
-                                text = { Text("Speaker ${sid + 1}") },
-                                onClick = {
-                                    supertonicVoiceSid = sid
-                                    settings.supertonicVoiceSid = sid
-                                    settings.setVoiceForLanguage("supertonic", supertonicLanguage, sid.toString())
-                                    voiceMenuExpanded = false
-                                },
-                                trailingIcon = {
-                                    TextButton(onClick = {
-                                        if (supertonicStore.isInstalled()) {
-                                            playLocalVoiceSample("supertonic:$sid", supertonicLanguage)
-                                        } else {
-                                            kokoroMessage = "Download this voice pack to hear the sample."
+                if (voiceMenuExpanded) {
+                    AlertDialog(
+                        onDismissRequest = { voiceMenuExpanded = false },
+                        title = { Text("Choose voice") },
+                        text = {
+                            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                                when (provider) {
+                                    "kitten" -> (0..7).forEach { sid ->
+                                        val names = listOf("Expr Voice 2 Male", "Expr Voice 2 Female", "Expr Voice 3 Male", "Expr Voice 3 Female", "Expr Voice 4 Male", "Expr Voice 4 Female", "Expr Voice 5 Male", "Expr Voice 5 Female")
+                                        TextButton(onClick = {
+                                            kittenVoiceSid = sid
+                                            settings.kittenVoiceSid = sid
+                                            settings.setVoiceForLanguage("kitten", "en", sid.toString())
+                                            voiceMenuExpanded = false
+                                        }) { Text(names[sid]) }
+                                    }
+                                    "pocket" -> Text("Your personal voice is managed in Generate Voice.")
+                                    "supertonic" -> (0..9).forEach { sid ->
+                                        TextButton(onClick = {
+                                            supertonicVoiceSid = sid
+                                            settings.supertonicVoiceSid = sid
+                                            settings.setVoiceForLanguage("supertonic", supertonicLanguage, sid.toString())
+                                            voiceMenuExpanded = false
+                                        }) { Text("Speaker ${sid + 1}") }
+                                    }
+                                    "kokoro" -> {
+                                        val choices = KokoroVoices.all.filter { java.util.Locale.forLanguageTag(it.locale).language == java.util.Locale.forLanguageTag(kokoroLanguage).language }
+                                        if (choices.isEmpty()) Text("No voices are available for this language.")
+                                        choices.forEach { item ->
+                                            TextButton(onClick = {
+                                                kokoroVoiceId = item.id
+                                                settings.kokoroVoiceId = item.id
+                                                kokoroLanguage = item.locale
+                                                settings.setVoiceForLanguage("kokoro", item.locale, item.id)
+                                                voiceMenuExpanded = false
+                                            }) { Text(item.label) }
                                         }
-                                    }) { Text("Test") }
-                                }
-                            )
-                        }
-                        "kokoro" -> kokoroLanguageVoices.filter { java.util.Locale.forLanguageTag(it.locale).language == java.util.Locale.forLanguageTag(kokoroLanguage).language }.forEach { item ->
-                            val sid = KokoroVoices.all.indexOfFirst { it.id == item.id }
-                            DropdownMenuItem(
-                                text = { Text(item.label) },
-                                onClick = {
-                                    voiceMenuExpanded = false
-                                    kokoroVoiceId = item.id
-                                    settings.kokoroVoiceId = item.id
-                                    kokoroLanguage = item.locale
-                                    settings.setVoiceForLanguage("kokoro", item.locale, item.id)
-                                    provider = "kokoro"; settings.provider = "kokoro"
-                                    kokoroMessage = "This Kokoro voice is selected."
-                                },
-                                trailingIcon = {
-                                    TextButton(onClick = {
-                                        if (kokoroStore.isInstalled()) {
-                                            playLocalVoiceSample("kokoro:${item.id}", item.locale)
-                                        } else {
-                                            kokoroMessage = "Download this voice pack to hear the sample."
+                                    }
+                                    "piper" -> {
+                                        val choices = piperVoices.filter { it.locale == piperLanguage }
+                                        if (choices.isEmpty()) Text(if (piperVoices.isEmpty()) "Loading voices. Please wait." else "No voices are available for this language.")
+                                        choices.forEach { item ->
+                                            TextButton(onClick = {
+                                                piperVoiceId = item.id
+                                                settings.piperVoiceId = item.id
+                                                settings.setVoiceForLanguage("piper", item.locale, item.id)
+                                                voiceMenuExpanded = false
+                                            }) { Text("${item.name} — ${item.quality}, ${item.sizeLabel}") }
                                         }
-                                    }) { Text("Test") }
-                                }
-                            )
-                        }
-                        "piper" -> piperVoices.filter { it.locale == piperLanguage }.forEach { item ->
-                            val folder = java.util.Locale.forLanguageTag(item.locale).getDisplayLanguage(java.util.Locale.ENGLISH)
-                            DropdownMenuItem(
-                                text = { Text("${item.name}, ${item.quality} quality, ${item.sizeLabel}") },
-                                onClick = {
-                                    voiceMenuExpanded = false
-                                    piperVoiceId = item.id
-                                    settings.piperVoiceId = item.id
-                                    settings.setVoiceForLanguage("piper", item.locale, item.id)
-                                    provider = "piper"; settings.provider = "piper"
-                                },
-                                trailingIcon = {
-                                    TextButton(onClick = {
-                                        if (piperStore.isInstalled(item)) {
-                                            playLocalVoiceSample("piper:${item.id}", item.locale)
-                                        } else {
-                                            kokoroMessage = "Download this voice pack to hear the sample."
+                                    }
+                                    else -> {
+                                        val choices = systemVoices.filter { it.locale.toLanguageTag() == systemLanguage }
+                                        if (choices.isEmpty()) Text("No matching system voices have loaded yet. Wait a moment, or install a voice in Android text-to-speech settings.")
+                                        choices.forEach { item ->
+                                            TextButton(onClick = {
+                                                settings.systemVoiceName = item.name
+                                                settings.setVoiceForLanguage("system", systemLanguage, item.name)
+                                                voiceMenuExpanded = false
+                                            }) { Text(item.name) }
                                         }
-                                    }) { Text("Test") }
+                                    }
                                 }
-                            )
-                        }
-                        else -> selectedSystemVoices.forEach { item ->
-                            DropdownMenuItem(
-                                text = { Text(item.name) },
-                                onClick = {
-                                    settings.systemVoiceName = item.name
-                                    settings.setVoiceForLanguage("system", systemLanguage, item.name)
-                                    voiceMenuExpanded = false
-                                },
-                            )
-                        }
-                    }
-                }
-            }
+                            }
+                        },
+                        confirmButton = { TextButton(onClick = { voiceMenuExpanded = false }) { Text("Close") } }
+                    )
+                }            }
             when (provider) {
                 "piper" -> {
                     val selected = piperVoices.firstOrNull { it.id == piperVoiceId && it.locale == piperLanguage }
