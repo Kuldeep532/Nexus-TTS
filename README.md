@@ -16,7 +16,7 @@ The app no longer offers Piper, Supertonic 3, Pocket TTS voice cloning, or unoff
 
 Kokoro and Kitten Nano 0.2 are retained because their published model repositories identify the model weights as Apache License 2.0. Android speech engines remain subject to the terms of their own providers.
 
-- Kokoro model: [official model card](https://huggingface.co/hexgrad/Kokoro-82M)
+- Kokoro model: [official model card](https://huggingface.co/litert-community/Kokoro-82M)
 - Kitten Nano 0.2 model: [official model card](https://huggingface.co/KittenML/kitten-tts-nano-0.2)
 - Full voice notes: [VOICE_LICENSES.md](VOICE_LICENSES.md)
 
