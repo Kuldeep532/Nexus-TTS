@@ -462,6 +462,7 @@ class MainActivity : ComponentActivity() {
                 Text("These options apply to speech generated through Nexus TTS.")
                 Text("Voice speed and pitch are saved separately for each selected voice.")
                 Text("Phone performance", style = MaterialTheme.typography.titleMedium)
+                Text("Kokoro starts preparing its offline model when you select a downloaded voice. It uses GPU acceleration when supported by the phone and automatically falls back to CPU when needed. The first run can take longer while the model is prepared; later speech reuses the loaded engine.")
                 var performanceMenuExpanded by remember { mutableStateOf(false) }
                 Box {
                     OutlinedButton(onClick = { performanceMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
@@ -785,6 +786,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            if (provider != "kokoro") {
             Text("Select Language", style = MaterialTheme.typography.titleMedium)
             Box {
                 OutlinedButton(onClick = { languageMenuExpanded = true }, modifier = Modifier.fillMaxWidth(),
@@ -793,9 +795,7 @@ class MainActivity : ComponentActivity() {
                         "pocket" -> "English (United States)"
                         "kitten" -> "English (United States)"
                         "supertonic" -> java.util.Locale.forLanguageTag(supertonicLanguage).getDisplayName()
-                        "kokoro" -> kokoroLanguages.firstOrNull { it == kokoroLanguage }?.let {
-                            java.util.Locale.forLanguageTag(it.replace('_', '-')).getDisplayName()
-                        } ?: "Choose Kokoro language"
+                        "kokoro" -> "Language follows the selected voice"
                         "piper" -> piperLanguages.firstOrNull { it == piperLanguage }
                             ?.let { java.util.Locale.forLanguageTag(it).getDisplayName() } ?: "Loading available languages"
                         else -> java.util.Locale.forLanguageTag(systemLanguage).getDisplayName()
@@ -810,18 +810,6 @@ class MainActivity : ComponentActivity() {
                                 settings.supertonicLanguage = code
                                 supertonicVoiceSid = settings.voiceForLanguage("supertonic", code).toIntOrNull() ?: supertonicVoiceSid
                                 settings.supertonicVoiceSid = supertonicVoiceSid
-                                languageMenuExpanded = false
-                            })
-                        }
-                        "kokoro" -> kokoroLanguages.forEach { code ->
-                            DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
-                                kokoroLanguage = code
-                                val saved = settings.voiceForLanguage("kokoro", code)
-                                kokoroVoiceId = saved.ifBlank {
-                                    settings.kokoroVoiceId.takeIf { id ->
-                                        KokoroVoices.all.any { it.id == id && it.locale == code }
-                                    }.orEmpty()
-                                }
                                 languageMenuExpanded = false
                             })
                         }
@@ -849,6 +837,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            }
+
             Text("Select Voice", style = MaterialTheme.typography.titleMedium)
             Box {
                 OutlinedButton(onClick = {
@@ -874,7 +864,7 @@ class MainActivity : ComponentActivity() {
                         "pocket" -> if (pocketStore.isInstalled()) settings.pocketVoiceName.ifBlank { "My Voice" } else "Generate your personal voice first"
                         "kitten" -> listOf("Expr Voice 2 Male", "Expr Voice 2 Female", "Expr Voice 3 Male", "Expr Voice 3 Female", "Expr Voice 4 Male", "Expr Voice 4 Female", "Expr Voice 5 Male", "Expr Voice 5 Female")[kittenVoiceSid]
                         "supertonic" -> settings.voiceForLanguage("supertonic", supertonicLanguage).toIntOrNull()?.let { "Speaker ${it + 1}" } ?: "Choose a speaker in Voice Library"
-                        "kokoro" -> KokoroVoices.all.firstOrNull { it.id == settings.voiceForLanguage("kokoro", kokoroLanguage) }?.label ?: "Choose a voice for this language"
+                        "kokoro" -> KokoroVoices.all.firstOrNull { it.id == settings.kokoroVoiceId }?.label ?: "Choose a Kokoro voice"
                         "piper" -> languageVoices.firstOrNull { it.id == settings.voiceForLanguage("piper", piperLanguage) }?.let {
                             "${it.name} — ${it.quality}, ${it.sizeLabel}"
                         } ?: "Choose a voice in Voice Library"
@@ -927,9 +917,10 @@ class MainActivity : ComponentActivity() {
                                     voiceMenuExpanded = false
                                     kokoroVoiceId = item.id
                                     settings.kokoroVoiceId = item.id
+                                    kokoroLanguage = item.locale
                                     settings.setVoiceForLanguage("kokoro", item.locale, item.id)
                                     provider = "kokoro"; settings.provider = "kokoro"
-                                    kokoroMessage = "This voice is selected for this language."
+                                    kokoroMessage = "This Kokoro voice is selected."
                                 },
                                 trailingIcon = {
                                     TextButton(onClick = {
@@ -979,7 +970,7 @@ class MainActivity : ComponentActivity() {
             }
             Text("Currently in use: " + when (provider) {
                 "piper" -> languageVoices.firstOrNull { it.id == settings.voiceForLanguage("piper", piperLanguage) }?.name ?: "No voice selected for this language"
-                "kokoro" -> KokoroVoices.all.firstOrNull { it.id == settings.voiceForLanguage("kokoro", kokoroLanguage) }?.label ?: "No voice selected for this language"
+                "kokoro" -> KokoroVoices.all.firstOrNull { it.id == settings.kokoroVoiceId }?.label ?: "No Kokoro voice selected"
                 "supertonic" -> settings.voiceForLanguage("supertonic", supertonicLanguage).toIntOrNull()?.let { "Speaker ${it + 1}" } ?: "No voice selected for this language"
                 "kitten" -> "Kitten speaker ${kittenVoiceSid + 1}"
                 "pocket" -> settings.pocketVoiceName
@@ -993,7 +984,7 @@ class MainActivity : ComponentActivity() {
                         speechPlaying = false
                         val selectedLocale = when (provider) {
                             "piper" -> piperLanguage
-                            "kokoro" -> kokoroLanguage
+                            "kokoro" -> KokoroVoices.all.firstOrNull { it.id == kokoroVoiceId }?.locale ?: "en-US"
                             "kitten" -> "en-US"
                             else -> systemLanguage
                         }
