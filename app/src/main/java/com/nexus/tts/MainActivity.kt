@@ -107,7 +107,7 @@ class MainActivity : ComponentActivity() {
                 provider = "piper"
                 settings.provider = "piper"
             }
-            ChoiceRow("Installed phone engine", provider == "system") {
+            ChoiceRow("Installed phone engine (including Microsoft, if officially installed)", provider == "system") {
                 provider = "system"
                 settings.provider = "system"
             }
