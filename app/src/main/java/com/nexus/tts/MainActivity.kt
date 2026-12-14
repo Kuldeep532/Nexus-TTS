@@ -290,6 +290,7 @@ class MainActivity : ComponentActivity() {
                 settingsTab = false
                 generateVoiceTab = false
                 downloadsTab = false
+                myVoicesTab = false
                 infoPage = ""
             }
         }
@@ -410,10 +411,10 @@ class MainActivity : ComponentActivity() {
                 Text(pocketMessage)
             } else if (settingsTab) {
                 if (managedVoiceId.isNotBlank()) {
-                    Text("Voice settings", style = MaterialTheme.typography.headlineSmall)
+                    Text("Optimize voice", style = MaterialTheme.typography.headlineSmall)
                     Text(managedVoiceTitle, style = MaterialTheme.typography.titleLarge)
                     Text(java.util.Locale.forLanguageTag(managedVoiceLanguage.replace('_', '-')).getDisplayName())
-                    Text("Adjust the settings for this voice. Changes are saved when you press Save.")
+                    Text("Tune this voice for comfortable listening. Speed and pitch are saved automatically.")
                     SliderSetting("Voice speed", managedVoiceRate, 0.5f..3f) {
                         managedVoiceRate = it
                         settings.setRateForVoice(storageVoiceKey(managedVoiceId), it)
@@ -469,13 +470,13 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier.fillMaxWidth()
                     ) { Text("Delete downloaded voice") }
                     if (managedVoiceActive) Text("Choose another voice before deleting the voice currently in use.")
-                    TextButton(onClick = { managedVoiceId = "" }) { Text("Back to Settings") }
+                    TextButton(onClick = { managedVoiceId = "" }) { Text("Back to My Voices") }
                 } else {
                 if (settingsPage == "menu") {
                     Text("Settings", style = MaterialTheme.typography.headlineSmall)
                     Text("Configure speech, manage downloaded voices, and personalize language behavior.")
-                    OutlinedButton(onClick = { downloadsTab = true; settingsTab = false; settingsPage = "menu" }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Open My Voices")
+                    OutlinedButton(onClick = { downloadsTab = true; myVoicesTab = false; settingsTab = false; settingsPage = "menu" }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Open Voice Library")
                     }
                     OutlinedButton(onClick = { settingsPage = "speech" }, modifier = Modifier.fillMaxWidth()) {
                         Text("Speech and reading settings")
@@ -693,14 +694,15 @@ class MainActivity : ComponentActivity() {
                         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
+                                Text(model.name, style = MaterialTheme.typography.titleMedium)
+                                Text(model.languageName)
                                 TextButton(onClick = {
                                     managedVoiceId = "piper:${model.id}"
                                     managedVoiceTitle = model.name
                                     managedVoiceLanguage = model.locale
                                     managedVoiceRate = settings.rateForVoice(storageVoiceKey(managedVoiceId))
                                     managedVoicePitch = settings.pitchForVoice(storageVoiceKey(managedVoiceId))
-                                }) { Text(model.name, style = MaterialTheme.typography.titleMedium) }
-                                Text(model.languageName)
+                                }) { Text("Optimize voice") }
                                 if (active) Text("Currently in use")
                             }
                             TextButton(enabled = !active, onClick = {
@@ -941,7 +943,13 @@ class MainActivity : ComponentActivity() {
 
             } else {
             Text("Nexus TTS", style = MaterialTheme.typography.headlineMedium)
-            Text("Choose a speech engine and voice. Some engines also offer language selection.")
+            Text("Choose an engine, language and voice, then preview the selected voice.")
+            OutlinedButton(onClick = {
+                downloadsTab = true
+                myVoicesTab = false
+                settingsTab = false
+                generateVoiceTab = false
+            }, modifier = Modifier.fillMaxWidth()) { Text("Browse Voice Library") }
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -1252,7 +1260,7 @@ class MainActivity : ComponentActivity() {
                         }, packageName)
                     },
                     modifier = Modifier.wrapContentWidth()
-                ) { Text(if (speechPlaying) "Playing" else "Test Voice") }
+                ) { Text(if (speechPlaying) "Playing" else "Preview Voice") }
             }
             if (speechStatus.isNotBlank()) Text(speechStatus, style = MaterialTheme.typography.bodySmall)
 
