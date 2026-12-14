@@ -766,7 +766,10 @@ class MainActivity : ComponentActivity() {
                         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             TextButton(onClick = {
                                 if (kittenStore.isInstalled()) playLocalVoiceSample("kitten:$sid", "en-US")
-                                else previewSampleUrl = "https://k2-fsa.github.io/sherpa/onnx/tts/all/English/kitten-nano-en-v0_2.html#speaker-$sid"
+                                else {
+                                    val speakerAnchors = listOf("speaker-0---expr-voice-2-m", "speaker-1---expr-voice-2-f", "speaker-2---expr-voice-3-m", "speaker-3---expr-voice-3-f", "speaker-4---expr-voice-4-m", "speaker-5---expr-voice-4-f", "speaker-6---expr-voice-5-m", "speaker-7---expr-voice-5-f")
+                                    previewSampleUrl = "https://k2-fsa.github.io/sherpa/onnx/tts/all/English/kitten-nano-en-v0_2.html#${speakerAnchors[sid]}"
+                                }
                             }, modifier = Modifier.weight(1f)) { Text(kittenSpeakerNames[sid]) }
                             if (selected && settings.provider == "kitten") Text("Currently in use")
                             if (!kittenStore.isInstalled()) {
