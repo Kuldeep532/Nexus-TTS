@@ -49,9 +49,12 @@ class SherpaPiperProvider(
             voiceId.substringBefore('-').replace('_', '-').lowercase(Locale.ROOT)
         }
         val phonemes = try {
-            piperPhonemizeText(text, phonemeLanguage)?.use { result ->
+            val result = piperPhonemizeText(text, phonemeLanguage) ?: return false
+            try {
                 Array(result.numSentences) { index -> result.getPhonemes(index) }
-            } ?: return false
+            } finally {
+                result.close()
+            }
         } catch (_: Exception) {
             return false
         }
@@ -103,7 +106,7 @@ class SherpaPiperProvider(
             "The offline voice data is incomplete."
         }
 
-        initializePhonemizer()
+        initializePhonemizer(appContext)
         val config = getOfflineTtsConfig(
             modelDir = model.parentFile?.absolutePath ?: directory.absolutePath,
             modelName = model.name,
@@ -128,12 +131,12 @@ class SherpaPiperProvider(
         @Volatile private var phonemizerInitialized = false
         private val phonemizerLock = Any()
 
-        private fun initializePhonemizer() {
+        private fun initializePhonemizer(context: Context) {
             if (phonemizerInitialized) return
             synchronized(phonemizerLock) {
                 if (!phonemizerInitialized) {
                     // The library carries its own phonemizer data; no network is needed.
-                    piperPhonemizeInitialize()
+                    piperPhonemizeInitialize(context)
                     phonemizerInitialized = true
                 }
             }
