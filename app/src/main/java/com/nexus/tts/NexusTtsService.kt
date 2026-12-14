@@ -27,7 +27,7 @@ class NexusTtsService : TextToSpeechService() {
     override fun onCreate() {
         super.onCreate()
         s = Settings(this)
-        if (s.provider !in setOf("system", "piper", "kokoro", "kitten", "supertonic", "pocket")) s.provider = "system"
+        if (s.provider == "supertonic") s.provider = "kokoro"\n        if (s.provider !in setOf("system", "piper", "kokoro", "kitten", "pocket")) s.provider = "system"
         system = SystemProvider(this, { s.systemEngine }, { s.systemVoiceName })
         piper = SherpaPiperProvider(this, { s.piperVoiceId }, { s.performanceMode })
         piperStore = SherpaPiperModelStore(this)
