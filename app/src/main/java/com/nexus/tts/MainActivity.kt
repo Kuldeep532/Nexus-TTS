@@ -196,7 +196,7 @@ class MainActivity : ComponentActivity() {
                 })
                 Text("Downloaded Voice Models", style = MaterialTheme.typography.titleMedium)
                 val downloadedVoices = piperVoices.filter { piperStore.isInstalled(it) }
-                if (downloadedVoices.isEmpty()) Text("No downloaded voice models yet.")
+                if (downloadedVoices.isEmpty() && !kokoroStore.isInstalled()) Text("No downloaded voice models yet.")
                 if (kokoroStore.isInstalled()) {
                     OutlinedButton(onClick = {
                         showKokoroVoiceSettings = true
@@ -415,7 +415,8 @@ class MainActivity : ComponentActivity() {
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Selected voice: $kokoroVoiceId")
-                        Text("These controls affect this voice only.")
+                        Text("Language: " + java.util.Locale.forLanguageTag(KokoroVoices.all.firstOrNull { it.id == kokoroVoiceId }?.locale ?: "en-US").getDisplayName())
+                        Text("These controls affect this voice only. Enable custom rate or pitch in Settings to use these values.")
                         SliderSetting("Speech rate", voiceRateEdit, 0.5f..2f) { voiceRateEdit = it }
                         SliderSetting("Pitch", voicePitchEdit, 0.7f..1.4f) { voicePitchEdit = it }
                     }
@@ -437,7 +438,7 @@ class MainActivity : ComponentActivity() {
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Language: ${selectedDownloadedVoice?.languageName}")
-                        Text("These settings apply only to this downloaded voice.")
+                        Text("These settings apply only to this downloaded voice. Enable custom rate or pitch in Settings to use these values.")
                         SliderSetting("Speech rate", voiceRateEdit, 0.5f..2f) { voiceRateEdit = it }
                         SliderSetting("Pitch", voicePitchEdit, 0.7f..1.4f) { voicePitchEdit = it }
                     }
