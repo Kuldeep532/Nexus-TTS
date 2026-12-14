@@ -190,7 +190,10 @@ class MainActivity : ComponentActivity() {
         val supertonicLanguages = listOf("ar","bg","hr","cs","da","nl","en","et","fi","fr","de","el","hi","hu","id","it","ja","ko","lv","lt","pl","pt","ro","ru","sk","sl","es","sv","tr","uk","vi")
         val kokoroLanguageVoices = KokoroVoices.all
         val systemLanguages = (systemVoices.map { it.locale.toLanguageTag() } + systemLanguage + java.util.Locale.getDefault().toLanguageTag()).distinct().sorted()
-        val selectedSystemVoices = systemVoices.filter { it.locale.toLanguageTag() == systemLanguage }
+        val selectedSystemVoices = systemVoices.filter {
+            it.locale.toLanguageTag().equals(systemLanguage, true) ||
+                it.locale.language.equals(java.util.Locale.forLanguageTag(systemLanguage).language, true)
+        }
         val languageVoices = piperVoices.filter { it.locale == piperLanguage }
         val sampleTextForLanguage: (String) -> String = { language ->
             when (language.substringBefore('-').lowercase()) {
@@ -1036,8 +1039,7 @@ class MainActivity : ComponentActivity() {
 
             Text("Select Language", style = MaterialTheme.typography.titleMedium)
             Box {
-                OutlinedButton(onClick = { languageMenuExpanded = true }, modifier = Modifier.fillMaxWidth(),
-                    enabled = provider != "piper" || piperLanguages.isNotEmpty()) {
+                OutlinedButton(onClick = { languageMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(when (provider) {
                         "pocket" -> "English (United States)"
                         "kitten" -> "English (United States)"
@@ -1192,7 +1194,10 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
                                     else -> {
-                                        val choices = systemVoices.filter { it.locale.toLanguageTag() == systemLanguage }
+                                        val choices = systemVoices.filter {
+                                            it.locale.toLanguageTag().equals(systemLanguage, true) ||
+                                                it.locale.language.equals(java.util.Locale.forLanguageTag(systemLanguage).language, true)
+                                        }
                                         if (choices.isEmpty()) Text("No matching system voices have loaded yet. Wait a moment, or install a voice in Android text-to-speech settings.")
                                         choices.forEach { item ->
                                             TextButton(onClick = {
