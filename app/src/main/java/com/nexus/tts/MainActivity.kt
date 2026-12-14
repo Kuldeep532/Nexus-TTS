@@ -419,7 +419,7 @@ class MainActivity : ComponentActivity() {
                                     supertonicStore.delete()
                                     if (settings.provider == "supertonic") { settings.provider = "system"; provider = "system" }
                                     supertonicMessage = "Supertonic voices were removed from this phone."
-                                }) { Text("Remove") }
+                                }) { Text("Delete") }
                             }
                         }
                     }
@@ -472,13 +472,13 @@ class MainActivity : ComponentActivity() {
                                     pocketStore.delete()
                                     if (settings.provider == "pocket") { settings.provider = "system"; provider = "system" }
                                     pocketMessage = "The voice model was removed. Your recording is still saved."
-                                }) { Text("Remove model") }
+                                }) { Text("Delete voice model") }
                             }
                         }
                     }
                 }
                 downloadedVoices.forEach { model ->
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    Card(onClick = { playLocalVoiceSample("piper:${model.id}", model.locale) }, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(model.name, style = MaterialTheme.typography.titleMedium)
                             Text("${model.languageName} · ${model.quality} quality · ${model.sizeLabel}")
@@ -505,7 +505,7 @@ class MainActivity : ComponentActivity() {
                                         settings.provider = "system"; provider = "system"
                                     }
                                     piperMessage = "Voice removed from this phone."
-                                }) { Text("Remove") }
+                                }) { Text("Delete") }
                             }
                         }
                     }
