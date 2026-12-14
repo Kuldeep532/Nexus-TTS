@@ -210,16 +210,6 @@ class NexusTtsService : TextToSpeechService() {
             }
             return TextToSpeech.ERROR
         }
-        if (name.startsWith("piper:")) {
-            val id = name.removePrefix("piper:")
-            if (id.matches(Regex("[A-Za-z0-9._-]+"))) {
-                s.piperVoiceId = id
-                s.setVoiceForLanguage("piper", localeForPiper(id).language, id)
-                s.provider = "piper"
-                return TextToSpeech.SUCCESS
-            }
-            return TextToSpeech.ERROR
-        }
         return TextToSpeech.ERROR
     }
 
@@ -228,7 +218,6 @@ class NexusTtsService : TextToSpeechService() {
             name == "system:default" ||
                 (name.startsWith("kitten:") && (name.removePrefix("kitten:").toIntOrNull() ?: -1) in 0..7 && kittenStore.isInstalled()) ||
                 (name.startsWith("kokoro:") && KokoroVoices.all.any { it.id == name.removePrefix("kokoro:") }) ||
-                (name.startsWith("piper:") && name.removePrefix("piper:").matches(Regex("[A-Za-z0-9._-]+")))
             )
         ) TextToSpeech.SUCCESS else TextToSpeech.ERROR
 
