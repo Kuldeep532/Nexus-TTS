@@ -397,38 +397,46 @@ class MainActivity : ComponentActivity() {
                 }
                 if (kokoroStore.isInstalled()) {
                     val active = settings.provider == "kokoro"
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text("Kokoro-82M shared model", style = MaterialTheme.typography.titleMedium)
-                                Text("54 voices · shared download")
-                                if (active) Text("Currently in use")
+                    Text("Kokoro downloaded voices", style = MaterialTheme.typography.titleMedium)
+                    Text("These voices share one model pack. Deleting any one removes the entire Kokoro pack.")
+                    KokoroVoices.all.forEach { item ->
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(item.label, style = MaterialTheme.typography.bodyLarge)
+                                    Text(java.util.Locale.forLanguageTag(item.locale).getDisplayName())
+                                    if (active && settings.voiceForLanguage("kokoro", item.locale) == item.id) Text("Currently in use")
+                                }
+                                TextButton(enabled = !active, onClick = {
+                                    kokoroStore.delete()
+                                    settings.clearVoiceSelections("kokoro")
+                                    kokoroMessage = "The Kokoro voice pack was deleted."
+                                }) { Text("Delete") }
                             }
-                            TextButton(enabled = !active, onClick = {
-                                kokoroStore.delete()
-                                settings.clearVoiceSelections("kokoro")
-                                kokoroMessage = "The Kokoro model was deleted."
-                            }) { Text("Delete") }
                         }
                     }
                     if (active) Text("Please change TTS or voice first.")
                 }
                 if (supertonicStore.isInstalled()) {
                     val active = settings.provider == "supertonic"
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text("Supertonic 3 shared model", style = MaterialTheme.typography.titleMedium)
-                                Text("31 languages · 10 speakers")
-                                if (active) Text("Currently in use")
+                    Text("Supertonic downloaded voices", style = MaterialTheme.typography.titleMedium)
+                    Text("These ten speakers share one model pack. Deleting any speaker removes the entire Supertonic pack.")
+                    (0..9).forEach { sid ->
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Speaker ${sid + 1}", style = MaterialTheme.typography.bodyLarge)
+                                    Text("Supertonic 3 · 31 languages")
+                                    if (active && settings.voiceForLanguage("supertonic", supertonicLanguage) == sid.toString()) Text("Currently in use")
+                                }
+                                TextButton(enabled = !active, onClick = {
+                                    supertonicStore.delete()
+                                    settings.clearVoiceSelections("supertonic")
+                                    supertonicMessage = "The Supertonic voice pack was deleted."
+                                }) { Text("Delete") }
                             }
-                            TextButton(enabled = !active, onClick = {
-                                supertonicStore.delete()
-                                settings.clearVoiceSelections("supertonic")
-                                supertonicMessage = "The Supertonic model was deleted."
-                            }) { Text("Delete") }
                         }
                     }
                     if (active) Text("Please change TTS or voice first.")
