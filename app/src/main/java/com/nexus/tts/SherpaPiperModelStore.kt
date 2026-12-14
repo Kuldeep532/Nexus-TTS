@@ -36,7 +36,11 @@ class SherpaPiperModelStore(context: Context) {
     }
 
     fun isInstalled(voice: SherpaPiperVoice): Boolean =
-        modelDirectory(voice).let { it.isDirectory && findModelFile(it) != null && File(it, "tokens.txt").isFile }
+        modelDirectory(voice).let { directory ->
+            directory.isDirectory &&
+                findModelFile(directory) != null &&
+                directory.walkTopDown().any { it.isFile && it.name == "tokens.txt" }
+        }
 
     fun installedVoices(): Set<String> =
         root.listFiles()?.filter { it.isDirectory }?.map { it.name }?.toSet() ?: emptySet()
@@ -108,21 +112,17 @@ class SherpaPiperModelStore(context: Context) {
             onProgress(DownloadProgress(archive.length(), archive.length(), extracting = true))
             extractSafely(archive, staging)
 
-            val model = findModelFile(staging)
+            findModelFile(staging)
                 ?: error("The downloaded voice package does not contain a compatible speech model.")
-            check(File(staging, "tokens.txt").isFile ||
-                staging.walkTopDown().any { it.isFile && it.name == "tokens.txt" }) {
+            check(staging.walkTopDown().any { it.isFile && it.name == "tokens.txt" }) {
                 "The downloaded voice package is missing its speech data."
             }
 
-            // Keep the model in one predictable directory for the speech engine.
+            // Preserve the complete package layout, including phonemizer data.
             val normalized = File(root, "${voice.id}.ready")
             normalized.deleteRecursively()
-            val sourceRoot = model.parentFile ?: staging
-            if (sourceRoot == staging) {
-                check(staging.renameTo(normalized)) { "The voice could not be saved on this phone." }
-            } else {
-                check(sourceRoot.renameTo(normalized)) { "The voice could not be saved on this phone." }
+            check(staging.renameTo(normalized)) {
+                "The voice could not be saved on this phone."
             }
             target.deleteRecursively()
             check(normalized.renameTo(target)) { "The voice could not be activated from storage." }
