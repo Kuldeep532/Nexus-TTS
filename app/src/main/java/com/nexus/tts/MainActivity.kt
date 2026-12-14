@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -37,8 +38,20 @@ class MainActivity : ComponentActivity() {
             .filter { it.first != packageName }
 
         setContent {
-            MaterialTheme {
-                Surface {
+            MaterialTheme(
+                colorScheme = lightColorScheme(
+                    primary = Color(0xFF2457C5),
+                    onPrimary = Color.White,
+                    background = Color(0xFFF5F7FB),
+                    surface = Color.White,
+                    surfaceVariant = Color(0xFFEAF0FA),
+                    onSurface = Color(0xFF182230)
+                )
+            ) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
                     SettingsScreen(settings, installedEngines, piperCatalog, piperStore, kokoroStore, pocketStore, voiceSamples)
                 }
             }
@@ -355,6 +368,13 @@ class MainActivity : ComponentActivity() {
                             Text("Status: Downloaded and ready")
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 TextButton(onClick = {
+                                    settings.provider = "kokoro"
+                                    provider = "kokoro"
+                                    settingsTab = false
+                                    generateVoiceTab = false
+                                    downloadsTab = false
+                                }) { Text("Select and test") }
+                                TextButton(onClick = {
                                     showKokoroVoiceSettings = true
                                     voiceRateEdit = settings.rateForVoice(kokoroVoiceId)
                                     voicePitchEdit = settings.pitchForVoice(kokoroVoiceId)
@@ -381,10 +401,15 @@ class MainActivity : ComponentActivity() {
                                 TextButton(onClick = {
                                     settings.provider = "pocket"
                                     provider = "pocket"
+                                    settingsTab = false
+                                    generateVoiceTab = false
+                                    downloadsTab = false
+                                }) { Text("Select and test") }
+                                TextButton(onClick = {
                                     generateVoiceTab = true
                                     settingsTab = false
                                     downloadsTab = false
-                                }) { Text("Open personal voice") }
+                                }) { Text("Manage voice") }
                                 TextButton(onClick = {
                                     pocketStore.delete()
                                     if (settings.provider == "pocket") {
@@ -404,6 +429,15 @@ class MainActivity : ComponentActivity() {
                             Text("${model.languageName} · ${model.quality} quality · ${model.sizeLabel}")
                             Text("Status: Downloaded and ready for offline use")
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextButton(onClick = {
+                                    piperVoiceId = model.id
+                                    settings.piperVoiceId = model.id
+                                    provider = "piper"
+                                    settings.provider = "piper"
+                                    settingsTab = false
+                                    generateVoiceTab = false
+                                    downloadsTab = false
+                                }) { Text("Select and test") }
                                 TextButton(onClick = {
                                     selectedDownloadedVoice = model
                                     voiceRateEdit = settings.rateForVoice(model.id)
