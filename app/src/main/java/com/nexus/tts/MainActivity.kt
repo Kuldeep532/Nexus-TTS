@@ -101,10 +101,6 @@ class MainActivity : ComponentActivity() {
         var performanceMode by remember { mutableStateOf(settings.performanceMode) }
         var customRateEnabled by remember { mutableStateOf(settings.customRateEnabled) }
         var customPitchEnabled by remember { mutableStateOf(settings.customPitchEnabled) }
-        var selectedDownloadedVoice by remember { mutableStateOf<SherpaPiperVoice?>(null) }
-        var showKokoroVoiceSettings by remember { mutableStateOf(false) }
-        var voiceRateEdit by remember { mutableFloatStateOf(1f) }
-        var voicePitchEdit by remember { mutableFloatStateOf(1f) }
         var replacements by remember { mutableStateOf(settings.replacements) }
         var testEngine by remember { mutableStateOf<TextToSpeech?>(null) }
         var speechText by remember { mutableStateOf("Hello! This is a sample of the selected voice.") }
@@ -361,8 +357,7 @@ class MainActivity : ComponentActivity() {
                 Text("Manage voices saved on this phone. A voice currently selected for speech cannot be deleted until you choose another voice.")
                 val savedPiper = piperVoices.filter { piperStore.isInstalled(it) }
                 savedPiper.forEach { model ->
-                    val active = (provider == "piper" && piperVoiceId == model.id) ||
-                        settings.isVoiceSelected("piper", model.id)
+                    val active = settings.provider == "piper" && ((piperVoiceId == model.id) || settings.isVoiceSelected("piper", model.id))
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -380,7 +375,7 @@ class MainActivity : ComponentActivity() {
                     if (active) Text("Please change TTS or voice first.")
                 }
                 if (kokoroStore.isInstalled()) {
-                    val active = provider == "kokoro" || settings.isVoiceSelected("kokoro", kokoroVoiceId)
+                    val active = settings.provider == "kokoro"
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -398,7 +393,7 @@ class MainActivity : ComponentActivity() {
                     if (active) Text("Please change TTS or voice first.")
                 }
                 if (supertonicStore.isInstalled()) {
-                    val active = provider == "supertonic" || settings.isVoiceSelected("supertonic", supertonicVoiceSid.toString())
+                    val active = settings.provider == "supertonic"
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -416,7 +411,7 @@ class MainActivity : ComponentActivity() {
                     if (active) Text("Please change TTS or voice first.")
                 }
                 if (pocketStore.isInstalled()) {
-                    val active = provider == "pocket"
+                    val active = settings.provider == "pocket"
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -1094,154 +1089,6 @@ class MainActivity : ComponentActivity() {
                   label = { Text("Settings") }
               )
           }
-        }
-
-        if (showKokoroVoiceSettings) {
-            AlertDialog(
-                onDismissRequest = { showKokoroVoiceSettings = false },
-                title = { Text("Kokoro voice settings") },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Selected voice: $kokoroVoiceId")
-                        Text("Language: " + java.util.Locale.forLanguageTag(KokoroVoices.all.firstOrNull { it.id == kokoroVoiceId }?.locale ?: "en-US").getDisplayName())
-                        Text("These settings are saved for this voice. Turn on custom speed or pitch in Settings to use them.")
-                        OutlinedTextField(value = voiceRateText, onValueChange = { voiceRateText = it.filter { ch -> ch.isDigit() || ch == '.' }; voiceRateText.toFloatOrNull()?.let { voiceRateEdit = it.coerceIn(0.5f, 2f) } }, label = { Text("Speech rate") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
-                        OutlinedTextField(value = voicePitchText, onValueChange = { voicePitchText = it.filter { ch -> ch.isDigit() || ch == '.' }; voicePitchText.toFloatOrNull()?.let { voicePitchEdit = it.coerceIn(0.7f, 1.4f) } }, label = { Text("Pitch") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        settings.setRateForVoice(kokoroVoiceId, voiceRateText.toFloatOrNull()?.coerceIn(0.5f, 2f) ?: voiceRateEdit)
-                        settings.setPitchForVoice(kokoroVoiceId, voicePitchText.toFloatOrNull()?.coerceIn(0.7f, 1.4f) ?: voicePitchEdit)
-                        showKokoroVoiceSettings = false
-                    }) { Text("Save") }
-                },
-                dismissButton = { TextButton(onClick = { showKokoroVoiceSettings = false }) { Text("Cancel") } }
-            )
-        }
-        if (selectedDownloadedVoice != null) {
-            AlertDialog(
-                onDismissRequest = { selectedDownloadedVoice = null },
-                title = { Text("${selectedDownloadedVoice?.name} voice settings") },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Language: ${selectedDownloadedVoice?.languageName}")
-                        Text("These settings apply only to this downloaded voice. Enable custom rate or pitch in Settings to use these values.")
-                        OutlinedTextField(value = voiceRateText, onValueChange = { voiceRateText = it.filter { ch -> ch.isDigit() || ch == '.' }; voiceRateText.toFloatOrNull()?.let { voiceRateEdit = it.coerceIn(0.5f, 2f) } }, label = { Text("Speech rate") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
-                        OutlinedTextField(value = voicePitchText, onValueChange = { voicePitchText = it.filter { ch -> ch.isDigit() || ch == '.' }; voicePitchText.toFloatOrNull()?.let { voicePitchEdit = it.coerceIn(0.7f, 1.4f) } }, label = { Text("Pitch") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        selectedDownloadedVoice?.let { model ->
-                            settings.setRateForVoice(model.id, voiceRateText.toFloatOrNull()?.coerceIn(0.5f, 2f) ?: voiceRateEdit)
-                            settings.setPitchForVoice(model.id, voicePitchText.toFloatOrNull()?.coerceIn(0.7f, 1.4f) ?: voicePitchEdit)
-                        }
-                        selectedDownloadedVoice = null
-                    }) { Text("Save") }
-                },
-                dismissButton = { TextButton(onClick = { selectedDownloadedVoice = null }) { Text("Cancel") } }
-            )
-        }
-        if (pendingPiperVoice != null) {
-            val candidate = pendingPiperVoice!!
-            AlertDialog(
-                onDismissRequest = { if (!piperBusy) pendingPiperVoice = null },
-                title = { Text("Preview before downloading") },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(candidate.name)
-                        Text("${candidate.languageName} · ${candidate.quality} quality · ${candidate.sizeLabel}")
-                        Text("Listen to the published sample for this voice before downloading it.")
-                        if (piperBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                        Text(piperMessage)
-                    }
-                },
-                confirmButton = {
-                    TextButton(
-                        enabled = !piperBusy,
-                        onClick = {
-                            piperBusy = true
-                            piperMessage = "Downloading ${candidate.name}..."
-                            scope.launch {
-                                val result = withContext(Dispatchers.IO) { runCatching { piperStore.download(candidate) } }
-                                result.onSuccess {
-                                    piperVoiceId = candidate.id
-                                    settings.piperVoiceId = candidate.id
-                                    provider = "piper"
-                                    settings.provider = "piper"
-                                    piperMessage = "${candidate.name} is downloaded and selected."
-                                    pendingPiperVoice = null
-                                }.onFailure {
-                                    piperMessage = "This voice could not be downloaded. Please check your connection and available storage."
-                                }
-                                piperBusy = false
-                            }
-                        }
-                    ) { Text("Download voice") }
-                },
-                dismissButton = {
-                    Row {
-                        TextButton(
-                            enabled = !piperBusy,
-                            onClick = {
-                                val folder = java.util.Locale.forLanguageTag(candidate.locale).getDisplayLanguage(java.util.Locale.ENGLISH)
-                                startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
-                                    "https://k2-fsa.github.io/sherpa/onnx/tts/all/$folder/vits-piper-${candidate.id}.html"
-                                )))
-                            }
-                        ) { Text("Test sample") }
-                        TextButton(onClick = { pendingPiperVoice = null }, enabled = !piperBusy) { Text("Cancel") }
-                    }
-                }
-            )
-        }
-        if (pendingKokoroVoiceId.isNotBlank()) {
-            val candidate = KokoroVoices.all.first { it.id == pendingKokoroVoiceId }
-            AlertDialog(
-                onDismissRequest = { if (!kokoroBusy) pendingKokoroVoiceId = "" },
-                title = { Text("Preview before downloading") },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(candidate.label)
-                        Text(java.util.Locale.forLanguageTag(candidate.locale).getDisplayName())
-                        Text("Listen to the published sample for this voice before downloading the voice pack.")
-                        if (kokoroBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                        Text(kokoroMessage)
-                    }
-                },
-                confirmButton = {
-                    TextButton(enabled = !kokoroBusy, onClick = {
-                        kokoroBusy = true
-                        kokoroMessage = "Downloading the Kokoro model (about 295 MB)..."
-                        scope.launch {
-                            val result = withContext(Dispatchers.IO) { runCatching { kokoroStore.download() } }
-                            result.onSuccess {
-                                settings.kokoroVoiceId = candidate.id
-                                kokoroVoiceId = candidate.id
-                                provider = "kokoro"
-                                settings.provider = "kokoro"
-                                kokoroMessage = "Kokoro is downloaded and ready for offline speech."
-                                pendingKokoroVoiceId = ""
-                            }.onFailure {
-                                kokoroMessage = "Kokoro voices could not be downloaded. Please check your connection and available storage."
-                            }
-                            kokoroBusy = false
-                        }
-                    }) { Text("Download voice") }
-                },
-                dismissButton = {
-                    Row {
-                        TextButton(enabled = !kokoroBusy, onClick = {
-                            val sid = KokoroVoices.all.indexOfFirst { it.id == candidate.id }
-                            startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
-                                "https://k2-fsa.github.io/sherpa/onnx/tts/all/Chinese-English/kokoro-multi-lang-v1_0.html#speaker-$sid"
-                            )))
-                        }) { Text("Test sample") }
-                        TextButton(enabled = !kokoroBusy, onClick = { pendingKokoroVoiceId = "" }) { Text("Cancel") }
-                    }
-                }
-            )
         }
 
         if (infoPage.isNotBlank()) {
