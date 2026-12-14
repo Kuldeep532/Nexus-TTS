@@ -35,6 +35,7 @@ class MainActivity : ComponentActivity() {
         val kokoroStore = KokoroModelStore(this)
         val pocketStore = PocketTtsModelStore(this)
         val supertonicStore = SupertonicModelStore(this)
+        val kittenStore = KittenTtsModelStore(this)
         val voiceSamples = VoiceSampleStore(this)
         val installedEngines = packageManager
             .queryIntentServices(Intent("android.intent.action.TTS_SERVICE"), 0)
@@ -56,14 +57,14 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    SettingsScreen(settings, installedEngines, piperCatalog, piperStore, kokoroStore, pocketStore, supertonicStore, voiceSamples)
+                    SettingsScreen(settings, installedEngines, piperCatalog, piperStore, kokoroStore, pocketStore, supertonicStore, kittenStore, voiceSamples)
                 }
             }
         }
     }
 
     @Composable
-    private fun SettingsScreen(settings: Settings, installedEngines: List<Pair<String, String>>, piperCatalog: SherpaPiperCatalog, piperStore: SherpaPiperModelStore, kokoroStore: KokoroModelStore, pocketStore: PocketTtsModelStore, supertonicStore: SupertonicModelStore, voiceSamples: VoiceSampleStore) {
+    private fun SettingsScreen(settings: Settings, installedEngines: List<Pair<String, String>>, piperCatalog: SherpaPiperCatalog, piperStore: SherpaPiperModelStore, kokoroStore: KokoroModelStore, pocketStore: PocketTtsModelStore, supertonicStore: SupertonicModelStore, kittenStore: KittenTtsModelStore, voiceSamples: VoiceSampleStore) {
         val scope = rememberCoroutineScope()
         var provider by remember { mutableStateOf(if (settings.provider == "edge") "system" else settings.provider) }
         var voice by remember { mutableStateOf(settings.edgeVoice) }
@@ -80,6 +81,9 @@ class MainActivity : ComponentActivity() {
         var generateVoiceTab by remember { mutableStateOf(false) }
         var downloadsTab by remember { mutableStateOf(false) }
         var supertonicVoiceSid by remember { mutableIntStateOf(settings.supertonicVoiceSid) }
+        var kittenVoiceSid by remember { mutableIntStateOf(settings.kittenVoiceSid) }
+        var kittenBusy by remember { mutableStateOf(false) }
+        var kittenMessage by remember { mutableStateOf(if (kittenStore.isInstalled()) "Kitten English voices are ready." else "Download the Kitten voice pack to use these English voices.") }
         var supertonicLanguage by remember { mutableStateOf(settings.supertonicLanguage) }
         var supertonicBusy by remember { mutableStateOf(false) }
         var supertonicMessage by remember { mutableStateOf(if (supertonicStore.isInstalled()) "Multilingual voices are ready on this phone." else "Choose Download beside a speaker in the Voice Library.") }
@@ -240,6 +244,7 @@ class MainActivity : ComponentActivity() {
                 voiceName.startsWith("piper:") -> piperVoices.firstOrNull { it.id == voiceName.removePrefix("piper:") }?.let { piperStore.isInstalled(it) } == true
                 voiceName.startsWith("kokoro:") -> kokoroStore.isInstalled()
                 voiceName.startsWith("supertonic:") -> supertonicStore.isInstalled()
+                voiceName.startsWith("kitten:") -> kittenStore.isInstalled()
                 voiceName.startsWith("pocket:") -> pocketStore.isInstalled() && voiceSamples.hasSample()
                 else -> true
             }
@@ -293,6 +298,7 @@ class MainActivity : ComponentActivity() {
             "kokoro" -> kokoroVoiceId
             "pocket" -> settings.pocketVoiceName
             "supertonic" -> "supertonic:$supertonicVoiceSid"
+            "kitten" -> "kitten:$kittenVoiceSid"
             "system" -> settings.systemVoiceName
             else -> voice
         }
@@ -303,8 +309,9 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        BackHandler(enabled = settingsTab || generateVoiceTab || downloadsTab) {
-            if (settingsTab && managedVoiceId.isNotBlank()) {
+        BackHandler(enabled = settingsTab || generateVoiceTab || downloadsTab || infoPage.isNotBlank()) {
+            if (infoPage.isNotBlank()) { infoPage = "" }
+            else if (settingsTab && managedVoiceId.isNotBlank()) {
                 managedVoiceId = ""
             } else if (settingsTab && settingsPage != "menu") {
                 settingsPage = "menu"
@@ -347,6 +354,7 @@ class MainActivity : ComponentActivity() {
                         managedVoiceId.startsWith("piper:") -> settings.provider == "piper" && settings.isVoiceSelected("piper", managedVoiceId.removePrefix("piper:"))
                         managedVoiceId.startsWith("kokoro:") -> settings.provider == "kokoro" && settings.isVoiceSelected("kokoro", managedVoiceId.removePrefix("kokoro:"))
                         managedVoiceId.startsWith("supertonic:") -> settings.provider == "supertonic" && settings.isVoiceSelected("supertonic", managedVoiceId.removePrefix("supertonic:"))
+                        managedVoiceId.startsWith("kitten:") -> settings.provider == "kitten" && settings.isVoiceSelected("kitten", managedVoiceId.removePrefix("kitten:"))
                         managedVoiceId.startsWith("pocket:") -> settings.provider == "pocket"
                         else -> false
                     }
@@ -366,6 +374,10 @@ class MainActivity : ComponentActivity() {
                                 managedVoiceId.startsWith("supertonic:") -> {
                                     supertonicStore.delete()
                                     settings.clearVoiceSelections("supertonic")
+                                }
+                                managedVoiceId.startsWith("kitten:") -> {
+                                    kittenStore.delete()
+                                    settings.clearVoiceSelections("kitten")
                                 }
                                 managedVoiceId.startsWith("pocket:") -> {
                                     pocketStore.delete()
@@ -479,7 +491,7 @@ class MainActivity : ComponentActivity() {
                 Text("Downloaded voices", style = MaterialTheme.typography.titleLarge)
                 Text("Manage voices saved on this phone. A voice currently selected for speech cannot be deleted until you choose another voice.")
                 val savedPiper = piperVoices.filter { piperStore.isInstalled(it) }
-                if (savedPiper.isEmpty() && !kokoroStore.isInstalled() && !supertonicStore.isInstalled() && !pocketStore.isInstalled()) {
+                if (savedPiper.isEmpty() && !kokoroStore.isInstalled() && !supertonicStore.isInstalled() && !kittenStore.isInstalled() && !pocketStore.isInstalled()) {
                     Text("No voices have been downloaded yet.")
                 }
                 savedPiper.forEach { model ->
@@ -565,6 +577,34 @@ class MainActivity : ComponentActivity() {
                     }
                     if (active) Text("Please change the TTS engine first. This voice pack is shared by all Supertonic speakers.")
                 }
+                if (kittenStore.isInstalled()) {
+                    val active = settings.provider == "kitten"
+                    Text("Kitten Nano downloaded voices", style = MaterialTheme.typography.titleMedium)
+                    Text("Eight English speakers share one offline model. Deleting a speaker removes the shared model pack.")
+                    val kittenSpeakerNames = listOf("Expr Voice 2 Male", "Expr Voice 2 Female", "Expr Voice 3 Male", "Expr Voice 3 Female", "Expr Voice 4 Male", "Expr Voice 4 Female", "Expr Voice 5 Male", "Expr Voice 5 Female")
+                    (0..7).forEach { sid ->
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    TextButton(onClick = {
+                                        managedVoiceId = "kitten:$sid"
+                                        managedVoiceTitle = kittenSpeakerNames[sid]
+                                        managedVoiceLanguage = "en-US"
+                                        managedVoiceRate = settings.rateForVoice(managedVoiceId)
+                                        managedVoicePitch = settings.pitchForVoice(managedVoiceId)
+                                    }) { Text(kittenSpeakerNames[sid]) }
+                                    if (active && settings.kittenVoiceSid == sid) Text("Currently in use")
+                                }
+                                TextButton(enabled = !active, onClick = {
+                                    kittenStore.delete()
+                                    settings.clearVoiceSelections("kitten")
+                                    kittenMessage = "The Kitten voice pack was deleted."
+                                }) { Text("Delete") }
+                            }
+                        }
+                    }
+                    if (active) Text("Choose another speech engine before deleting this shared voice pack.")
+                }
                 if (pocketStore.isInstalled()) {
                     val active = settings.provider == "pocket"
                     Card(modifier = Modifier.fillMaxWidth()) {
@@ -607,10 +647,10 @@ class MainActivity : ComponentActivity() {
                 Text("Create a personal offline voice using a recording that belongs to you or that you have permission to use.")
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("1. Name your voice", style = MaterialTheme.typography.titleMedium)
+                        Text("Name your voice", style = MaterialTheme.typography.titleMedium)
                         OutlinedTextField(value = voiceProfileName, onValueChange = { voiceProfileName = it.take(40) },
                             label = { Text("Voice name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        Text("2. Add a recording", style = MaterialTheme.typography.titleMedium)
+                        Text("Add a recording", style = MaterialTheme.typography.titleMedium)
                         Text("Choose a clear mono WAV recording, 3 to 30 seconds long. Record in a quiet room with one speaker.")
                         OutlinedButton(onClick = { voiceSamplePicker.launch(arrayOf("audio/*")) }, modifier = Modifier.fillMaxWidth()) {
                             Text(if (voiceSampleReady) "Choose another recording" else "Choose voice recording")
@@ -624,7 +664,7 @@ class MainActivity : ComponentActivity() {
                 }
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("3. Generate your voice", style = MaterialTheme.typography.titleMedium)
+                        Text("Generate your voice", style = MaterialTheme.typography.titleMedium)
                         Text(if (pocketStore.isInstalled()) "The offline voice model is ready." else "The first generation downloads the required offline model. No separate model download button is needed.")
                         if (pocketBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                         Button(
@@ -665,6 +705,45 @@ class MainActivity : ComponentActivity() {
                 Text("Pocket TTS currently creates personal voices in English. The model is stored on this phone after generation.")
             } else if (downloadsTab) {
                 Text("Voice Library", style = MaterialTheme.typography.headlineSmall)
+                Text("Choose a voice, listen to its sample, and download the model only when you want to use it.")
+                Text("Kitten Nano 0.2 · English · 8 voices", style = MaterialTheme.typography.titleMedium)
+                Text("A compact offline English model with eight speaker choices. Download the model once, then choose any speaker.")
+                val kittenSpeakerNames = listOf("Expr Voice 2 Male", "Expr Voice 2 Female", "Expr Voice 3 Male", "Expr Voice 3 Female", "Expr Voice 4 Male", "Expr Voice 4 Female", "Expr Voice 5 Male", "Expr Voice 5 Female")
+                (0..7).forEach { sid ->
+                    val selected = settings.voiceForLanguage("kitten", "en") == sid.toString()
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            TextButton(onClick = {
+                                if (kittenStore.isInstalled()) playLocalVoiceSample("kitten:$sid", "en-US")
+                                else previewSampleUrl = "https://k2-fsa.github.io/sherpa/onnx/tts/all/English/kitten-nano-en-v0_2.html#speaker-$sid"
+                            }, modifier = Modifier.weight(1f)) { Text(kittenSpeakerNames[sid]) }
+                            if (selected && settings.provider == "kitten") Text("Currently in use")
+                            if (!kittenStore.isInstalled()) {
+                                TextButton(enabled = !kittenBusy, onClick = {
+                                    kittenBusy = true
+                                    kittenMessage = "Downloading the Kitten English voice model..."
+                                    scope.launch {
+                                        val result = withContext(Dispatchers.IO) { runCatching { kittenStore.download() } }
+                                        result.onSuccess { kittenMessage = "Kitten is downloaded. Choose Use voice to activate a speaker." }
+                                        result.onFailure { error -> kittenMessage = error.message?.take(180) ?: "The Kitten voice model could not be downloaded. Check your connection and storage, then try again." }
+                                        kittenBusy = false
+                                    }
+                                }) { Text(if (kittenBusy) "Downloading" else "Download") }
+                            } else if (!selected || settings.provider != "kitten") {
+                                TextButton(onClick = {
+                                    kittenVoiceSid = sid
+                                    settings.kittenVoiceSid = sid
+                                    settings.setVoiceForLanguage("kitten", "en", sid.toString())
+                                    provider = "kitten"; settings.provider = "kitten"
+                                }) { Text("Use voice") }
+                            }
+                        }
+                    }
+                }
+                if (kittenBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                Text(kittenMessage)
+                Divider()
+                Text("Supertonic 3 · 10 speakers", style = MaterialTheme.typography.titleMedium)
                 Text("Tap a voice name to hear its sample. Download saves the voice. After it is downloaded, Use voice makes it active for that language.")
 
                 Text("Supertonic 3 · 10 speakers", style = MaterialTheme.typography.titleMedium)
@@ -880,6 +959,7 @@ class MainActivity : ComponentActivity() {
                                                 "kokoro" -> kokoroLanguage
                                                 "pocket" -> "en-US"
                                                 "supertonic" -> supertonicLanguage
+                                                "kitten" -> "en-US"
                                                 else -> systemLanguage
                                             }
                                             testEngine?.setLanguage(java.util.Locale.forLanguageTag(selectedLocale))
@@ -888,6 +968,7 @@ class MainActivity : ComponentActivity() {
                                                 "kokoro" -> "kokoro:$kokoroVoiceId"
                                                 "pocket" -> "pocket:custom"
                                                 "supertonic" -> "supertonic:$supertonicVoiceSid"
+                                                "kitten" -> "kitten:$kittenVoiceSid"
                                                 else -> "system:default"
                                             }
                                             val selectedLocaleObject = java.util.Locale.forLanguageTag(selectedLocale)
@@ -926,7 +1007,7 @@ class MainActivity : ComponentActivity() {
                 ) {
             Text("Choose your voice", style = MaterialTheme.typography.titleLarge)
             Text("Select a voice engine, language and speaker.")
-            Text("Voice engine", style = MaterialTheme.typography.titleMedium)
+            Text("Select Engine", style = MaterialTheme.typography.titleMedium)
             Box {
                 OutlinedButton(onClick = { ttsMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(when (provider) {
@@ -934,6 +1015,7 @@ class MainActivity : ComponentActivity() {
                         "kokoro" -> "Kokoro — Offline"
                         "pocket" -> "Pocket TTS — Personal voice"
                         "supertonic" -> "Supertonic 3 — Multilingual offline"
+                        "kitten" -> "Kitten Nano 0.2 — English offline"
                         "system" -> installedEngines.firstOrNull { it.first == engine }?.second ?: "Installed phone engine"
                         else -> "Installed phone engine"
                     })
@@ -947,6 +1029,10 @@ class MainActivity : ComponentActivity() {
                     })
                     DropdownMenuItem(text = { Text("Supertonic 3 — Multilingual offline (31 languages)") }, onClick = {
                         provider = "supertonic"; settings.provider = "supertonic"; ttsMenuExpanded = false
+                    })
+                    DropdownMenuItem(text = { Text("Kitten Nano 0.2 — English offline (8 voices)") }, onClick = {
+                        provider = "kitten"; settings.provider = "kitten"; ttsMenuExpanded = false
+                        if (!kittenStore.isInstalled()) { downloadsTab = true; settingsTab = false; generateVoiceTab = false }
                     })
                     DropdownMenuItem(text = { Text("Pocket TTS — Personal voice") }, onClick = {
                         ttsMenuExpanded = false
@@ -975,12 +1061,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            Text("Language", style = MaterialTheme.typography.titleMedium)
+            Text("Select Language", style = MaterialTheme.typography.titleMedium)
             Box {
                 OutlinedButton(onClick = { languageMenuExpanded = true }, modifier = Modifier.fillMaxWidth(),
                     enabled = provider != "piper" || piperLanguages.isNotEmpty()) {
                     Text(when (provider) {
                         "pocket" -> "English (United States)"
+                        "kitten" -> "English (United States)"
                         "supertonic" -> java.util.Locale.forLanguageTag(supertonicLanguage).getDisplayName()
                         "kokoro" -> kokoroLanguages.firstOrNull { it == kokoroLanguage }?.let {
                             java.util.Locale.forLanguageTag(it.replace('_', '-')).getDisplayName()
@@ -992,7 +1079,7 @@ class MainActivity : ComponentActivity() {
                 }
                 DropdownMenu(expanded = languageMenuExpanded, onDismissRequest = { languageMenuExpanded = false }) {
                     when (provider) {
-                        "pocket" -> DropdownMenuItem(text = { Text("English (United States)") }, onClick = { languageMenuExpanded = false })
+                        "pocket", "kitten" -> DropdownMenuItem(text = { Text("English (United States)") }, onClick = { languageMenuExpanded = false })
                         "supertonic" -> supertonicLanguages.forEach { code ->
                             DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
                                 supertonicLanguage = code
@@ -1038,7 +1125,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            Text("Voice", style = MaterialTheme.typography.titleMedium)
+            Text("Select Voice", style = MaterialTheme.typography.titleMedium)
             Box {
                 OutlinedButton(onClick = {
                     when (provider) {
@@ -1047,6 +1134,7 @@ class MainActivity : ComponentActivity() {
                             settingsTab = false
                             generateVoiceTab = false
                         }
+                        "kitten" -> { if (kittenStore.isInstalled()) voiceMenuExpanded = true else downloadsTab = true }
                         "pocket" -> {
                             if (pocketStore.isInstalled() && voiceSamples.hasSample()) voiceMenuExpanded = true
                             else {
@@ -1060,6 +1148,7 @@ class MainActivity : ComponentActivity() {
                 }, modifier = Modifier.fillMaxWidth()) {
                     Text(when (provider) {
                         "pocket" -> if (pocketStore.isInstalled()) settings.pocketVoiceName.ifBlank { "My Voice" } else "Generate your personal voice first"
+                        "kitten" -> listOf("Expr Voice 2 Male", "Expr Voice 2 Female", "Expr Voice 3 Male", "Expr Voice 3 Female", "Expr Voice 4 Male", "Expr Voice 4 Female", "Expr Voice 5 Male", "Expr Voice 5 Female")[kittenVoiceSid]
                         "supertonic" -> settings.voiceForLanguage("supertonic", supertonicLanguage).toIntOrNull()?.let { "Speaker ${it + 1}" } ?: "Choose a speaker in Voice Library"
                         "kokoro" -> KokoroVoices.all.firstOrNull { it.id == settings.voiceForLanguage("kokoro", kokoroLanguage) }?.label ?: "Choose a voice for this language"
                         "piper" -> languageVoices.firstOrNull { it.id == settings.voiceForLanguage("piper", piperLanguage) }?.let {
@@ -1071,6 +1160,16 @@ class MainActivity : ComponentActivity() {
                 }
                 DropdownMenu(expanded = voiceMenuExpanded, onDismissRequest = { voiceMenuExpanded = false }) {
                     when (provider) {
+                        "kitten" -> (0..7).forEach { sid ->
+                            val speakerNames = listOf("Expr Voice 2 Male", "Expr Voice 2 Female", "Expr Voice 3 Male", "Expr Voice 3 Female", "Expr Voice 4 Male", "Expr Voice 4 Female", "Expr Voice 5 Male", "Expr Voice 5 Female")
+                            DropdownMenuItem(text = { Text(speakerNames[sid]) }, onClick = {
+                                kittenVoiceSid = sid
+                                settings.kittenVoiceSid = sid
+                                settings.setVoiceForLanguage("kitten", "en", sid.toString())
+                                provider = "kitten"; settings.provider = "kitten"
+                                voiceMenuExpanded = false
+                            }, trailingIcon = { TextButton(onClick = { playLocalVoiceSample("kitten:$sid", "en-US") }) { Text("Play") } })
+                        }
                         "pocket" -> DropdownMenuItem(
                             text = { Text(settings.pocketVoiceName.ifBlank { "My Voice" }) },
                             onClick = { voiceMenuExpanded = false },
@@ -1164,6 +1263,7 @@ class MainActivity : ComponentActivity() {
                 "piper" -> languageVoices.firstOrNull { it.id == settings.voiceForLanguage("piper", piperLanguage) }?.name ?: "No voice selected for this language"
                 "kokoro" -> KokoroVoices.all.firstOrNull { it.id == settings.voiceForLanguage("kokoro", kokoroLanguage) }?.label ?: "No voice selected for this language"
                 "supertonic" -> settings.voiceForLanguage("supertonic", supertonicLanguage).toIntOrNull()?.let { "Speaker ${it + 1}" } ?: "No voice selected for this language"
+                "kitten" -> "Kitten speaker ${kittenVoiceSid + 1}"
                 "pocket" -> settings.pocketVoiceName
                 else -> settings.voiceForLanguage("system", systemLanguage).ifBlank { settings.systemVoiceName.ifBlank { "Phone default voice" } }
             })
