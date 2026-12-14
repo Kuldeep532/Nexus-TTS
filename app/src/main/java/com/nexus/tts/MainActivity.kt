@@ -113,7 +113,6 @@ class MainActivity : ComponentActivity() {
         var speechRateMode by remember { mutableStateOf(settings.speechRateMode) }
         var performanceMode by remember { mutableStateOf(settings.performanceMode) }
         var customRateEnabled by remember { mutableStateOf(settings.customRateEnabled) }
-        var replacements by remember { mutableStateOf(settings.replacements) }
         var testEngine by remember { mutableStateOf<TextToSpeech?>(null) }
         var speechStatus by remember { mutableStateOf("") }
         var speechPlaying by remember { mutableStateOf(false) }
@@ -467,9 +466,6 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 Text("These options apply to speech generated through Nexus TTS.")
-                OutlinedTextField(value = replacements, onValueChange = { replacements = it; settings.replacements = it },
-                    label = { Text("Pronunciation replacements") }, supportingText = { Text("One rule per line: word=replacement") },
-                    modifier = Modifier.fillMaxWidth(), minLines = 3)
                 Text("The speed and pitch sliders on the Voice screen are saved separately for each selected voice.")
                 Text("Phone performance", style = MaterialTheme.typography.titleMedium)
                 var performanceMenuExpanded by remember { mutableStateOf(false) }
