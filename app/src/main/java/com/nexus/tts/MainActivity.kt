@@ -6,12 +6,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.speech.tts.TextToSpeech
-import android.webkit.WebChromeClient
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -37,6 +33,14 @@ class MainActivity : ComponentActivity() {
         val supertonicStore = SupertonicModelStore(this)
         val kittenStore = KittenTtsModelStore(this)
         val voiceSamples = VoiceSampleStore(this)
+        if (settings.provider !in setOf("system", "kokoro", "kitten")) settings.provider = "system"
+        File(filesDir, "piper-voices").deleteRecursively()
+        File(filesDir, "pocket-tts").deleteRecursively()
+        File(filesDir, "supertonic-3").deleteRecursively()
+        voiceSamples.deleteSample()
+        settings.clearVoiceSelections("piper")
+        settings.clearVoiceSelections("pocket")
+        settings.clearVoiceSelections("supertonic")
         val installedEngines = packageManager
             .queryIntentServices(Intent("android.intent.action.TTS_SERVICE"), 0)
             .map { it.serviceInfo.packageName to it.loadLabel(packageManager).toString() }
@@ -66,7 +70,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun SettingsScreen(settings: Settings, installedEngines: List<Pair<String, String>>, piperCatalog: SherpaPiperCatalog, piperStore: SherpaPiperModelStore, kokoroStore: KokoroModelStore, pocketStore: PocketTtsModelStore, supertonicStore: SupertonicModelStore, kittenStore: KittenTtsModelStore, voiceSamples: VoiceSampleStore) {
         val scope = rememberCoroutineScope()
-        var provider by remember { mutableStateOf(if (settings.provider == "edge") "system" else settings.provider) }
+        var provider by remember { mutableStateOf(settings.provider.takeIf { it in setOf("system", "kokoro", "kitten") } ?: "system") }
         var voice by remember { mutableStateOf(settings.edgeVoice) }
         var engine by remember { mutableStateOf(settings.systemEngine.takeIf { saved -> installedEngines.any { it.first == saved } } ?: installedEngines.firstOrNull()?.first.orEmpty()) }
         var systemLanguage by remember { mutableStateOf(settings.systemLanguage) }
@@ -97,7 +101,6 @@ class MainActivity : ComponentActivity() {
             else "Choose a clean WAV recording to begin."
         ) }
         var infoPage by remember { mutableStateOf("") }
-        var previewSampleUrl by remember { mutableStateOf("") }
         var rate by remember { mutableFloatStateOf(settings.rate) }
         var pitch by remember { mutableFloatStateOf(settings.pitch) }
         var languageMode by remember { mutableStateOf(settings.languageMode) }
@@ -113,7 +116,6 @@ class MainActivity : ComponentActivity() {
         var customRateEnabled by remember { mutableStateOf(settings.customRateEnabled) }
         var replacements by remember { mutableStateOf(settings.replacements) }
         var testEngine by remember { mutableStateOf<TextToSpeech?>(null) }
-        var speechText by remember { mutableStateOf("Hello! This is a sample of the selected voice.") }
         var speechStatus by remember { mutableStateOf("अपना टेक्स्ट लिखें और आवाज़ जाँचें।") }
         var speechPlaying by remember { mutableStateOf(false) }
         var piperVoices by remember { mutableStateOf(emptyList<SherpaPiperVoice>()) }
@@ -168,42 +170,8 @@ class MainActivity : ComponentActivity() {
             if (engine.isNotBlank()) settings.systemEngine = engine
             if (settings.provider == "edge") settings.provider = "system"
             settings.customPitchEnabled = true
-            val result = withContext(Dispatchers.IO) {
-                runCatching { piperCatalog.load() }
-            }
-            result.onSuccess { voices ->
-                piperVoices = voices
-                if (piperLanguage.isBlank()) {
-                    val phoneLanguage = java.util.Locale.getDefault().language
-                    piperLanguage = voices.firstOrNull { java.util.Locale.forLanguageTag(it.locale.replace('_', '-')).language == phoneLanguage }?.locale
-                        ?: voices.firstOrNull { it.id == piperVoiceId }?.locale
-                        ?: voices.firstOrNull()?.locale.orEmpty()
-                }
-                val savedForPhoneLanguage = settings.voiceForLanguage("piper", piperLanguage)
-                if (savedForPhoneLanguage.isNotBlank()) piperVoiceId = savedForPhoneLanguage
-                if (settings.provider == "piper" && settings.piperVoiceId.isNotBlank()) {
-                    voices.firstOrNull { it.id == settings.piperVoiceId && piperStore.isInstalled(it) }?.let { model ->
-                        if (settings.voiceForLanguage("piper", model.locale).isBlank()) {
-                            settings.setVoiceForLanguage("piper", model.locale, model.id)
-                        }
-                    }
-                }
-                if (settings.provider == "kokoro" && kokoroStore.isInstalled()) {
-                    KokoroVoices.all.firstOrNull { it.id == settings.kokoroVoiceId }?.let { item ->
-                        if (settings.voiceForLanguage("kokoro", item.locale).isBlank()) {
-                            settings.setVoiceForLanguage("kokoro", item.locale, item.id)
-                        }
-                    }
-                }
-                if (settings.provider == "supertonic" && supertonicStore.isInstalled() &&
-                    settings.voiceForLanguage("supertonic", supertonicLanguage).isBlank()) {
-                    settings.setVoiceForLanguage("supertonic", supertonicLanguage, supertonicVoiceSid.toString())
-                }
-                piperMessage = if (voices.isEmpty()) "No offline voices are available." else
-                    "${voices.size} offline voice choices are available."
-            }.onFailure {
-                piperMessage = "The voice list is temporarily unavailable. Please try again later."
-            }
+            piperVoices = emptyList()
+            piperMessage = "More voice choices are not currently available."
         }
 
         DisposableEffect(engine) {
@@ -249,21 +217,8 @@ class MainActivity : ComponentActivity() {
                 else -> true
             }
             if (!localReady) {
-                val url = when {
-                    voiceName.startsWith("piper:") -> {
-                        val id = voiceName.removePrefix("piper:")
-                        val model = piperVoices.firstOrNull { it.id == id }
-                        val folder = model?.let { java.util.Locale.forLanguageTag(it.locale).getDisplayLanguage(java.util.Locale.ENGLISH) } ?: "English"
-                        "https://k2-fsa.github.io/sherpa/onnx/tts/all/$folder/vits-piper-$id.html"
-                    }
-                    voiceName.startsWith("kokoro:") -> {
-                        val id = voiceName.removePrefix("kokoro:")
-                        val sid = KokoroVoices.all.indexOfFirst { it.id == id }
-                        "https://k2-fsa.github.io/sherpa/onnx/tts/all/Chinese-English/kokoro-multi-lang-v1_0.html#speaker-$sid"
-                    }
-                    else -> "https://k2-fsa.github.io/sherpa/onnx/tts/all/English/supertonic-3-en.html#speaker-${voiceName.substringAfter(':', "0")}"
-                }
-                previewSampleUrl = url
+                if (voiceName.startsWith("kokoro:")) kokoroMessage = "Download Kokoro to hear this voice."
+                else if (voiceName.startsWith("kitten:")) kittenMessage = "Download Kitten to hear this voice."
             } else {
                 testEngine?.stop()
                 testEngine?.shutdown()
@@ -768,7 +723,7 @@ class MainActivity : ComponentActivity() {
                                 if (kittenStore.isInstalled()) playLocalVoiceSample("kitten:$sid", "en-US")
                                 else {
                                     val speakerAnchors = listOf("speaker-0---expr-voice-2-m", "speaker-1---expr-voice-2-f", "speaker-2---expr-voice-3-m", "speaker-3---expr-voice-3-f", "speaker-4---expr-voice-4-m", "speaker-5---expr-voice-4-f", "speaker-6---expr-voice-5-m", "speaker-7---expr-voice-5-f")
-                                    previewSampleUrl = "https://k2-fsa.github.io/sherpa/onnx/tts/all/English/kitten-nano-en-v0_2.html#${speakerAnchors[sid]}"
+                                    kokoroMessage = "Download this voice pack to hear the sample."
                                 }
                             }, modifier = Modifier.weight(1f)) { Text(kittenSpeakerNames[sid]) }
                             if (selected && settings.provider == "kitten") Text("Currently in use")
@@ -796,64 +751,6 @@ class MainActivity : ComponentActivity() {
                 }
                 if (kittenBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 Text(kittenMessage)
-                Divider()
-                Text("Supertonic 3 · 10 speakers", style = MaterialTheme.typography.titleMedium)
-                Text("Tap a voice name to hear its sample. Download saves the voice. After it is downloaded, Use voice makes it active for that language.")
-
-                Text("Supertonic 3 · 10 speakers", style = MaterialTheme.typography.titleMedium)
-                Text("One shared model supports 31 languages. Download it once, then choose any speaker.")
-                var supertonicBrowseLanguageExpanded by remember { mutableStateOf(false) }
-                Box {
-                    OutlinedButton(onClick = { supertonicBrowseLanguageExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(java.util.Locale.forLanguageTag(supertonicLanguage).getDisplayName())
-                    }
-                    DropdownMenu(expanded = supertonicBrowseLanguageExpanded, onDismissRequest = { supertonicBrowseLanguageExpanded = false }) {
-                        supertonicLanguages.forEach { code ->
-                            DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code.replace('_', '-')).getDisplayName()) }, onClick = {
-                                supertonicLanguage = code
-                                settings.supertonicLanguage = code
-                                supertonicVoiceSid = settings.voiceForLanguage("supertonic", code).toIntOrNull() ?: supertonicVoiceSid
-                                supertonicBrowseLanguageExpanded = false
-                            })
-                        }
-                    }
-                }
-                (0..9).forEach { sid ->
-                    val selected = settings.voiceForLanguage("supertonic", supertonicLanguage) == sid.toString()
-                    val active = selected && settings.provider == "supertonic"
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            TextButton(onClick = {
-                                if (supertonicStore.isInstalled()) playLocalVoiceSample("supertonic:$sid", supertonicLanguage)
-                                else previewSampleUrl = "https://k2-fsa.github.io/sherpa/onnx/tts/all/English/supertonic-3-en.html#speaker-$sid"
-                            }, modifier = Modifier.weight(1f)) { Text("Speaker ${sid + 1}") }
-                            if (active) Text("Currently in use")
-                            if (!supertonicStore.isInstalled()) {
-                                TextButton(enabled = !supertonicBusy, onClick = {
-                                    supertonicBusy = true
-                                    supertonicMessage = "Downloading the Supertonic voice pack..."
-                                    scope.launch {
-                                        val result = withContext(Dispatchers.IO) { runCatching { supertonicStore.download() } }
-                                        supertonicMessage = if (result.isSuccess) "Supertonic is downloaded. Choose Use voice for your speaker." else result.exceptionOrNull()?.message?.take(180) ?: "The voice pack could not be downloaded. Check storage and connection."
-                                        supertonicBusy = false
-                                    }
-                                }) { Text(if (supertonicBusy) "Downloading" else "Download") }
-                            } else if (!active) {
-                                TextButton(onClick = {
-                                    settings.setVoiceForLanguage("supertonic", supertonicLanguage, sid.toString())
-                                    settings.supertonicLanguage = supertonicLanguage
-                                    settings.supertonicVoiceSid = sid
-                                    supertonicVoiceSid = sid
-                                    provider = "supertonic"; settings.provider = "supertonic"
-                                }) { Text("Use voice") }
-                            }
-                        }
-                    }
-                }
-                if (supertonicBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                Text(supertonicMessage)
-
                 Text("Kokoro · 54 voices", style = MaterialTheme.typography.titleMedium)
                 var kokoroBrowseLanguageExpanded by remember { mutableStateOf(false) }
                 Box {
@@ -883,7 +780,7 @@ class MainActivity : ComponentActivity() {
                                 if (kokoroStore.isInstalled()) playLocalVoiceSample("kokoro:${item.id}", item.locale)
                                 else {
                                     val sid = KokoroVoices.all.indexOfFirst { it.id == item.id }
-                                    previewSampleUrl = "https://k2-fsa.github.io/sherpa/onnx/tts/all/Chinese-English/kokoro-multi-lang-v1_0.html#speaker-$sid"
+                                    kokoroMessage = "Download this voice pack to hear the sample."
                                 }
                             }, modifier = Modifier.weight(1f)) { Text(item.label) }
                             if (active) Text("Currently in use")
@@ -911,76 +808,6 @@ class MainActivity : ComponentActivity() {
                 if (kokoroBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 Text(kokoroMessage)
 
-                Text("Piper · Individual voice downloads", style = MaterialTheme.typography.titleMedium)
-                OutlinedButton(enabled = !piperBusy, onClick = {
-                    piperMessage = "Refreshing the voice list..."
-                    scope.launch {
-                        val result = withContext(Dispatchers.IO) { runCatching { piperCatalog.load(refresh = true) } }
-                        result.onSuccess { voices ->
-                            piperVoices = voices
-                            if (voices.none { it.locale == piperLanguage }) piperLanguage = voices.firstOrNull()?.locale.orEmpty()
-                            piperMessage = "The voice list has been refreshed."
-                        }
-                        result.onFailure { error -> piperMessage = error.message?.take(180) ?: "The voice list could not be refreshed. Try again later." }
-                    }
-                }, modifier = Modifier.fillMaxWidth()) { Text("Refresh available voices") }
-                var piperBrowseLanguageExpanded by remember { mutableStateOf(false) }
-                Box {
-                    OutlinedButton(onClick = { piperBrowseLanguageExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (piperLanguage.isBlank()) "Choose language" else java.util.Locale.forLanguageTag(piperLanguage.replace('_', '-')).getDisplayName())
-                    }
-                    DropdownMenu(expanded = piperBrowseLanguageExpanded, onDismissRequest = { piperBrowseLanguageExpanded = false }) {
-                        piperLanguages.forEach { code ->
-                            DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
-                                piperLanguage = code
-                                val saved = settings.voiceForLanguage("piper", code)
-                                piperVoiceId = saved.ifBlank {
-                                    settings.piperVoiceId.takeIf { id -> piperVoices.any { it.id == id && it.locale == code && piperStore.isInstalled(it) } }.orEmpty()
-                                }
-                                piperBrowseLanguageExpanded = false
-                            })
-                        }
-                    }
-                }
-                piperVoices.filter { it.locale == piperLanguage }.forEach { model ->
-                    val installed = piperStore.isInstalled(model)
-                    val selected = settings.voiceForLanguage("piper", model.locale) == model.id
-                    val active = selected && settings.provider == "piper"
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            TextButton(onClick = {
-                                if (installed) playLocalVoiceSample("piper:${model.id}", model.locale)
-                                else {
-                                    val folder = java.util.Locale.forLanguageTag(model.locale.replace('_', '-')).getDisplayLanguage(java.util.Locale.ENGLISH)
-                                    previewSampleUrl = "https://k2-fsa.github.io/sherpa/onnx/tts/all/$folder/vits-piper-${model.id}.html"
-                                }
-                            }, modifier = Modifier.weight(1f)) { Text(model.name) }
-                            if (active) Text("Currently in use")
-                            if (!installed) {
-                                TextButton(enabled = !piperBusy, onClick = {
-                                    piperBusy = true
-                                    piperMessage = "Downloading ${model.name}..."
-                                    scope.launch {
-                                        val result = withContext(Dispatchers.IO) { runCatching { piperStore.download(model) } }
-                                        piperMessage = if (result.isSuccess) "${model.name} is downloaded. Choose Use voice to activate it." else result.exceptionOrNull()?.message?.take(180) ?: "This voice could not be downloaded. Check storage and connection."
-                                        piperBusy = false
-                                    }
-                                }) { Text(if (piperBusy) "Downloading" else "Download") }
-                            } else if (!active) {
-                                TextButton(onClick = {
-                                    settings.setVoiceForLanguage("piper", model.locale, model.id)
-                                    piperVoiceId = model.id
-                                    settings.piperVoiceId = model.id
-                                    provider = "piper"; settings.provider = "piper"
-                                }) { Text("Use voice") }
-                            }
-                        }
-                        Text("${model.languageName} · ${model.quality} quality · ${model.sizeLabel}", modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp))
-                    }
-                }
-                if (piperBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                Text(piperMessage)
             } else {
             Text("Nexus TTS", style = MaterialTheme.typography.headlineMedium)
             Text("Choose your speech engine, language and voice.")
@@ -995,42 +822,19 @@ class MainActivity : ComponentActivity() {
             Box {
                 OutlinedButton(onClick = { ttsMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(when (provider) {
-                        "piper" -> "Piper — Offline"
                         "kokoro" -> "Kokoro — Offline"
-                        "pocket" -> "Pocket TTS — Personal voice"
-                        "supertonic" -> "Supertonic 3 — Multilingual offline"
                         "kitten" -> "Kitten Nano 0.2 — English offline"
                         "system" -> installedEngines.firstOrNull { it.first == engine }?.second ?: "Installed phone engine"
                         else -> "Installed phone engine"
                     })
                 }
                 DropdownMenu(expanded = ttsMenuExpanded, onDismissRequest = { ttsMenuExpanded = false }) {
-                    DropdownMenuItem(text = { Text("Piper — Offline") }, onClick = {
-                        provider = "piper"; settings.provider = "piper"; ttsMenuExpanded = false
-                    })
                     DropdownMenuItem(text = { Text("Kokoro — Offline (54 voices)") }, onClick = {
                         provider = "kokoro"; settings.provider = "kokoro"; ttsMenuExpanded = false
-                    })
-                    DropdownMenuItem(text = { Text("Supertonic 3 — Multilingual offline (31 languages)") }, onClick = {
-                        provider = "supertonic"; settings.provider = "supertonic"; ttsMenuExpanded = false
                     })
                     DropdownMenuItem(text = { Text("Kitten Nano 0.2 — English offline (8 voices)") }, onClick = {
                         provider = "kitten"; settings.provider = "kitten"; ttsMenuExpanded = false
                         if (!kittenStore.isInstalled()) { downloadsTab = true; settingsTab = false; generateVoiceTab = false }
-                    })
-                    DropdownMenuItem(text = { Text("Pocket TTS — Personal voice") }, onClick = {
-                        ttsMenuExpanded = false
-                        if (voiceSamples.hasSample() && pocketStore.isInstalled()) {
-                            provider = "pocket"; settings.provider = "pocket"
-                        } else {
-                            settingsTab = false
-                            generateVoiceTab = true
-                            pocketMessage = if (voiceSamples.hasSample()) {
-                                "Your recording is ready. Press Generate your voice to download and prepare the model."
-                            } else {
-                                "First add a permitted voice recording. Then press Generate your voice to prepare it."
-                            }
-                        }
                     })
                     installedEngines.forEach { (packageName, label) ->
                         DropdownMenuItem(text = { Text(label) }, onClick = {
@@ -1173,7 +977,7 @@ class MainActivity : ComponentActivity() {
                                         if (supertonicStore.isInstalled()) {
                                             playLocalVoiceSample("supertonic:$sid", supertonicLanguage)
                                         } else {
-                                            previewSampleUrl = "https://k2-fsa.github.io/sherpa/onnx/tts/all/English/supertonic-3-en.html#speaker-$sid"
+                                            kokoroMessage = "Download this voice pack to hear the sample."
                                         }
                                     }) { Text("Test") }
                                 }
@@ -1196,7 +1000,7 @@ class MainActivity : ComponentActivity() {
                                         if (kokoroStore.isInstalled()) {
                                             playLocalVoiceSample("kokoro:${item.id}", item.locale)
                                         } else {
-                                            previewSampleUrl = "https://k2-fsa.github.io/sherpa/onnx/tts/all/Chinese-English/kokoro-multi-lang-v1_0.html#speaker-$sid"
+                                            kokoroMessage = "Download this voice pack to hear the sample."
                                         }
                                     }) { Text("Test") }
                                 }
@@ -1218,7 +1022,7 @@ class MainActivity : ComponentActivity() {
                                         if (piperStore.isInstalled(item)) {
                                             playLocalVoiceSample("piper:${item.id}", item.locale)
                                         } else {
-                                            previewSampleUrl = "https://k2-fsa.github.io/sherpa/onnx/tts/all/$folder/vits-piper-${item.id}.html"
+                                            kokoroMessage = "Download this voice pack to hear the sample."
                                         }
                                     }) { Text("Test") }
                                 }
@@ -1348,93 +1152,62 @@ class MainActivity : ComponentActivity() {
             Text("Speech rate and pitch are saved separately for the selected voice.")
                 }
             }
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text("Try the selected voice", style = MaterialTheme.typography.titleLarge)
-                    Text("यहाँ टेक्स्ट लिखकर चुनी हुई TTS आवाज़ जाँचें।")
-                    OutlinedTextField(
-                        value = speechText,
-                        onValueChange = { speechText = it },
-                        label = { Text("Text to speak") },
-                        modifier = Modifier.fillMaxWidth(),
-                        minLines = 3,
-                        maxLines = 7
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        Button(
-                            onClick = {
-                                val sample = speechText.trim()
-                                if (sample.isBlank()) {
-                                    speechStatus = "पहले बोलने के लिए टेक्स्ट लिखें।"
-                                } else {
-                                    testEngine?.stop()
-                                    testEngine?.shutdown()
-                                    speechPlaying = false
-                                    testEngine = TextToSpeech(this@MainActivity, { status ->
-                                        if (status == TextToSpeech.SUCCESS) {
-                                            testEngine?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
-                                                override fun onStart(id: String?) {
-                                                    speechPlaying = true
-                                                    speechStatus = "आवाज़ चल रही है।"
-                                                }
-                                                override fun onDone(id: String?) {
-                                                    speechPlaying = false
-                                                    speechStatus = "परीक्षण पूरा हुआ।"
-                                                }
-                                                override fun onError(id: String?) {
-                                                    speechPlaying = false
-                                                    speechStatus = "आवाज़ नहीं चल सकी। चुनी हुई आवाज़ और डाउनलोड स्थिति जाँचें।"
-                                                }
-                                            })
-                                            val selectedLocale = when (provider) {
-                                                "piper" -> piperLanguage
-                                                "kokoro" -> kokoroLanguage
-                                                "pocket" -> "en-US"
-                                                "supertonic" -> supertonicLanguage
-                                                "kitten" -> "en-US"
-                                                else -> systemLanguage
-                                            }
-                                            testEngine?.setLanguage(java.util.Locale.forLanguageTag(selectedLocale))
-                                            val selectedVoiceName = when (provider) {
-                                                "piper" -> "piper:$piperVoiceId"
-                                                "kokoro" -> "kokoro:$kokoroVoiceId"
-                                                "pocket" -> "pocket:custom"
-                                                "supertonic" -> "supertonic:$supertonicVoiceSid"
-                                                "kitten" -> "kitten:$kittenVoiceSid"
-                                                else -> "system:default"
-                                            }
-                                            val selectedLocaleObject = java.util.Locale.forLanguageTag(selectedLocale)
-                                            testEngine?.voice = android.speech.tts.Voice(selectedVoiceName, selectedLocaleObject, android.speech.tts.Voice.QUALITY_HIGH, android.speech.tts.Voice.LATENCY_NORMAL, false, emptySet())
-                                            val result = testEngine?.speak(sample, TextToSpeech.QUEUE_FLUSH, null, "nexus-screen-test")
-                                            if (result == TextToSpeech.ERROR) {
-                                                speechStatus = "आवाज़ शुरू नहीं हो सकी।"
-                                            } else {
-                                                speechStatus = "आवाज़ शुरू की जा रही है।"
-                                            }
-                                        } else {
-                                            speechPlaying = false
-                                            speechStatus = "फोन का TTS इंजन शुरू नहीं हो सका।"
-                                        }
-                                    }, packageName)
-                                }
-                            },
-                            modifier = Modifier.weight(1f)
-                        ) { Text("Test speech") }
-                        OutlinedButton(
-                            onClick = {
-                                testEngine?.stop()
+            if (activeVoiceKey.isNotBlank()) {
+                OutlinedButton(
+                    onClick = {
+                        testEngine?.stop()
+                        testEngine?.shutdown()
+                        speechPlaying = false
+                        val selectedLocale = when (provider) {
+                            "kokoro" -> kokoroLanguage
+                            "kitten" -> "en-US"
+                            else -> systemLanguage
+                        }
+                        val selectedVoiceName = when (provider) {
+                            "kokoro" -> "kokoro:$kokoroVoiceId"
+                            "kitten" -> "kitten:$kittenVoiceSid"
+                            else -> "system:default"
+                        }
+                        val sample = if (selectedLocale.startsWith("hi", true)) {
+                            "नमस्ते। यह चुनी हुई आवाज़ का छोटा नमूना है।"
+                        } else {
+                            "Hello. This is a short voice test."
+                        }
+                        testEngine = TextToSpeech(this@MainActivity, { status ->
+                            if (status == TextToSpeech.SUCCESS) {
+                                testEngine?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                                    override fun onStart(id: String?) {
+                                        speechPlaying = true
+                                        speechStatus = "आवाज़ चल रही है।"
+                                    }
+                                    override fun onDone(id: String?) {
+                                        speechPlaying = false
+                                        speechStatus = "परीक्षण पूरा हुआ।"
+                                    }
+                                    override fun onError(id: String?) {
+                                        speechPlaying = false
+                                        speechStatus = "आवाज़ नहीं चल सकी।"
+                                    }
+                                })
+                                testEngine?.setLanguage(java.util.Locale.forLanguageTag(selectedLocale))
+                                val locale = java.util.Locale.forLanguageTag(selectedLocale)
+                                testEngine?.voice = android.speech.tts.Voice(
+                                    selectedVoiceName, locale, android.speech.tts.Voice.QUALITY_HIGH,
+                                    android.speech.tts.Voice.LATENCY_NORMAL, false, emptySet()
+                                )
+                                val result = testEngine?.speak(sample, TextToSpeech.QUEUE_FLUSH, null, "nexus-screen-test")
+                                if (result == TextToSpeech.ERROR) speechStatus = "आवाज़ शुरू नहीं हो सकी।"
+                            } else {
                                 speechPlaying = false
-                                speechStatus = "आवाज़ रोक दी गई।"
-                            },
-                            modifier = Modifier.weight(1f)
-                        ) { Text("Stop") }
-                    }
-                    Text(speechStatus, style = MaterialTheme.typography.bodyMedium)
-                }
+                                speechStatus = "आवाज़ शुरू नहीं हो सकी।"
+                            }
+                        }, packageName)
+                    },
+                    modifier = Modifier.wrapContentWidth()
+                ) { Text(if (speechPlaying) "Playing" else "Test Voice") }
             }
+            if (speechStatus.isNotBlank()) Text(speechStatus, style = MaterialTheme.typography.bodySmall)
+
 
             }
           }
@@ -1444,12 +1217,6 @@ class MainActivity : ComponentActivity() {
                   onClick = { settingsTab = false; generateVoiceTab = false; downloadsTab = false },
                   icon = { Text("TTS") },
                   label = { Text("Home") }
-              )
-              NavigationBarItem(
-                  selected = generateVoiceTab,
-                  onClick = { settingsTab = false; generateVoiceTab = true; downloadsTab = false },
-                  icon = { Text("VOICE") },
-                  label = { Text("Create Voice") }
               )
               NavigationBarItem(
                   selected = downloadsTab,
@@ -1466,36 +1233,6 @@ class MainActivity : ComponentActivity() {
           }
         }
 
-        if (previewSampleUrl.isNotBlank()) {
-            AlertDialog(
-                onDismissRequest = { previewSampleUrl = "" },
-                title = { Text("Voice sample") },
-                text = {
-                    AndroidView(
-                        factory = { context ->
-                            WebView(context).apply {
-                                settings.javaScriptEnabled = true
-                                settings.domStorageEnabled = true
-                                settings.mediaPlaybackRequiresUserGesture = false
-                                webChromeClient = WebChromeClient()
-                                webViewClient = object : WebViewClient() {
-                                    override fun onPageFinished(view: WebView, url: String?) {
-                                        view.evaluateJavascript(
-                                            "(function(){var hash=decodeURIComponent(location.hash.slice(1));var target=hash?document.getElementById(hash):null;var node=target;var audio=null;for(var i=0;i<30&&node;i++,node=node.nextElementSibling){audio=node.tagName==='AUDIO'?node:node.querySelector&&node.querySelector('audio');if(audio)break;if(i>0&&/^H[1-6]$/.test(node.tagName))break;}audio=audio||document.querySelector('audio');if(audio){audio.play();}})();",
-                                            null
-                                        )
-                                    }
-                                }
-                                loadUrl(previewSampleUrl)
-                            }
-                        },
-                        update = { view -> if (view.url != previewSampleUrl) view.loadUrl(previewSampleUrl) },
-                        modifier = Modifier.fillMaxWidth().height(420.dp)
-                    )
-                },
-                confirmButton = { TextButton(onClick = { previewSampleUrl = "" }) { Text("Close") } }
-            )
-        }
         DisposableEffect(Unit) {
             onDispose {
                 testEngine?.stop()
