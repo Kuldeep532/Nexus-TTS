@@ -32,6 +32,7 @@ class KokoroProvider(
     @Volatile private var loadedRate = -1f
     @Volatile private var loadedBucket = -1
     @Volatile private var warming = false
+    @Volatile private var released = false
 
     /**
      * Load the model before the first utterance when Android has selected a
@@ -39,18 +40,18 @@ class KokoroProvider(
      * never blocks the Android speech service.
      */
     fun warmUp(rate: Float = 1f) {
-        if (!modelStore.isInstalled() || task != null || warming) return
+        if (released || !modelStore.isInstalled() || task != null || warming) return
         val activityManager = appContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val memoryInfo = ActivityManager.MemoryInfo()
         activityManager.getMemoryInfo(memoryInfo)
         if (memoryInfo.lowMemory && memoryInfo.availMem < MIN_AVAILABLE_MEMORY) return
         synchronized(lock) {
-            if (!modelStore.isInstalled() || task != null || warming) return
+            if (released || !modelStore.isInstalled() || task != null || warming) return
             warming = true
         }
         Thread({
             try {
-                if (modelStore.isInstalled()) getEngine(rate)
+                if (!released && modelStore.isInstalled()) getEngine(rate)
             } catch (_: Exception) {
                 // The normal synthesis path reports a friendly TTS failure
                 // and can retry initialization on the next request.
@@ -69,7 +70,7 @@ class KokoroProvider(
         sink: PcmSink,
         isCancelled: () -> Boolean
     ): Boolean {
-        if (isCancelled() || !modelStore.isInstalled()) return false
+        if (released || isCancelled() || !modelStore.isInstalled()) return false
 
         // Do not reject ordinary devices merely because Android reports less
         // than 1 GB of currently free RAM. That old threshold disabled Kokoro
@@ -163,6 +164,7 @@ class KokoroProvider(
     }
 
     fun release() = synchronized(lock) {
+        released = true
         task?.close()
         task = null
         loadedRate = -1f
