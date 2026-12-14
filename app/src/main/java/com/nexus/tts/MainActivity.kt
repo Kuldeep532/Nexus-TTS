@@ -76,6 +76,7 @@ class MainActivity : ComponentActivity() {
         var managedVoicePitch by remember { mutableFloatStateOf(1f) }
         var generateVoiceTab by remember { mutableStateOf(false) }
         var downloadsTab by remember { mutableStateOf(false) }
+        var myVoicesTab by remember { mutableStateOf(false) }
         var supertonicVoiceSid by remember { mutableIntStateOf(settings.supertonicVoiceSid) }
         var kittenVoiceSid by remember { mutableIntStateOf(settings.kittenVoiceSid) }
         var kittenBusy by remember { mutableStateOf(false) }
@@ -279,7 +280,7 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        BackHandler(enabled = settingsTab || generateVoiceTab || downloadsTab || infoPage.isNotBlank()) {
+        BackHandler(enabled = settingsTab || generateVoiceTab || downloadsTab || myVoicesTab || infoPage.isNotBlank()) {
             if (infoPage.isNotBlank()) { infoPage = "" }
             else if (settingsTab && managedVoiceId.isNotBlank()) {
                 managedVoiceId = ""
@@ -792,7 +793,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             } else if (downloadsTab) {
-                Text("My Voices", style = MaterialTheme.typography.headlineSmall)
+                Text("Voice Library", style = MaterialTheme.typography.headlineSmall)
                 Text("Choose a voice and download its model once.")
                 Text("Piper · Offline voices", style = MaterialTheme.typography.titleMedium)
                 Text("Official Piper voice packages are checked against their included voice license before they are kept. Voices with missing, unclear or restricted terms are not activated.")
@@ -1262,20 +1263,27 @@ class MainActivity : ComponentActivity() {
           }
           NavigationBar {
               NavigationBarItem(
-                  selected = !settingsTab && !generateVoiceTab && !downloadsTab,
-                  onClick = { settingsTab = false; generateVoiceTab = false; downloadsTab = false },
+                  selected = !settingsTab && !generateVoiceTab && !downloadsTab && !myVoicesTab,
+                  onClick = { settingsTab = false; generateVoiceTab = false; downloadsTab = false; myVoicesTab = false },
                   icon = { Text("TTS") },
                   label = { Text("Configure") }
               )
               NavigationBarItem(
-                  selected = downloadsTab,
-                  onClick = { downloadsTab = true; settingsTab = false; generateVoiceTab = false; managedVoiceId = "" },
+                  selected = myVoicesTab,
+                  onClick = {
+                      myVoicesTab = true
+                      settingsTab = true
+                      settingsPage = "voices"
+                      downloadsTab = false
+                      generateVoiceTab = false
+                      managedVoiceId = ""
+                  },
                   icon = { Text("VOICES") },
                   label = { Text("My Voices") }
               )
               NavigationBarItem(
                   selected = generateVoiceTab,
-                  onClick = { generateVoiceTab = true; settingsTab = false; downloadsTab = false },
+                  onClick = { generateVoiceTab = true; settingsTab = false; downloadsTab = false; myVoicesTab = false },
                   icon = { Text("CREATE") },
                   label = { Text("Generate Voice") }
               )
@@ -1287,6 +1295,7 @@ class MainActivity : ComponentActivity() {
                       managedVoiceId = ""
                       generateVoiceTab = false
                       downloadsTab = false
+                      myVoicesTab = false
                   },
                   icon = { Text("SET") },
                   label = { Text("Settings") }
