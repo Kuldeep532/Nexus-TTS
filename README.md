@@ -38,3 +38,7 @@ Source code is present for the Piper catalog, on-demand downloader, Sherpa-ONNX 
 
 - Application ID: com.nexus.tts
 - Minimum Android version: Android 7.0 (API 24)
+
+## Microsoft offline voice status
+
+See [MICROSOFT_OFFLINE.md](MICROSOFT_OFFLINE.md) for the official Microsoft Embedded Speech option, its Android requirements, limited-access approval requirement, and the safe fallback plan. Remote TTS servers cannot provide offline synthesis, and unofficial Edge endpoints are not treated as an official Microsoft integration.
