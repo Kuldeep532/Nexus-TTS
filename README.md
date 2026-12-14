@@ -67,7 +67,7 @@ See [MICROSOFT_OFFLINE.md](MICROSOFT_OFFLINE.md) for the official Microsoft Embe
 - **Optimize** reads the complete passage using one selected language and voice.
 - **Auto** separates Devanagari Hindi and Latin-script English sections. It uses the voice explicitly selected for each language; if no voice is selected for a language, it falls back to the installed phone TTS engine rather than silently choosing a random downloaded voice.
 - Each language stores one active voice choice per TTS engine. Returning to a language restores its saved voice.
-- Voice names in the library play a sample. If the voice is already downloaded, the sample uses that exact local voice; otherwise the official sample page opens without downloading the model.
+- Voice names in the library play a sample. If the voice is already downloaded, the sample uses that exact local voice; otherwise an official sample player opens inside the app without downloading the model.
 - Each library row has a separate **Download** action. After download, **Use voice** appears and activates that voice for its language. Piper downloads one voice at a time; Kokoro and Supertonic share one model pack across their speakers.
 - Downloaded voices are managed from **Settings**. Delete is disabled for a model currently in use and displays a reminder to change the TTS engine or voice first. Deleting a shared Kokoro or Supertonic model removes the entire shared pack.
 - Speech rate and pitch use sliders. The **Force speech rate** checkbox enables a custom rate; otherwise the app follows the rate requested by TalkBack. The **Speak emojis** checkbox and four symbol-reading levels control text cleanup.
