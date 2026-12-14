@@ -51,7 +51,10 @@ class NexusTtsService : TextToSpeechService() {
 
     private fun supportsLanguage(requested: String): Boolean {
         if (s.provider == "system" && requested.isNotBlank()) return true
-        if (supertonicStore.isInstalled() && requested.lowercase() in SupertonicProvider.SUPPORTED_LANGUAGES) return true
+        val normalizedRequested = Locale.getAvailableLocales()
+            .firstOrNull { runCatching { it.isO3Language.equals(requested, true) }.getOrDefault(false) }
+            ?.language ?: requested.lowercase()
+        if (supertonicStore.isInstalled() && normalizedRequested in SupertonicProvider.SUPPORTED_LANGUAGES) return true
         if (pocketStore.isInstalled() && voiceSamples.hasSample() && (requested.equals("eng", true) || requested.equals("en", true))) return true
         if (kokoroStore.isInstalled() && KokoroVoices.all.any {
             val locale = Locale.forLanguageTag(it.locale)
