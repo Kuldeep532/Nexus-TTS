@@ -31,6 +31,7 @@ class MainActivity : ComponentActivity() {
         val piperStore = SherpaPiperModelStore(this)
         val kokoroStore = KokoroModelStore(this)
         val pocketStore = PocketTtsModelStore(this)
+        val supertonicStore = SupertonicModelStore(this)
         val voiceSamples = VoiceSampleStore(this)
         val installedEngines = packageManager
             .queryIntentServices(Intent("android.intent.action.TTS_SERVICE"), 0)
@@ -52,14 +53,14 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    SettingsScreen(settings, installedEngines, piperCatalog, piperStore, kokoroStore, pocketStore, voiceSamples)
+                    SettingsScreen(settings, installedEngines, piperCatalog, piperStore, kokoroStore, pocketStore, supertonicStore, voiceSamples)
                 }
             }
         }
     }
 
     @Composable
-    private fun SettingsScreen(settings: Settings, installedEngines: List<Pair<String, String>>, piperCatalog: SherpaPiperCatalog, piperStore: SherpaPiperModelStore, kokoroStore: KokoroModelStore, pocketStore: PocketTtsModelStore, voiceSamples: VoiceSampleStore) {
+    private fun SettingsScreen(settings: Settings, installedEngines: List<Pair<String, String>>, piperCatalog: SherpaPiperCatalog, piperStore: SherpaPiperModelStore, kokoroStore: KokoroModelStore, pocketStore: PocketTtsModelStore, supertonicStore: SupertonicModelStore, voiceSamples: VoiceSampleStore) {
         val scope = rememberCoroutineScope()
         var provider by remember { mutableStateOf(if (settings.provider == "edge") "system" else settings.provider) }
         var voice by remember { mutableStateOf(settings.edgeVoice) }
@@ -69,6 +70,12 @@ class MainActivity : ComponentActivity() {
         var settingsTab by remember { mutableStateOf(false) }
         var generateVoiceTab by remember { mutableStateOf(false) }
         var downloadsTab by remember { mutableStateOf(false) }
+        var supertonicVoiceSid by remember { mutableIntStateOf(settings.supertonicVoiceSid) }
+        var supertonicLanguage by remember { mutableStateOf(settings.supertonicLanguage) }
+        var supertonicBusy by remember { mutableStateOf(false) }
+        var supertonicMessage by remember { mutableStateOf(if (supertonicStore.isInstalled()) "Multilingual voices are ready on this phone." else "Download the multilingual voice pack to use these voices offline.") }
+        var permissionChoice by remember { mutableStateOf("not_confirmed") }
+        var speechRateMenuExpanded by remember { mutableStateOf(false) }
         var voiceProfileName by remember { mutableStateOf(settings.pocketVoiceName) }
         var voiceSampleReady by remember { mutableStateOf(voiceSamples.hasSample()) }
         var voiceSampleConsent by remember { mutableStateOf(false) }
@@ -167,6 +174,7 @@ class MainActivity : ComponentActivity() {
         }
 
         val piperLanguages = piperVoices.map { it.locale }.distinct().sorted()
+        val supertonicLanguages = listOf("ar","bg","hr","cs","da","nl","en","et","fi","fr","de","el","hi","hu","id","it","ja","ko","lv","lt","pl","pt","ro","ru","sk","sl","es","sv","tr","uk","vi")
         val kokoroLanguages = KokoroVoices.all.map { it.locale }.distinct().sorted()
         val kokoroLanguageVoices = KokoroVoices.all.filter { it.locale == kokoroLanguage }
         val systemLanguages = systemVoices.map { it.locale.toLanguageTag() }.distinct().sorted()
@@ -176,6 +184,7 @@ class MainActivity : ComponentActivity() {
             "piper" -> piperVoiceId
             "kokoro" -> kokoroVoiceId
             "pocket" -> settings.pocketVoiceName
+            "supertonic" -> "supertonic:$supertonicVoiceSid"
             "system" -> settings.systemVoiceName
             else -> voice
         }
@@ -530,7 +539,8 @@ class MainActivity : ComponentActivity() {
                     Text(when (provider) {
                         "piper" -> "Piper — Offline"
                         "kokoro" -> "Kokoro — Offline"
-                        "pocket" -> "Pocket TTS — Offline (Your voice)"
+                        "pocket" -> "Pocket TTS — Personal voice"
+                        "supertonic" -> "Supertonic 3 — Multilingual offline"
                         "system" -> installedEngines.firstOrNull { it.first == engine }?.second ?: "Installed phone engine"
                         else -> "Installed phone engine"
                     })
@@ -542,7 +552,13 @@ class MainActivity : ComponentActivity() {
                     DropdownMenuItem(text = { Text("Kokoro — Offline (54 voices)") }, onClick = {
                         provider = "kokoro"; settings.provider = "kokoro"; ttsMenuExpanded = false
                     })
-                    DropdownMenuItem(text = { Text("Pocket TTS — Offline (Your voice)") }, onClick = {
+                    DropdownMenuItem(text = { Text("Supertonic 3 — Multilingual offline (31 languages)") }, onClick = {
+                        provider = "supertonic"; settings.provider = "supertonic"; ttsMenuExpanded = false
+                        if (!supertonicStore.isInstalled()) {
+                            downloadsTab = true; settingsTab = false; generateVoiceTab = false
+                        }
+                    })
+                    DropdownMenuItem(text = { Text("Pocket TTS — Personal voice") }, onClick = {
                         ttsMenuExpanded = false
                         if (pocketStore.isInstalled() && voiceSamples.hasSample()) {
                             provider = "pocket"; settings.provider = "pocket"
@@ -571,6 +587,7 @@ class MainActivity : ComponentActivity() {
                     enabled = provider != "piper" || piperLanguages.isNotEmpty()) {
                     Text(when (provider) {
                         "pocket" -> "English (United States)"
+                        "supertonic" -> java.util.Locale.forLanguageTag(supertonicLanguage).getDisplayName()
                         "kokoro" -> kokoroLanguages.firstOrNull { it == kokoroLanguage }?.let {
                             java.util.Locale.forLanguageTag(it).getDisplayName()
                         } ?: "Choose Kokoro language"
@@ -583,6 +600,13 @@ class MainActivity : ComponentActivity() {
                 DropdownMenu(expanded = languageMenuExpanded, onDismissRequest = { languageMenuExpanded = false }) {
                     when (provider) {
                         "pocket" -> DropdownMenuItem(text = { Text("English (United States)") }, onClick = { languageMenuExpanded = false })
+                        "supertonic" -> supertonicLanguages.forEach { code ->
+                            DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
+                                supertonicLanguage = code
+                                settings.supertonicLanguage = code
+                                languageMenuExpanded = false
+                            })
+                        }
                         "kokoro" -> kokoroLanguages.forEach { code ->
                             DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
                                 kokoroLanguage = code
@@ -617,6 +641,7 @@ class MainActivity : ComponentActivity() {
                     enabled = provider != "piper" || (languageVoices.isNotEmpty() && !piperBusy)) {
                     Text(when (provider) {
                         "pocket" -> settings.pocketVoiceName.ifBlank { "My Voice" }
+                        "supertonic" -> "Speaker ${supertonicVoiceSid + 1}"
                         "kokoro" -> KokoroVoices.all.firstOrNull { it.id == kokoroVoiceId }?.label ?: "Choose Kokoro voice"
                         "piper" -> languageVoices.firstOrNull { it.id == piperVoiceId }?.let {
                             "${it.name} — ${it.quality}, ${it.sizeLabel}"
@@ -628,6 +653,13 @@ class MainActivity : ComponentActivity() {
                 DropdownMenu(expanded = voiceMenuExpanded, onDismissRequest = { voiceMenuExpanded = false }) {
                     when (provider) {
                         "pocket" -> DropdownMenuItem(text = { Text(settings.pocketVoiceName.ifBlank { "My Voice" }) }, onClick = { voiceMenuExpanded = false })
+                        "supertonic" -> (0..9).forEach { sid ->
+                            DropdownMenuItem(text = { Text("Speaker ${sid + 1}") }, onClick = {
+                                supertonicVoiceSid = sid
+                                settings.supertonicVoiceSid = sid
+                                voiceMenuExpanded = false
+                            })
+                        }
                         "kokoro" -> kokoroLanguageVoices.forEach { item ->
                             DropdownMenuItem(text = { Text(item.label) }, onClick = {
                                 voiceMenuExpanded = false
@@ -658,6 +690,16 @@ class MainActivity : ComponentActivity() {
             }
             if (provider == "pocket") {
                 Text("Your personal voice is generated on this phone. The recording is not sent to an online service.")
+            }
+            if (provider == "supertonic") {
+                Text("Supertonic 3 supports 31 languages and 10 built-in speakers. Download once, then use the voices offline.")
+                if (!supertonicStore.isInstalled()) {
+                    OutlinedButton(onClick = { downloadsTab = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text("View voice pack and previews")
+                    }
+                } else {
+                    Text("Multilingual voice pack is ready for offline speech.")
+                }
             }
             if (provider == "kokoro") {
                 Text(kokoroMessage)
