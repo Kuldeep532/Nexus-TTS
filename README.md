@@ -36,6 +36,8 @@ These services are not interchangeable: Google Cloud, Amazon Polly and ElevenLab
 
 ## Build an APK
 
+A debug APK build is also triggered when changes are pushed to the main branch.
+
 1. Open the Actions tab in this repository.
 2. Select Build Nexus TTS APK.
 3. Choose Run workflow on the main branch.
