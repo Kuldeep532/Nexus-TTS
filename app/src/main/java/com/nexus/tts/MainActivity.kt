@@ -602,6 +602,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 }
+            }
             } else if (downloadsTab) {
                 Text("Voice Library", style = MaterialTheme.typography.headlineSmall)
                 Text("Choose a voice and download its model once.")
@@ -1005,6 +1006,8 @@ class MainActivity : ComponentActivity() {
             if (speechStatus.isNotBlank()) Text(speechStatus, style = MaterialTheme.typography.bodySmall)
 
 
+            }
+          }
             }
           }
           NavigationBar {
