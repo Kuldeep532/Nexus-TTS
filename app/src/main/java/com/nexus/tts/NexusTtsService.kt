@@ -108,18 +108,28 @@ class NexusTtsService : TextToSpeechService() {
         val locale = Locale(l, c ?: "")
         if (s.provider == "system") return "system:default"
         if (s.provider == "piper") {
-            installedPiperVoiceIds().firstOrNull {
+            val installed = installedPiperVoiceIds()
+            val selected = s.piperVoiceId.takeIf { it in installed }
+            val matching = selected?.takeIf {
                 localeForPiper(it).language.equals(locale.language, true)
-            }?.let { return "piper:$it" }
+            } ?: installed.firstOrNull {
+                localeForPiper(it).language.equals(locale.language, true)
+            }
+            if (matching != null) return "piper:$matching"
         }
         if (s.provider == "pocket" && pocketStore.isInstalled() && voiceSamples.hasSample() &&
             (locale.language.equals("en", true) || l.equals("eng", true))) {
             return "pocket:custom"
         }
         if (s.provider == "kokoro" && kokoroStore.isInstalled()) {
-            KokoroVoices.all.firstOrNull { Locale.forLanguageTag(it.locale).language == locale.language }?.let {
-                return "kokoro:${it.id}"
+            val selected = KokoroVoices.all.firstOrNull {
+                it.id == s.kokoroVoiceId &&
+                    Locale.forLanguageTag(it.locale).language.equals(locale.language, true)
             }
+            val matching = selected ?: KokoroVoices.all.firstOrNull {
+                Locale.forLanguageTag(it.locale).language.equals(locale.language, true)
+            }
+            if (matching != null) return "kokoro:${matching.id}"
         }
         return "system:default"
     }
