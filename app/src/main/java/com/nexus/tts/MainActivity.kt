@@ -617,7 +617,7 @@ class MainActivity : ComponentActivity() {
                     }
                     DropdownMenu(expanded = kokoroBrowseLanguageExpanded, onDismissRequest = { kokoroBrowseLanguageExpanded = false }) {
                         kokoroLanguages.forEach { code ->
-                            DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
+                            DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code.replace('_', '-')).getDisplayName()) }, onClick = {
                                 kokoroLanguage = code
                                 val saved = settings.voiceForLanguage("kokoro", code)
                                 kokoroVoiceId = saved.ifBlank {
