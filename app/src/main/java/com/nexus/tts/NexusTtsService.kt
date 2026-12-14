@@ -111,14 +111,11 @@ class NexusTtsService : TextToSpeechService() {
         val kittenVoices = if (kittenStore.isInstalled()) (0..7).map { sid ->
             Voice("kitten:$sid", Locale.US, Voice.QUALITY_HIGH, Voice.LATENCY_NORMAL, false, emptySet())
         } else emptyList()
-        val supertonicVoices = if (supertonicStore.isInstalled()) (0..9).map { sid ->
-            Voice("supertonic:$sid", Locale.forLanguageTag(s.supertonicLanguage), Voice.QUALITY_HIGH, Voice.LATENCY_NORMAL, false, emptySet())
-        } else emptyList()
         val systemVoice = listOf(
             Voice("system:default", Locale.forLanguageTag(s.systemLanguage.ifBlank { "en-US" }),
                 Voice.QUALITY_HIGH, Voice.LATENCY_NORMAL, false, emptySet())
         )
-        systemVoice + offlineVoices + kokoroVoices + pocketVoices + supertonicVoices + kittenVoices
+        systemVoice + offlineVoices + kokoroVoices + pocketVoices + kittenVoices
     }.getOrElse { emptyList() }
 
     override fun onGetDefaultVoiceNameFor(l: String, c: String?, v: String?): String {
