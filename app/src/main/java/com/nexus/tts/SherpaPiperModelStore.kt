@@ -146,25 +146,54 @@ class SherpaPiperModelStore(context: Context) {
      * known non-commercial Lessac training lineage.
      */
     private fun verifyOfficialVoiceLicense(directory: File) {
-        val card = directory.walkTopDown().firstOrNull {
-            it.isFile && it.name.equals("MODEL_CARD", ignoreCase = true)
-        } ?: error("This Piper voice does not include its official license information, so it cannot be installed.")
+        // Sherpa's converted Piper archives do not all use the same card format.
+        // Read the bundled model card and any explicit license document, rather
+        // than requiring one exact "License:" line.
+        val documents = directory.walkTopDown().filter {
+            it.isFile && it.name.uppercase(Locale.ROOT) in setOf(
+                "MODEL_CARD", "README.MD", "README", "LICENSE", "LICENSE.TXT",
+                "LICENSE.MD", "COPYING"
+            )
+        }.toList()
+        require(documents.isNotEmpty()) {
+            "This Piper voice package does not include its license information, so it cannot be installed safely."
+        }
+        val terms = documents.joinToString("\n") { file ->
+            runCatching { file.readText() }.getOrDefault("")
+        }
+        require(terms.isNotBlank()) {
+            "The Piper voice license information could not be read. Please try another voice."
+        }
 
-        val text = card.readText()
-        val license = Regex("(?im)^\\s*License\\s*:\\s*(.+?)\\s*$")
-            .find(text)?.groupValues?.get(1)?.trim()
-            ?: error("The Piper voice license could not be confirmed. This voice was not installed.")
+        val licensePattern = Regex(
+            "(?im)^\\s*(?:license|spdx-license-identifier)\\s*[:=]\\s*(.+?)\\s*$"
+        )
+        val declared = licensePattern.find(terms)?.groupValues?.get(1).orEmpty()
+        val licenseText = (declared + "\n" + terms).lowercase(Locale.ROOT)
+        val normalized = licenseText.replace(Regex("[^a-z0-9]"), "")
 
-        val normalized = license.lowercase().replace(Regex("[^a-z0-9]"), "")
-        val allowed = normalized == "mit" ||
-            normalized.startsWith("cc0") ||
-            normalized.startsWith("ccby30") ||
-            normalized.startsWith("ccby40") ||
-            normalized.startsWith("apache20") ||
-            normalized.startsWith("bsd3clause")
-        val hasRestrictedLineage = text.contains("lessac", ignoreCase = true)
-        require(allowed && !hasRestrictedLineage) {
-            "This Piper voice has restricted or unverified usage terms, so it was not installed. Please choose another voice."
+        // Accept only licenses that permit redistribution and commercial use.
+        // Non-commercial / no-derivatives variants are deliberately excluded.
+        val restricted = normalized.contains("creativecommonsattributionnoncommercial") ||
+            normalized.contains("ccbyn") ||
+            normalized.contains("noncommercial") ||
+            normalized.contains("noderivatives") ||
+            normalized.contains("ccbynd") ||
+            directory.name.contains("lessac", ignoreCase = true)
+
+        val allowed = normalized.contains("cc0") ||
+            normalized.contains("ccby30") ||
+            normalized.contains("ccby40") ||
+            normalized.contains("ccbysa30") ||
+            normalized.contains("ccbysa40") ||
+            normalized.contains("mitlicense") ||
+            Regex("\\bmit\\b", RegexOption.IGNORE_CASE).containsMatchIn(licenseText) ||
+            normalized.contains("apachelicenseversion20") ||
+            normalized.contains("apache20") ||
+            normalized.contains("bsd3clause")
+
+        require(allowed && !restricted) {
+            "This Piper voice does not have a clearly verified license that permits this use. Please choose another voice."
         }
     }
 
