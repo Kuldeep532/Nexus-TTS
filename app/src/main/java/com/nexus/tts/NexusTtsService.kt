@@ -52,6 +52,7 @@ class NexusTtsService : TextToSpeechService() {
             locale.isO3Language == requested || locale.language.equals(requested, true)
         }
         if (edgeMatch) return true
+        if (s.provider == "system" && requested.isNotBlank()) return true
         if (pocketStore.isInstalled() && voiceSamples.hasSample() && (requested.equals("eng", true) || requested.equals("en", true))) return true
         if (kokoroStore.isInstalled() && KokoroVoices.all.any {
             val locale = Locale.forLanguageTag(it.locale)
@@ -106,20 +107,32 @@ class NexusTtsService : TextToSpeechService() {
         val kokoroVoices = if (kokoroStore.isInstalled()) KokoroVoices.all.map {
             Voice("kokoro:${it.id}", Locale.forLanguageTag(it.locale), Voice.QUALITY_HIGH, Voice.LATENCY_NORMAL, false, emptySet())
         } else emptyList()
-        return onlineVoices + offlineVoices + kokoroVoices + pocketVoices
+        val systemVoice = listOf(
+            Voice(
+                "system:default",
+                Locale.forLanguageTag(s.systemLanguage.ifBlank { "en-US" }),
+                Voice.QUALITY_HIGH,
+                Voice.LATENCY_NORMAL,
+                false,
+                emptySet()
+            )
+        )
+        return systemVoice + onlineVoices + offlineVoices + kokoroVoices + pocketVoices
     }
 
     override fun onGetDefaultVoiceNameFor(l: String, c: String?, v: String?): String {
         val locale = Locale(l, c ?: "")
-        val piperVoice = installedPiperVoiceIds().firstOrNull {
-            localeForPiper(it).language.equals(locale.language, true)
+        if (s.provider == "system") return "system:default"
+        if (s.provider == "piper") {
+            installedPiperVoiceIds().firstOrNull {
+                localeForPiper(it).language.equals(locale.language, true)
+            }?.let { return "piper:$it" }
         }
-        if (piperVoice != null) return "piper:$piperVoice"
-        if (pocketStore.isInstalled() && voiceSamples.hasSample() &&
+        if (s.provider == "pocket" && pocketStore.isInstalled() && voiceSamples.hasSample() &&
             (locale.language.equals("en", true) || l.equals("eng", true))) {
             return "pocket:custom"
         }
-        if (kokoroStore.isInstalled()) {
+        if (s.provider == "kokoro" && kokoroStore.isInstalled()) {
             KokoroVoices.all.firstOrNull { Locale.forLanguageTag(it.locale).language == locale.language }?.let {
                 return "kokoro:${it.id}"
             }
@@ -131,6 +144,10 @@ class NexusTtsService : TextToSpeechService() {
 
     override fun onLoadVoice(name: String?): Int {
         if (name.isNullOrBlank()) return TextToSpeech.ERROR
+        if (name == "system:default") {
+            s.provider = "system"
+            return TextToSpeech.SUCCESS
+        }
         if (name == "pocket:custom") {
             if (pocketStore.isInstalled() && voiceSamples.hasSample()) {
                 s.pocketVoiceName = s.pocketVoiceName.ifBlank { "My Voice" }
@@ -167,7 +184,8 @@ class NexusTtsService : TextToSpeechService() {
 
     override fun onIsValidVoiceName(name: String?): Int =
         if (name != null && (
-            Voices.edge.any { it.name == name } ||
+            name == "system:default" ||
+                Voices.edge.any { it.name == name } ||
                 (name == "pocket:custom" && pocketStore.isInstalled() && voiceSamples.hasSample()) ||
                 (name.startsWith("kokoro:") && kokoroStore.isInstalled() && KokoroVoices.all.any { it.id == name.removePrefix("kokoro:") }) ||
                 (name.startsWith("piper:") && name.removePrefix("piper:") in installedPiperVoiceIds())
@@ -210,11 +228,15 @@ class NexusTtsService : TextToSpeechService() {
         } else {
             req.pitch.coerceIn(50, 200) / 100f
         }
-        val tag = if (req.language.isNullOrBlank()) {
-            "en-US"
-        } else {
-            Locale(req.language, req.country ?: "").toLanguageTag()
-        }
+        val requestedLanguage = req.language.orEmpty()
+        val languageCode = Locale.getAvailableLocales()
+            .firstOrNull { runCatching { it.isO3Language.equals(requestedLanguage, true) }.getOrDefault(false) }
+            ?.language ?: requestedLanguage.ifBlank { "en" }
+        val requestedCountry = req.country.orEmpty()
+        val countryCode = Locale.getAvailableLocales()
+            .firstOrNull { runCatching { it.isO3Country.equals(requestedCountry, true) }.getOrDefault(false) }
+            ?.country ?: requestedCountry
+        val tag = Locale(languageCode, countryCode).toLanguageTag()
 
         val sink = object : PcmSink {
             override fun start(sampleRate: Int, channels: Int) {
