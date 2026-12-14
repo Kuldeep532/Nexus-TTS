@@ -939,7 +939,7 @@ class MainActivity : ComponentActivity() {
                                         provider = "kokoro"; settings.provider = "kokoro"
                                         kokoroMessage = "Kokoro is ready for offline speech."
                                     } else {
-                                        pendingKokoroVoiceId = item.id
+                                        kokoroVoiceId = item.id; settings.kokoroVoiceId = item.id; provider = "kokoro"; settings.provider = "kokoro"
                                     }
                                 },
                                 trailingIcon = {
@@ -963,7 +963,7 @@ class MainActivity : ComponentActivity() {
                                 text = { Text("${item.name}, ${item.quality} quality, ${item.sizeLabel}") },
                                 onClick = {
                                     voiceMenuExpanded = false
-                                    pendingPiperVoice = item
+                                    piperVoiceId = item.id; settings.piperVoiceId = item.id; provider = "piper"; settings.provider = "piper"
                                 },
                                 trailingIcon = {
                                     TextButton(onClick = {
