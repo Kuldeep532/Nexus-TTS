@@ -586,7 +586,7 @@ class MainActivity : ComponentActivity() {
                 if (!kokoroStore.isInstalled()) Text("Kokoro downloads automatically when you first play a voice.")
 
                 Text("Piper · Download individual voices", style = MaterialTheme.typography.titleMedium)
-                Text("Choose a language, listen to a sample, then download only the voices you want.")
+                Text("Choose a language and play any voice. Its model downloads only when you first use it.")
                 Box {
                     var piperBrowseLanguageExpanded by remember { mutableStateOf(false) }
                     OutlinedButton(onClick = { piperBrowseLanguageExpanded = true }, modifier = Modifier.fillMaxWidth()) {
@@ -610,40 +610,11 @@ class MainActivity : ComponentActivity() {
                             Text("${model.languageName} · ${model.quality} quality · ${model.sizeLabel}")
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 TextButton(onClick = {
-                                    if (installed) {
-                                        piperVoiceId = model.id
-                                        settings.piperVoiceId = model.id
-                                        playLocalVoiceSample("piper:${model.id}", model.locale)
-                                    } else {
-                                        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
-                                            "https://k2-fsa.github.io/sherpa/onnx/tts/all/$languageFolder/vits-piper-${model.id}.html"
-                                        )))
-                                    }
+                                    piperVoiceId = model.id
+                                    settings.piperVoiceId = model.id
+                                    playLocalVoiceSample("piper:${model.id}", model.locale)
                                 }) { Text("Test") }
-                                if (installed) {
-                                    Text("Downloaded")
-                                } else {
-                                    TextButton(
-                                        enabled = !piperBusy,
-                                        onClick = {
-                                            piperBusy = true
-                                            piperMessage = "Downloading voice..."
-                                            scope.launch {
-                                                val result = withContext(Dispatchers.IO) { runCatching { piperStore.download(model) } }
-                                                result.onSuccess {
-                                                    piperVoiceId = model.id
-                                                    settings.piperVoiceId = model.id
-                                                    settings.provider = "piper"
-                                                    provider = "piper"
-                                                    piperMessage = "Voice is ready to use offline."
-                                                }.onFailure {
-                                                    piperMessage = "This voice could not be downloaded. Please check your connection and free storage."
-                                                }
-                                                piperBusy = false
-                                            }
-                                        }
-                                    ) { Text("Download") }
-                                }
+                                Text(if (installed) "Downloaded" else "First playback downloads and prepares this voice automatically.")
                             }
                         }
                     }
