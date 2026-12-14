@@ -577,7 +577,7 @@ class MainActivity : ComponentActivity() {
                                         supertonicBusy = false
                                     }
                                 }) { Text(if (supertonicBusy) "Downloading" else "Download") }
-                            } else {
+                            } else if (!selected) {
                                 TextButton(onClick = {
                                     settings.setVoiceForLanguage("supertonic", supertonicLanguage, sid.toString())
                                     settings.supertonicLanguage = supertonicLanguage
@@ -635,7 +635,7 @@ class MainActivity : ComponentActivity() {
                                         kokoroBusy = false
                                     }
                                 }) { Text(if (kokoroBusy) "Downloading" else "Download") }
-                            } else {
+                            } else if (!selected) {
                                 TextButton(onClick = {
                                     settings.setVoiceForLanguage("kokoro", item.locale, item.id)
                                     kokoroVoiceId = item.id
@@ -693,7 +693,7 @@ class MainActivity : ComponentActivity() {
                                         piperBusy = false
                                     }
                                 }) { Text(if (piperBusy) "Downloading" else "Download") }
-                            } else {
+                            } else if (!selected) {
                                 TextButton(onClick = {
                                     settings.setVoiceForLanguage("piper", model.locale, model.id)
                                     piperVoiceId = model.id
