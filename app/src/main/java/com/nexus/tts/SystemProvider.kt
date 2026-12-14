@@ -11,7 +11,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /** Forwards to any installed engine (Samsung, Google, eSpeak...) and re-streams its audio. */
-class SystemProvider(private val ctx: Context, private val enginePkg: () -> String) : VoiceProvider {
+class SystemProvider(private val ctx: Context, private val enginePkg: () -> String, private val voiceName: () -> String) : VoiceProvider {
     override fun synthesize(text: String, lang: String, rate: Float, pitch: Float, volume: Float,
                             sink: PcmSink, isCancelled: () -> Boolean): Boolean {
         val pkg = enginePkg()
@@ -20,7 +20,12 @@ class SystemProvider(private val ctx: Context, private val enginePkg: () -> Stri
         val tts = TextToSpeech(ctx, { initOk = it == TextToSpeech.SUCCESS; ready.countDown() }, pkg)
         try {
             if (!ready.await(5, TimeUnit.SECONDS) || !initOk) return false
-            tts.language = Locale.forLanguageTag(lang.ifBlank { "en-US" })
+            val requestedLocale = Locale.forLanguageTag(lang.ifBlank { "en-US" })
+            val requestedVoice = voiceName()
+            val matchingVoice = tts.voices?.firstOrNull { it.name == requestedVoice }
+                ?: tts.voices?.firstOrNull { it.locale == requestedLocale }
+            if (matchingVoice != null) tts.voice = matchingVoice
+            else tts.language = requestedLocale
             tts.setSpeechRate(rate); tts.setPitch(pitch)
             val f = File(ctx.cacheDir, "nx_${UUID.randomUUID()}.wav")
             val id = UUID.randomUUID().toString()
