@@ -6,8 +6,11 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.speech.tts.TextToSpeech
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -83,6 +86,7 @@ class MainActivity : ComponentActivity() {
             else "Choose a clean WAV recording to begin."
         ) }
         var infoPage by remember { mutableStateOf("") }
+        var previewSampleUrl by remember { mutableStateOf("") }
         var rate by remember { mutableFloatStateOf(settings.rate) }
         var pitch by remember { mutableFloatStateOf(settings.pitch) }
         var languageMode by remember { mutableStateOf(settings.languageMode) }
@@ -228,7 +232,7 @@ class MainActivity : ComponentActivity() {
                     }
                     else -> "https://k2-fsa.github.io/sherpa/onnx/tts/all/English/supertonic-3-en.html#speaker-${voiceName.substringAfter(':', "0")}"
                 }
-                startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+                previewSampleUrl = url
             } else {
                 testEngine?.stop()
                 testEngine?.shutdown()
@@ -560,7 +564,7 @@ class MainActivity : ComponentActivity() {
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             TextButton(onClick = {
                                 if (supertonicStore.isInstalled()) playLocalVoiceSample("supertonic:$sid", supertonicLanguage)
-                                else startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://k2-fsa.github.io/sherpa/onnx/tts/all/English/supertonic-3-en.html#speaker-$sid")))
+                                else previewSampleUrl = "https://k2-fsa.github.io/sherpa/onnx/tts/all/English/supertonic-3-en.html#speaker-$sid"
                             }, modifier = Modifier.weight(1f)) { Text("Speaker ${sid + 1}") }
                             if (selected) Text("Currently in use")
                             if (!supertonicStore.isInstalled()) {
@@ -617,7 +621,7 @@ class MainActivity : ComponentActivity() {
                                 if (kokoroStore.isInstalled()) playLocalVoiceSample("kokoro:${item.id}", item.locale)
                                 else {
                                     val sid = KokoroVoices.all.indexOfFirst { it.id == item.id }
-                                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://k2-fsa.github.io/sherpa/onnx/tts/all/Chinese-English/kokoro-multi-lang-v1_0.html#speaker-$sid")))
+                                    previewSampleUrl = "https://k2-fsa.github.io/sherpa/onnx/tts/all/Chinese-English/kokoro-multi-lang-v1_0.html#speaker-$sid"
                                 }
                             }, modifier = Modifier.weight(1f)) { Text(item.label) }
                             if (selected) Text("Currently in use")
@@ -673,7 +677,7 @@ class MainActivity : ComponentActivity() {
                                 if (installed) playLocalVoiceSample("piper:${model.id}", model.locale)
                                 else {
                                     val folder = java.util.Locale.forLanguageTag(model.locale.replace('_', '-')).getDisplayLanguage(java.util.Locale.ENGLISH)
-                                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://k2-fsa.github.io/sherpa/onnx/tts/all/$folder/vits-piper-${model.id}.html")))
+                                    previewSampleUrl = "https://k2-fsa.github.io/sherpa/onnx/tts/all/$folder/vits-piper-${model.id}.html"
                                 }
                             }, modifier = Modifier.weight(1f)) { Text(model.name) }
                             if (selected) Text("Currently in use")
@@ -1140,6 +1144,35 @@ class MainActivity : ComponentActivity() {
           }
         }
 
+        if (previewSampleUrl.isNotBlank()) {
+            AlertDialog(
+                onDismissRequest = { previewSampleUrl = "" },
+                title = { Text("Voice sample") },
+                text = {
+                    AndroidView(
+                        factory = { context ->
+                            WebView(context).apply {
+                                settings.javaScriptEnabled = true
+                                settings.domStorageEnabled = true
+                                settings.mediaPlaybackRequiresUserGesture = false
+                                webViewClient = object : WebViewClient() {
+                                    override fun onPageFinished(view: WebView, url: String?) {
+                                        view.evaluateJavascript(
+                                            "(function(){var hash=decodeURIComponent(location.hash.slice(1));var target=hash?document.getElementById(hash):null;var node=target;var audio=null;for(var i=0;i<30&&node;i++,node=node.nextElementSibling){audio=node.tagName==='AUDIO'?node:node.querySelector&&node.querySelector('audio');if(audio)break;if(i>0&&/^H[1-6]$/.test(node.tagName))break;}audio=audio||document.querySelector('audio');if(audio){audio.play();}})();",
+                                            null
+                                        )
+                                    }
+                                }
+                                loadUrl(previewSampleUrl)
+                            }
+                        },
+                        update = { view -> if (view.url != previewSampleUrl) view.loadUrl(previewSampleUrl) },
+                        modifier = Modifier.fillMaxWidth().height(420.dp)
+                    )
+                },
+                confirmButton = { TextButton(onClick = { previewSampleUrl = "" }) { Text("Close") } }
+            )
+        }
         if (infoPage.isNotBlank()) {
             AlertDialog(
                 onDismissRequest = { infoPage = "" },
