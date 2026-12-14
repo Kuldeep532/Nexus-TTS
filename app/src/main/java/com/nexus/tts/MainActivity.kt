@@ -1160,7 +1160,7 @@ class MainActivity : ComponentActivity() {
                   selected = downloadsTab,
                   onClick = { settingsTab = false; generateVoiceTab = false; downloadsTab = true },
                   icon = { Text("DL") },
-                  label = { Text("Downloads") }
+                  label = { Text("Voice Library") }
               )
               NavigationBarItem(
                   selected = settingsTab,
