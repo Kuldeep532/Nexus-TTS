@@ -58,6 +58,8 @@ class MainActivity : ComponentActivity() {
         var piperVoiceId by remember { mutableStateOf(settings.piperVoiceId) }
         var languageMenuExpanded by remember { mutableStateOf(false) }
         var voiceMenuExpanded by remember { mutableStateOf(false) }
+        var ttsMenuExpanded by remember { mutableStateOf(false) }
+        var advancedExpanded by remember { mutableStateOf(false) }
         var piperBusy by remember { mutableStateOf(false) }
         var piperMessage by remember { mutableStateOf("Loading offline voice list...") }
 
@@ -98,122 +100,116 @@ class MainActivity : ComponentActivity() {
                 Text("Open text-to-speech settings")
             }
 
-            Text("Voice source", style = MaterialTheme.typography.titleMedium)
-            ChoiceRow("Edge Read Aloud voices (online; unofficial)", provider == "edge") {
-                provider = "edge"
-                settings.provider = "edge"
-            }
-            ChoiceRow("Piper offline voices", provider == "piper") {
-                provider = "piper"
-                settings.provider = "piper"
-            }
-            ChoiceRow("Installed phone engine (including Microsoft, if officially installed)", provider == "system") {
-                provider = "system"
-                settings.provider = "system"
+            Text("1. TTS", style = MaterialTheme.typography.titleMedium)
+            Box {
+                OutlinedButton(onClick = { ttsMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(when (provider) {
+                        "piper" -> "Piper — Offline"
+                        "system" -> "Installed phone engine"
+                        else -> "Online voices — unofficial service"
+                    })
+                }
+                DropdownMenu(expanded = ttsMenuExpanded, onDismissRequest = { ttsMenuExpanded = false }) {
+                    DropdownMenuItem(text = { Text("Piper — Offline") }, onClick = {
+                        provider = "piper"; settings.provider = "piper"; ttsMenuExpanded = false
+                    })
+                    DropdownMenuItem(text = { Text("Installed phone engine (Microsoft, if officially installed)") }, onClick = {
+                        provider = "system"; settings.provider = "system"; ttsMenuExpanded = false
+                    })
+                    DropdownMenuItem(text = { Text("Online voices — unofficial service") }, onClick = {
+                        provider = "edge"; settings.provider = "edge"; ttsMenuExpanded = false
+                    })
+                }
             }
 
-            if (provider == "edge") {
-                Text("Microsoft voice", style = MaterialTheme.typography.titleMedium)
-                Voices.edge.forEach { item ->
-                    ChoiceRow(item.label, voice == item.name) {
-                        voice = item.name
-                        settings.edgeVoice = item.name
+            Text("2. Language", style = MaterialTheme.typography.titleMedium)
+            Box {
+                OutlinedButton(onClick = { languageMenuExpanded = true }, modifier = Modifier.fillMaxWidth(),
+                    enabled = provider != "piper" || piperLanguages.isNotEmpty()) {
+                    Text(when (provider) {
+                        "piper" -> piperLanguages.firstOrNull { it == piperLanguage }
+                            ?.let { java.util.Locale.forLanguageTag(it).getDisplayName() } ?: "Loading offline languages"
+                        "edge" -> Voices.edge.firstOrNull { it.name == voice }?.let {
+                            java.util.Locale.forLanguageTag(it.locale).getDisplayName()
+                        } ?: "English (United States)"
+                        else -> "Manage in phone TTS settings"
+                    })
+                }
+                DropdownMenu(expanded = languageMenuExpanded, onDismissRequest = { languageMenuExpanded = false }) {
+                    when (provider) {
+                        "piper" -> piperLanguages.forEach { code ->
+                            DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
+                                piperLanguage = code; languageMenuExpanded = false
+                                val choices = piperVoices.filter { it.locale == code }
+                                if (choices.none { it.id == piperVoiceId }) piperVoiceId = choices.firstOrNull()?.id.orEmpty()
+                            })
+                        }
+                        "edge" -> Voices.edge.map { it.locale }.distinct().forEach { code ->
+                            DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
+                                voice = Voices.edge.firstOrNull { it.locale == code }?.name ?: voice
+                                settings.edgeVoice = voice; languageMenuExpanded = false
+                            })
+                        }
+                        else -> DropdownMenuItem(text = { Text("Open phone language and voice settings") }, onClick = {
+                            languageMenuExpanded = false
+                            startActivity(Intent("com.android.settings.TTS_SETTINGS"))
+                        })
                     }
                 }
-            } else if (provider == "piper") {
-                Text("Offline voice language", style = MaterialTheme.typography.titleMedium)
-                Box {
-                    Button(
-                        onClick = { languageMenuExpanded = true },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = piperLanguages.isNotEmpty() && !piperBusy
-                    ) {
-                        Text(
-                            piperLanguages.firstOrNull { it == piperLanguage }
-                                ?.let { java.util.Locale.forLanguageTag(it).getDisplayName() }
-                                ?: "Choose language"
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = languageMenuExpanded,
-                        onDismissRequest = { languageMenuExpanded = false }
-                    ) {
-                        piperLanguages.forEach { code ->
-                            DropdownMenuItem(
-                                text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) },
-                                onClick = {
-                                    piperLanguage = code
-                                    languageMenuExpanded = false
+            }
+
+            Text("3. Voice", style = MaterialTheme.typography.titleMedium)
+            Box {
+                OutlinedButton(onClick = { voiceMenuExpanded = true }, modifier = Modifier.fillMaxWidth(),
+                    enabled = provider != "piper" || (languageVoices.isNotEmpty() && !piperBusy)) {
+                    Text(when (provider) {
+                        "piper" -> languageVoices.firstOrNull { it.id == piperVoiceId }?.let {
+                            "${it.name} — ${it.quality}, ${it.sizeLabel}"
+                        } ?: "Choose offline voice"
+                        "edge" -> Voices.edge.firstOrNull { it.name == voice }?.label ?: "Choose online voice"
+                        else -> installedEngines.firstOrNull { it.first == engine }?.second ?: "Use phone engine voice"
+                    })
+                }
+                DropdownMenu(expanded = voiceMenuExpanded, onDismissRequest = { voiceMenuExpanded = false }) {
+                    when (provider) {
+                        "piper" -> languageVoices.forEach { item ->
+                            DropdownMenuItem(text = { Text("${item.name}, ${item.quality} quality, ${item.sizeLabel}") }, onClick = {
+                                voiceMenuExpanded = false; piperBusy = true; piperMessage = "Preparing ${item.name}..."
+                                scope.launch {
+                                    val result = withContext(Dispatchers.IO) { runCatching { piperStore.download(item) } }
+                                    result.onSuccess {
+                                        piperVoiceId = item.id; settings.piperVoiceId = item.id
+                                        provider = "piper"; settings.provider = "piper"
+                                        piperMessage = "${item.name} is downloaded and selected."
+                                    }.onFailure { piperMessage = it.message ?: "This voice could not be downloaded." }
+                                    piperBusy = false
                                 }
-                            )
+                            })
+                        }
+                        "edge" -> Voices.edge.forEach { item ->
+                            DropdownMenuItem(text = { Text(item.label) }, onClick = {
+                                voice = item.name; settings.edgeVoice = item.name; voiceMenuExpanded = false
+                            })
+                        }
+                        else -> installedEngines.forEach { (packageName, label) ->
+                            DropdownMenuItem(text = { Text(label) }, onClick = {
+                                engine = packageName; settings.systemEngine = packageName; voiceMenuExpanded = false
+                            })
                         }
                     }
                 }
-
-                Text("Offline voice", style = MaterialTheme.typography.titleMedium)
-                Box {
-                    Button(
-                        onClick = { voiceMenuExpanded = true },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = languageVoices.isNotEmpty() && !piperBusy
-                    ) {
-                        Text(
-                            languageVoices.firstOrNull { it.id == piperVoiceId }?.let {
-                                "${it.name} — ${it.quality}, ${it.sizeLabel}"
-                            } ?: "Choose an offline voice"
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = voiceMenuExpanded,
-                        onDismissRequest = { voiceMenuExpanded = false }
-                    ) {
-                        languageVoices.forEach { item ->
-                            DropdownMenuItem(
-                                text = {
-                                    Text("${item.name}, ${item.quality} quality, ${item.sizeLabel}")
-                                },
-                                onClick = {
-                                    voiceMenuExpanded = false
-                                    piperBusy = true
-                                    piperMessage = "Preparing ${item.name}..."
-                                    scope.launch {
-                                        val result = withContext(Dispatchers.IO) {
-                                            runCatching { piperStore.download(item) }
-                                        }
-                                        result.onSuccess {
-                                            piperVoiceId = item.id
-                                            settings.piperVoiceId = item.id
-                                            provider = "piper"
-                                            settings.provider = "piper"
-                                            piperMessage = "${item.name} is downloaded and selected."
-                                        }.onFailure {
-                                            piperMessage = it.message ?: "This voice could not be downloaded."
-                                        }
-                                        piperBusy = false
-                                    }
-                                }
-                            )
-                        }
-                    }
-                }
+            }
+            if (provider == "piper") {
                 Text(piperMessage)
-                if (piperBusy) {
-                    CircularProgressIndicator()
-                }
-            } else {
-                Text("Installed engine", style = MaterialTheme.typography.titleMedium)
-                if (installedEngines.isEmpty()) {
-                    Text("No other text-to-speech engine was found on this phone.")
-                } else {
-                    installedEngines.forEach { (packageName, label) ->
-                        ChoiceRow(label, engine == packageName) {
-                            engine = packageName
-                            settings.systemEngine = packageName
-                        }
-                    }
-                }
+                if (piperBusy) CircularProgressIndicator()
+            }
+            if (provider == "system") {
+                Text("The selected phone engine manages its own downloaded languages and individual voices.")
+                OutlinedButton(onClick = { startActivity(Intent("com.android.settings.TTS_SETTINGS")) },
+                    modifier = Modifier.fillMaxWidth()) { Text("Manage phone languages and voices") }
             }
 
+            Text("Speech controls", style = MaterialTheme.typography.titleMedium)
             SliderSetting("Speech rate", rate, 0.5f..3f) {
                 rate = it
                 settings.rate = it
@@ -225,21 +221,24 @@ class MainActivity : ComponentActivity() {
             if (provider == "piper") {
                 Text("Piper voices currently use their natural pitch. This pitch control applies to the other voice sources.")
             }
-            SliderSetting("Volume", volume, 0f..1f) {
-                volume = it
-                settings.volume = it
+            TextButton(onClick = { advancedExpanded = !advancedExpanded }) {
+                Text(if (advancedExpanded) "Hide advanced settings" else "Advanced settings")
             }
-
-            SettingSwitch("Block emojis", blockEmojis) {
+            if (advancedExpanded) {
+                SliderSetting("Volume", volume, 0f..1f) {
+                    volume = it
+                    settings.volume = it
+                }
+                SettingSwitch("Block emojis", blockEmojis) {
                 blockEmojis = it
                 settings.blockEmojis = it
             }
-            SettingSwitch("Skip symbols", blockSymbols) {
-                blockSymbols = it
-                settings.blockSymbols = it
-            }
+                SettingSwitch("Skip symbols", blockSymbols) {
+                    blockSymbols = it
+                    settings.blockSymbols = it
+                }
 
-            OutlinedTextField(
+                OutlinedTextField(
                 value = replacements,
                 onValueChange = {
                     replacements = it
@@ -253,7 +252,7 @@ class MainActivity : ComponentActivity() {
                 minLines = 3
             )
 
-            Button(
+                Button(
                 onClick = {
                     testEngine?.shutdown()
                     testEngine = TextToSpeech(this@MainActivity, { status ->
@@ -270,6 +269,7 @@ class MainActivity : ComponentActivity() {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Test voice")
+                }
             }
         }
 
