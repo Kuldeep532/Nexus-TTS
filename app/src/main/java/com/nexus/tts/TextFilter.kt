@@ -12,6 +12,16 @@ object TextFilter {
 
     fun apply(text: String, settings: Settings): String {
         var filtered = text
+        when (settings.numberMode) {
+            "digits" -> filtered = Regex("\\d+").replace(filtered) { match ->
+                match.value.toList().joinToString(" ")
+            }
+            "groups" -> filtered = Regex("\\d{4,}").replace(filtered) { match ->
+                match.value.chunked(2).joinToString(" ")
+            }
+            // Automatic and whole-number modes preserve the number so the selected
+            // language voice can apply its own number normalization.
+        }
         settings.replacements.lines().forEach { line ->
             val separator = line.indexOf('=')
             if (separator > 0) {
