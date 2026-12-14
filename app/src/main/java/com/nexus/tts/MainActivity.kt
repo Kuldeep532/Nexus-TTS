@@ -780,6 +780,33 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     if (active) Text("Choose another speech engine before deleting this voice pack.")
+                if (voiceSampleReady || pocketStore.isInstalled()) {
+                    val active = settings.provider == "pocket"
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                            Text("My Personal Voice", style = MaterialTheme.typography.titleMedium)
+                            Text("Pocket TTS · English")
+                            if (active) Text("Currently in use")
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextButton(onClick = {
+                                    managedVoiceId = "pocket:custom"
+                                    managedVoiceTitle = "My Personal Voice"
+                                    managedVoiceLanguage = "en-US"
+                                    managedVoiceRate = settings.rateForVoice("pocket:custom")
+                                    managedVoicePitch = settings.pitchForVoice("pocket:custom")
+                                }) { Text("Optimize voice") }
+                                TextButton(enabled = !active, onClick = {
+                                    pocketStore.delete()
+                                    voiceSamples.deleteSample()
+                                    voiceSampleReady = false
+                                    settings.clearVoiceSelections("pocket")
+                                    pocketMessage = "Your personal voice data was deleted."
+                                }) { Text("Delete") }
+                            }
+                        }
+                    }
+                    if (active) Text("Please select another voice before deleting your personal voice.")
+                }
                 }
                     if (settingsPage == "about") {
                 Text("App Information", style = MaterialTheme.typography.titleLarge)
