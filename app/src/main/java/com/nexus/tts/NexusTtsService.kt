@@ -206,6 +206,23 @@ class NexusTtsService : TextToSpeechService() {
             }
             return TextToSpeech.ERROR
         }
+        if (name.startsWith("supertonic:")) {
+            val sid = name.removePrefix("supertonic:").toIntOrNull()
+            if (sid != null && sid in 0..9 && supertonicStore.isInstalled()) {
+                s.supertonicVoiceSid = sid
+                s.setVoiceForLanguage("supertonic", s.supertonicLanguage, sid.toString())
+                s.provider = "supertonic"
+                return TextToSpeech.SUCCESS
+            }
+            return TextToSpeech.ERROR
+        }
+        if (name == "pocket:custom") {
+            if (pocketStore.isInstalled() && voiceSamples.hasSample()) {
+                s.provider = "pocket"
+                return TextToSpeech.SUCCESS
+            }
+            return TextToSpeech.ERROR
+        }
         if (name == "system:default") {
             s.provider = "system"
             return TextToSpeech.SUCCESS
@@ -229,6 +246,8 @@ class NexusTtsService : TextToSpeechService() {
             name == "system:default" ||
                 (name.startsWith("piper:") && name.removePrefix("piper:").matches(Regex("[A-Za-z0-9._-]+")) && name.removePrefix("piper:") in installedPiperVoiceIds()) ||
                 (name.startsWith("kitten:") && (name.removePrefix("kitten:").toIntOrNull() ?: -1) in 0..7 && kittenStore.isInstalled()) ||
+                (name.startsWith("supertonic:") && (name.removePrefix("supertonic:").toIntOrNull() ?: -1) in 0..9 && supertonicStore.isInstalled()) ||
+                (name == "pocket:custom" && pocketStore.isInstalled() && voiceSamples.hasSample()) ||
                 (name.startsWith("kokoro:") && kokoroStore.isInstalled() && KokoroVoices.all.any { it.id == name.removePrefix("kokoro:") })
             )
         ) TextToSpeech.SUCCESS else TextToSpeech.ERROR
