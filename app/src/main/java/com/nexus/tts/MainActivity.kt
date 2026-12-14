@@ -816,6 +816,7 @@ class MainActivity : ComponentActivity() {
                 }
                 (0..9).forEach { sid ->
                     val selected = settings.voiceForLanguage("supertonic", supertonicLanguage) == sid.toString()
+                    val active = selected && settings.provider == "supertonic"
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -823,7 +824,7 @@ class MainActivity : ComponentActivity() {
                                 if (supertonicStore.isInstalled()) playLocalVoiceSample("supertonic:$sid", supertonicLanguage)
                                 else previewSampleUrl = "https://k2-fsa.github.io/sherpa/onnx/tts/all/English/supertonic-3-en.html#speaker-$sid"
                             }, modifier = Modifier.weight(1f)) { Text("Speaker ${sid + 1}") }
-                            if (selected) Text("Currently in use")
+                            if (active) Text("Currently in use")
                             if (!supertonicStore.isInstalled()) {
                                 TextButton(enabled = !supertonicBusy, onClick = {
                                     supertonicBusy = true
@@ -834,7 +835,7 @@ class MainActivity : ComponentActivity() {
                                         supertonicBusy = false
                                     }
                                 }) { Text(if (supertonicBusy) "Downloading" else "Download") }
-                            } else if (!selected) {
+                            } else if (!active) {
                                 TextButton(onClick = {
                                     settings.setVoiceForLanguage("supertonic", supertonicLanguage, sid.toString())
                                     settings.supertonicLanguage = supertonicLanguage
@@ -870,6 +871,7 @@ class MainActivity : ComponentActivity() {
                 }
                 kokoroLanguageVoices.forEach { item ->
                     val selected = settings.voiceForLanguage("kokoro", item.locale) == item.id
+                    val active = selected && settings.provider == "kokoro"
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -880,7 +882,7 @@ class MainActivity : ComponentActivity() {
                                     previewSampleUrl = "https://k2-fsa.github.io/sherpa/onnx/tts/all/Chinese-English/kokoro-multi-lang-v1_0.html#speaker-$sid"
                                 }
                             }, modifier = Modifier.weight(1f)) { Text(item.label) }
-                            if (selected) Text("Currently in use")
+                            if (active) Text("Currently in use")
                             if (!kokoroStore.isInstalled()) {
                                 TextButton(enabled = !kokoroBusy, onClick = {
                                     kokoroBusy = true
@@ -891,7 +893,7 @@ class MainActivity : ComponentActivity() {
                                         kokoroBusy = false
                                     }
                                 }) { Text(if (kokoroBusy) "Downloading" else "Download") }
-                            } else if (!selected) {
+                            } else if (!active) {
                                 TextButton(onClick = {
                                     settings.setVoiceForLanguage("kokoro", item.locale, item.id)
                                     kokoroVoiceId = item.id
@@ -939,6 +941,7 @@ class MainActivity : ComponentActivity() {
                 piperVoices.filter { it.locale == piperLanguage }.forEach { model ->
                     val installed = piperStore.isInstalled(model)
                     val selected = settings.voiceForLanguage("piper", model.locale) == model.id
+                    val active = selected && settings.provider == "piper"
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -949,7 +952,7 @@ class MainActivity : ComponentActivity() {
                                     previewSampleUrl = "https://k2-fsa.github.io/sherpa/onnx/tts/all/$folder/vits-piper-${model.id}.html"
                                 }
                             }, modifier = Modifier.weight(1f)) { Text(model.name) }
-                            if (selected) Text("Currently in use")
+                            if (active) Text("Currently in use")
                             if (!installed) {
                                 TextButton(enabled = !piperBusy, onClick = {
                                     piperBusy = true
@@ -960,7 +963,7 @@ class MainActivity : ComponentActivity() {
                                         piperBusy = false
                                     }
                                 }) { Text(if (piperBusy) "Downloading" else "Download") }
-                            } else if (!selected) {
+                            } else if (!active) {
                                 TextButton(onClick = {
                                     settings.setVoiceForLanguage("piper", model.locale, model.id)
                                     piperVoiceId = model.id
