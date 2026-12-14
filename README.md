@@ -21,6 +21,17 @@ Microsoft Embedded Speech SDK access and model packages are subject to Microsoft
 - Each voice model has its own license. Review the individual model license before using or redistributing a model.
 - Piper's native pitch control is not currently available. Speech rate and volume are applied by the Piper provider.
 
+## High-quality alternatives to Microsoft voices
+
+Microsoft Embedded Speech remains a restricted-access option and is not bundled in this app. The following are legitimate alternatives; each has different online/offline and licensing conditions.
+
+- **Offline candidate — Kokoro-82M through Google's MediaPipe Text-to-Speech / LiteRT:** Google's Android SDK supports on-device synthesis. The official model bundle includes 54 voices across nine locales, including Hindi, is about 295 MB, and is Apache-2.0 licensed. This is the strongest next candidate for a natural offline voice without Microsoft approval. Device speed and sound quality must still be tested on the target phone.
+- **Google Cloud Text-to-Speech — Chirp 3 HD / Neural2:** Official cloud service with natural voices and language coverage. Chirp 3 HD currently includes a 1-million-character monthly free allowance; billing must be enabled and usage beyond the allowance is charged.
+- **Amazon Polly Neural / Generative:** Official cloud alternative. Its Neural catalog includes Hindi and Indian English voices, and Neural is available in the Mumbai AWS region.
+- **ElevenLabs:** A high-quality hosted voice provider with a free plan (10,000 credits/month shown on its pricing page). The free plan is limited; commercial rights are listed with the paid Starter plan, so do not assume free-plan output can be used commercially.
+
+These services are not interchangeable: Google Cloud, Amazon Polly and ElevenLabs require internet access and provider accounts/credentials. Kokoro is on-device after the model is downloaded. No Microsoft voice cloning, unofficial Microsoft model download, or restricted-access bypass is part of this project.
+
 ## Build an APK
 
 1. Open the Actions tab in this repository.
