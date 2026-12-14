@@ -406,7 +406,8 @@ class NexusTtsService : TextToSpeechService() {
         fun scriptSegments(source: String): List<Pair<String, String>> {
             val result = ArrayList<Pair<String, String>>()
             val current = StringBuilder()
-            var currentLanguage = if (Locale.getDefault().language.equals("hi", true)) "hi" else "en"
+            val primaryLanguage = s.systemLanguage.substringBefore('-').ifBlank { Locale.getDefault().language }
+            var currentLanguage = if (primaryLanguage.equals("hi", true)) "hi" else primaryLanguage
             fun flush() {
                 if (current.isNotEmpty()) {
                     result += current.toString() to currentLanguage
