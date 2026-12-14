@@ -63,6 +63,7 @@ class MainActivity : ComponentActivity() {
         var customRateEnabled by remember { mutableStateOf(settings.customRateEnabled) }
         var customPitchEnabled by remember { mutableStateOf(settings.customPitchEnabled) }
         var selectedDownloadedVoice by remember { mutableStateOf<SherpaPiperVoice?>(null) }
+        var showKokoroVoiceSettings by remember { mutableStateOf(false) }
         var voiceRateEdit by remember { mutableFloatStateOf(1f) }
         var voicePitchEdit by remember { mutableFloatStateOf(1f) }
         var replacements by remember { mutableStateOf(settings.replacements) }
@@ -177,13 +178,20 @@ class MainActivity : ComponentActivity() {
                 }
                 Text(when (performanceMode) {
                     "optimize" -> "Optimize prioritizes stable audio processing and controlled memory use. It cannot guarantee that Android or a voice model will never lag or close."
-                    "all" -> "All enables every available enhancement. It may use more memory and battery."
-                    "mix" -> "Mix balances voice processing and device resources."
-                    else -> "Auto selects balanced behavior based on the active voice source."
+                    "all" -> "All uses the largest supported synthesis capacity. It may use more memory and battery."
+                    "mix" -> "Mix uses a medium synthesis capacity to balance responsiveness and resources."
+                    else -> "Auto uses balanced settings for the selected voice engine."
                 })
                 Text("Downloaded Voice Models", style = MaterialTheme.typography.titleMedium)
                 val downloadedVoices = piperVoices.filter { piperStore.isInstalled(it) }
                 if (downloadedVoices.isEmpty()) Text("No downloaded voice models yet.")
+                if (kokoroStore.isInstalled()) {
+                    OutlinedButton(onClick = {
+                        showKokoroVoiceSettings = true
+                        voiceRateEdit = settings.rateForVoice(kokoroVoiceId)
+                        voicePitchEdit = settings.pitchForVoice(kokoroVoiceId)
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Kokoro-82M voice model — 54 voices") }
+                }
                 downloadedVoices.forEach { model ->
                     OutlinedButton(onClick = {
                         selectedDownloadedVoice = model
@@ -191,6 +199,7 @@ class MainActivity : ComponentActivity() {
                         voicePitchEdit = settings.pitchForVoice(model.id)
                     }, modifier = Modifier.fillMaxWidth()) { Text("${model.name}, ${model.languageName}, ${model.quality}") }
                 }
+                SliderSetting("Speech volume", volume, 0f..1f) { volume = it; settings.volume = it }
                 Text("App Information", style = MaterialTheme.typography.titleLarge)
                 Text("Nexus TTS")
                 Text("Version 1.0")
@@ -395,6 +404,28 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        if (showKokoroVoiceSettings) {
+            AlertDialog(
+                onDismissRequest = { showKokoroVoiceSettings = false },
+                title = { Text("Kokoro voice settings") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Selected voice: $kokoroVoiceId")
+                        Text("These controls affect this voice only.")
+                        SliderSetting("Speech rate", voiceRateEdit, 0.5f..2f) { voiceRateEdit = it }
+                        SliderSetting("Pitch", voicePitchEdit, 0.7f..1.4f) { voicePitchEdit = it }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        settings.setRateForVoice(kokoroVoiceId, voiceRateEdit)
+                        settings.setPitchForVoice(kokoroVoiceId, voicePitchEdit)
+                        showKokoroVoiceSettings = false
+                    }) { Text("Save") }
+                },
+                dismissButton = { TextButton(onClick = { showKokoroVoiceSettings = false }) { Text("Cancel") } }
+            )
+        }
         if (selectedDownloadedVoice != null) {
             AlertDialog(
                 onDismissRequest = { selectedDownloadedVoice = null },
