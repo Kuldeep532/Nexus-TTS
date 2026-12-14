@@ -45,6 +45,7 @@ class MainActivity : ComponentActivity() {
         val scope = rememberCoroutineScope()
         var provider by remember { mutableStateOf(settings.provider) }
         var voice by remember { mutableStateOf(settings.edgeVoice) }
+        var edgeLanguage by remember { mutableStateOf(Voices.edge.firstOrNull { it.name == settings.edgeVoice }?.locale ?: "en-US") }
         var engine by remember { mutableStateOf(settings.systemEngine) }
         var rate by remember { mutableFloatStateOf(settings.rate) }
         var pitch by remember { mutableFloatStateOf(settings.pitch) }
@@ -146,6 +147,7 @@ class MainActivity : ComponentActivity() {
                         }
                         "edge" -> Voices.edge.map { it.locale }.distinct().forEach { code ->
                             DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
+                                edgeLanguage = code
                                 voice = Voices.edge.firstOrNull { it.locale == code }?.name ?: voice
                                 settings.edgeVoice = voice; languageMenuExpanded = false
                             })
@@ -186,7 +188,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             })
                         }
-                        "edge" -> Voices.edge.forEach { item ->
+                        "edge" -> Voices.edge.filter { it.locale == edgeLanguage }.forEach { item ->
                             DropdownMenuItem(text = { Text(item.label) }, onClick = {
                                 voice = item.name; settings.edgeVoice = item.name; voiceMenuExpanded = false
                             })
