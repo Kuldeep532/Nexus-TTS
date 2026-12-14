@@ -56,6 +56,7 @@ class MainActivity : ComponentActivity() {
         val systemVoices = remember { mutableStateListOf<android.speech.tts.Voice>() }
         var settingsTab by remember { mutableStateOf(false) }
         var generateVoiceTab by remember { mutableStateOf(false) }
+        var downloadsTab by remember { mutableStateOf(false) }
         var voiceProfileName by remember { mutableStateOf(settings.pocketVoiceName) }
         var voiceSampleReady by remember { mutableStateOf(voiceSamples.hasSample()) }
         var voiceSampleConsent by remember { mutableStateOf(false) }
@@ -234,91 +235,6 @@ class MainActivity : ComponentActivity() {
                     "mix" -> "Mix uses a medium synthesis capacity to balance responsiveness and resources."
                     else -> "Auto uses balanced settings for the selected voice engine."
                 })
-                Text("Downloaded Voice Models", style = MaterialTheme.typography.titleLarge)
-                Text("Manage the offline voices stored on this phone.")
-                val downloadedVoices = piperVoices.filter { piperStore.isInstalled(it) }
-                val hasPocketModel = pocketStore.isInstalled()
-                if (downloadedVoices.isEmpty() && !kokoroStore.isInstalled() && !hasPocketModel) {
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("No downloaded models", style = MaterialTheme.typography.titleMedium)
-                            Text("Choose an offline voice from the Voice tab to download it.")
-                        }
-                    }
-                }
-                if (kokoroStore.isInstalled()) {
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Kokoro-82M", style = MaterialTheme.typography.titleMedium)
-                            Text("Offline speech · 54 voices · About 295 MB")
-                            Text("Status: Downloaded and ready")
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TextButton(onClick = {
-                                    showKokoroVoiceSettings = true
-                                    voiceRateEdit = settings.rateForVoice(kokoroVoiceId)
-                                    voicePitchEdit = settings.pitchForVoice(kokoroVoiceId)
-                                }) { Text("Voice settings") }
-                                TextButton(onClick = {
-                                    kokoroStore.delete()
-                                    if (settings.provider == "kokoro") {
-                                        settings.provider = "system"
-                                        provider = "system"
-                                    }
-                                    kokoroMessage = "Kokoro model removed from this phone."
-                                }) { Text("Remove model") }
-                            }
-                        }
-                    }
-                }
-                if (hasPocketModel) {
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Pocket TTS", style = MaterialTheme.typography.titleMedium)
-                            Text("Personal offline voice · English · About 98 MB")
-                            Text("Status: Downloaded and ready")
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TextButton(onClick = {
-                                    settings.provider = "pocket"
-                                    provider = "pocket"
-                                    generateVoiceTab = true
-                                    settingsTab = false
-                                }) { Text("Open personal voice") }
-                                TextButton(onClick = {
-                                    pocketStore.delete()
-                                    if (settings.provider == "pocket") {
-                                        settings.provider = "system"
-                                        provider = "system"
-                                    }
-                                    pocketMessage = "Pocket TTS model removed. Your saved recording has not been deleted."
-                                }) { Text("Remove model") }
-                            }
-                        }
-                    }
-                }
-                downloadedVoices.forEach { model ->
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(model.name, style = MaterialTheme.typography.titleMedium)
-                            Text("${model.languageName} · ${model.quality} quality · ${model.sizeLabel}")
-                            Text("Status: Downloaded and ready for offline use")
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TextButton(onClick = {
-                                    selectedDownloadedVoice = model
-                                    voiceRateEdit = settings.rateForVoice(model.id)
-                                    voicePitchEdit = settings.pitchForVoice(model.id)
-                                }) { Text("Voice settings") }
-                                TextButton(onClick = {
-                                    piperStore.delete(model)
-                                    if (settings.piperVoiceId == model.id && settings.provider == "piper") {
-                                        settings.provider = "system"
-                                        provider = "system"
-                                    }
-                                    piperMessage = "${model.name} was removed from this phone."
-                                }) { Text("Remove model") }
-                            }
-                        }
-                    }
-                }
                 SliderSetting("Speech volume", volume, 0f..1f) { volume = it; settings.volume = it }
                 Button(
                     onClick = {
@@ -418,6 +334,92 @@ class MainActivity : ComponentActivity() {
                 }
                 Text(pocketMessage)
                 Text("The current offline cloning model is English-focused. Other languages and larger voice models will be added only when their Android support and usage licences are verified.")
+            } else if (downloadsTab) {
+                Text("Downloaded Voice Models", style = MaterialTheme.typography.titleLarge)
+                Text("Manage the offline voices stored on this phone.")
+                val downloadedVoices = piperVoices.filter { piperStore.isInstalled(it) }
+                val hasPocketModel = pocketStore.isInstalled()
+                if (downloadedVoices.isEmpty() && !kokoroStore.isInstalled() && !hasPocketModel) {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("No downloaded models", style = MaterialTheme.typography.titleMedium)
+                            Text("Choose an offline voice from the Voice tab to download it.")
+                        }
+                    }
+                }
+                if (kokoroStore.isInstalled()) {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Kokoro-82M", style = MaterialTheme.typography.titleMedium)
+                            Text("Offline speech · 54 voices · About 295 MB")
+                            Text("Status: Downloaded and ready")
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextButton(onClick = {
+                                    showKokoroVoiceSettings = true
+                                    voiceRateEdit = settings.rateForVoice(kokoroVoiceId)
+                                    voicePitchEdit = settings.pitchForVoice(kokoroVoiceId)
+                                }) { Text("Voice settings") }
+                                TextButton(onClick = {
+                                    kokoroStore.delete()
+                                    if (settings.provider == "kokoro") {
+                                        settings.provider = "system"
+                                        provider = "system"
+                                    }
+                                    kokoroMessage = "Kokoro model removed from this phone."
+                                }) { Text("Remove model") }
+                            }
+                        }
+                    }
+                }
+                if (hasPocketModel) {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Pocket TTS", style = MaterialTheme.typography.titleMedium)
+                            Text("Personal offline voice · English · About 98 MB")
+                            Text("Status: Downloaded and ready")
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextButton(onClick = {
+                                    settings.provider = "pocket"
+                                    provider = "pocket"
+                                    generateVoiceTab = true
+                                    settingsTab = false
+                                }) { Text("Open personal voice") }
+                                TextButton(onClick = {
+                                    pocketStore.delete()
+                                    if (settings.provider == "pocket") {
+                                        settings.provider = "system"
+                                        provider = "system"
+                                    }
+                                    pocketMessage = "Pocket TTS model removed. Your saved recording has not been deleted."
+                                }) { Text("Remove model") }
+                            }
+                        }
+                    }
+                }
+                downloadedVoices.forEach { model ->
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(model.name, style = MaterialTheme.typography.titleMedium)
+                            Text("${model.languageName} · ${model.quality} quality · ${model.sizeLabel}")
+                            Text("Status: Downloaded and ready for offline use")
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextButton(onClick = {
+                                    selectedDownloadedVoice = model
+                                    voiceRateEdit = settings.rateForVoice(model.id)
+                                    voicePitchEdit = settings.pitchForVoice(model.id)
+                                }) { Text("Voice settings") }
+                                TextButton(onClick = {
+                                    piperStore.delete(model)
+                                    if (settings.piperVoiceId == model.id && settings.provider == "piper") {
+                                        settings.provider = "system"
+                                        provider = "system"
+                                    }
+                                    piperMessage = "${model.name} was removed from this phone."
+                                }) { Text("Remove model") }
+                            }
+                        }
+                    }
+                }
             } else {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(
@@ -664,16 +666,22 @@ class MainActivity : ComponentActivity() {
           }
           NavigationBar {
               NavigationBarItem(
-                  selected = !settingsTab && !generateVoiceTab,
-                  onClick = { settingsTab = false; generateVoiceTab = false },
+                  selected = !settingsTab && !generateVoiceTab && !downloadsTab,
+                  onClick = { settingsTab = false; generateVoiceTab = false; downloadsTab = false },
                   icon = { Text("TTS") },
                   label = { Text("Voice") }
               )
               NavigationBarItem(
                   selected = generateVoiceTab,
-                  onClick = { settingsTab = false; generateVoiceTab = true },
+                  onClick = { settingsTab = false; generateVoiceTab = true; downloadsTab = false },
                   icon = { Text("VOICE") },
                   label = { Text("My Voice") }
+              )
+              NavigationBarItem(
+                  selected = downloadsTab,
+                  onClick = { settingsTab = false; generateVoiceTab = false; downloadsTab = true },
+                  icon = { Text("DL") },
+                  label = { Text("Downloads") }
               )
               NavigationBarItem(
                   selected = settingsTab,
