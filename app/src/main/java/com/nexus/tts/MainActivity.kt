@@ -1315,7 +1315,7 @@ class MainActivity : ComponentActivity() {
           NavigationBar {
               NavigationBarItem(
                   selected = !settingsTab && !generateVoiceTab && !myVoicesTab,
-                  onClick = { settingsTab = false; generateVoiceTab = false; myVoicesTab = false },
+                  onClick = { settingsTab = false; generateVoiceTab = false; myVoicesTab = false; infoPage = "" },
                   icon = { Text("TTS") },
                   label = { Text("Configure") }
               )
@@ -1325,7 +1325,7 @@ class MainActivity : ComponentActivity() {
                       myVoicesTab = true
                       settingsTab = true
                       settingsPage = "voices"
-
+                      infoPage = ""
                       generateVoiceTab = false
                       managedVoiceId = ""
                   },
@@ -1334,7 +1334,7 @@ class MainActivity : ComponentActivity() {
               )
               NavigationBarItem(
                   selected = generateVoiceTab,
-                  onClick = { generateVoiceTab = true; settingsTab = false;  myVoicesTab = false },
+                  onClick = { generateVoiceTab = true; settingsTab = false; myVoicesTab = false; infoPage = "" },
                   icon = { Text("CREATE") },
                   label = { Text("Generate Voice") }
               )
@@ -1343,6 +1343,7 @@ class MainActivity : ComponentActivity() {
                   onClick = {
                       settingsTab = true
                       settingsPage = "speech"
+                      infoPage = ""
                       managedVoiceId = ""
                       generateVoiceTab = false
 
