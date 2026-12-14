@@ -1300,48 +1300,54 @@ class MainActivity : ComponentActivity() {
                         val sample = sampleTextForLanguage(selectedLocale)
                         val previewEnginePackage = if (provider == "system") engine.takeIf { it.isNotBlank() } else packageName
                         testEngine = TextToSpeech(this@MainActivity, { status ->
-                            if (status == TextToSpeech.SUCCESS) {
-                                testEngine?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
-                                    override fun onStart(id: String?) {
-                                        speechPlaying = true
-                                        speechStatus = "आवाज़ चल रही है।"
+                            val preview = testEngine
+                            if (status == TextToSpeech.SUCCESS && preview != null) {
+                                val setup = runCatching {
+                                    preview.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                                        override fun onStart(id: String?) {
+                                            speechPlaying = true
+                                            speechStatus = "आवाज़ चल रही है।"
+                                        }
+                                        override fun onDone(id: String?) {
+                                            speechPlaying = false
+                                            speechStatus = "परीक्षण पूरा हुआ।"
+                                            runCatching { preview.shutdown() }
+                                            if (testEngine === preview) testEngine = null
+                                        }
+                                        override fun onError(id: String?) {
+                                            speechPlaying = false
+                                            speechStatus = "आवाज़ नहीं चल सकी।"
+                                            runCatching { preview.shutdown() }
+                                            if (testEngine === preview) testEngine = null
+                                        }
+                                        override fun onError(id: String?, errorCode: Int) = onError(id)
+                                    })
+                                    val locale = java.util.Locale.forLanguageTag(selectedLocale)
+                                    val matchingVoice = preview.voices?.firstOrNull { it.name == selectedVoiceName }
+                                    val selectionResult = if (matchingVoice != null) {
+                                        preview.voice = matchingVoice
+                                        TextToSpeech.SUCCESS
+                                    } else {
+                                        preview.setLanguage(locale)
                                     }
-                                    override fun onDone(id: String?) {
-                                        speechPlaying = false
-                                        speechStatus = "परीक्षण पूरा हुआ।"
-                                        runCatching { testEngine?.shutdown() }
-                                        testEngine = null
+                                    check(selectionResult != null && selectionResult >= TextToSpeech.LANG_AVAILABLE) {
+                                        "The selected language is not available."
                                     }
-                                    override fun onError(id: String?) {
-                                        speechPlaying = false
-                                        speechStatus = "आवाज़ नहीं चल सकी।"
-                                        runCatching { testEngine?.shutdown() }
-                                        testEngine = null
+                                    check(preview.speak(sample, TextToSpeech.QUEUE_FLUSH, android.os.Bundle(), "nexus-screen-test") == TextToSpeech.SUCCESS) {
+                                        "Speech could not be started."
                                     }
-                                })
-                                val locale = java.util.Locale.forLanguageTag(selectedLocale)
-                                val matchingVoice = testEngine?.voices?.firstOrNull { it.name == selectedVoiceName }
-                                val selectionResult = if (matchingVoice != null) {
-                                    testEngine?.voice = matchingVoice
-                                    TextToSpeech.SUCCESS
-                                } else {
-                                    testEngine?.setLanguage(locale)
                                 }
-                                if (selectionResult == TextToSpeech.LANG_MISSING_DATA ||
-                                    selectionResult == TextToSpeech.LANG_NOT_SUPPORTED ||
-                                    selectionResult == TextToSpeech.ERROR
-                                ) {
+                                if (setup.isFailure) {
                                     speechPlaying = false
-                                    speechStatus = "इस भाषा की आवाज़ उपलब्ध नहीं है। Android की Text-to-speech सेटिंग में भाषा डाउनलोड करें।"
-                                    testEngine?.shutdown()
-                                    testEngine = null
-                                    return@TextToSpeech
+                                    speechStatus = "यह आवाज़ अभी शुरू नहीं हो सकी। दूसरी आवाज़ चुनें या Android की Text-to-speech सेटिंग में भाषा जाँचें।"
+                                    runCatching { preview.stop(); preview.shutdown() }
+                                    if (testEngine === preview) testEngine = null
                                 }
-                                val result = testEngine?.speak(sample, TextToSpeech.QUEUE_FLUSH, android.os.Bundle(), "nexus-screen-test")
-                                if (result == TextToSpeech.ERROR) speechStatus = "आवाज़ शुरू नहीं हो सकी।"
                             } else {
                                 speechPlaying = false
-                                speechStatus = "आवाज़ शुरू नहीं हो सकी।"
+                                speechStatus = "आवाज़ शुरू नहीं हो सकी। Android की Text-to-speech सेटिंग में इंजन जाँचें।"
+                                runCatching { preview?.shutdown() }
+                                if (testEngine === preview) testEngine = null
                             }
                         }, previewEnginePackage)
                         }.onFailure {
