@@ -334,7 +334,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 Text("Personal voice pack", style = MaterialTheme.typography.titleMedium)
-                Text("Pocket TTS voice cloning model. The model download is about 98 MB. After setup, speech generation works offline.")
+                Text("Save a permitted recording as your personal voice. The offline model downloads only when you first generate speech.")
                 if (pocketStore.isInstalled()) {
                     Text("Offline model downloaded and ready.")
                 } else {
@@ -345,33 +345,14 @@ class MainActivity : ComponentActivity() {
                 }
                 Button(
                     onClick = {
-                        pocketBusy = true
-                        pocketProgress = 0f
-                        scope.launch {
-                            val result = withContext(Dispatchers.IO) {
-                                runCatching {
-                                    if (!pocketStore.isInstalled()) {
-                                        pocketStore.download { done, total ->
-                                            if (total > 0L) pocketProgress = (done.toFloat() / total).coerceIn(0f, 1f)
-                                        }
-                                    }
-                                }
-                            }
-                            result.onSuccess {
-                                settings.pocketVoiceName = voiceProfileName.trim().ifBlank { "My Voice" }
-                                settings.provider = "pocket"
-                                provider = "pocket"
-                                pocketProgress = 1f
-                                pocketMessage = "Your offline voice is ready. Open the Voice tab and select Pocket TTS to use it."
-                            }.onFailure {
-                                pocketMessage = "Your voice could not be prepared. Please check the recording and free storage, then try again."
-                            }
-                            pocketBusy = false
-                        }
+                        settings.pocketVoiceName = voiceProfileName.trim().ifBlank { "My Voice" }
+                        settings.provider = "pocket"
+                        provider = "pocket"
+                        pocketMessage = if (pocketStore.isInstalled()) "Your personal voice is ready to use." else "Your personal voice is saved. Its model will download automatically the first time you generate speech."
                     },
-                    enabled = voiceSampleReady && voiceSampleConsent && voiceProfileName.isNotBlank() && !pocketBusy,
+                    enabled = voiceSampleReady && voiceSampleConsent && voiceProfileName.isNotBlank(),
                     modifier = Modifier.fillMaxWidth()
-                ) { Text(if (pocketStore.isInstalled()) "Create my offline voice" else "Download model and create voice") }
+                ) { Text("Save personal voice") }
                 if (voiceSampleReady) {
                     OutlinedButton(
                         onClick = {
