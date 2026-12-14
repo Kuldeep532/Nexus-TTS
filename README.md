@@ -12,7 +12,8 @@ Nexus TTS is an Android text-to-speech app designed for clear, accessible speech
 - **Installed Android speech engines:** Voices supplied by an engine already installed on the phone. Availability and terms remain with that provider.
 
 ### Reading preferences
-- Language detection can be turned on or off. Mixed Language switches between Hindi and English by script; Auto Language chooses the dominant Hindi or English script for the full text.
+- Language detection can be turned on or off. Mixed Language behaves like Auto TTS Dual Languages: Latin-script words use English and Devanagari words use Hindi, switching inside a sentence. Other writing systems use the selected preferred language. Auto Language behaves like Auto TTS Automatic Language Detect: it chooses one language for the complete text based on the dominant Hindi or English script; ties use the preferred language.
+- When Android sends the special "no linguistic content" locale (zxx), Nexus TTS performs mixed-script detection even if the in-app detection switch is off, matching the Auto TTS compatibility behavior.
 - Preferred language is Hindi or English. Other detected languages can fall back to the preferred language.
 - Symbol processing offers None, Some, Most and All. Emoji processing can be enabled to speak names for common emoji.
 - Number processing can be turned off. Numbers up to five digits and longer numbers have separate Full number, Individual digits and Pairs of digits choices.
@@ -43,6 +44,18 @@ A license check is a conservative software filter, not a legal opinion or a guar
 - Configure includes engine, language and voice selection, a working voice preview, and per-voice speech-rate and pitch sliders that save as they change.
 - Settings includes mixed Hindi/English language detection, primary-language selection, symbol and emoji handling, number reading, performance and volume controls, downloaded voice management, and app information.
 - Voice previews do not use embedded web pages.
+
+## Set up Nexus TTS with TalkBack and Android
+
+1. Open Nexus TTS and choose the speech engine you want to use.
+2. Set up a Hindi voice and an English voice for that engine. For offline engines, download each voice/model first, then use the voice preview in Configure or My Voices to check it.
+3. In Settings, turn Language Detection on and choose Mixed Language for word-by-word Hindi/English switching, or Auto Language for one language per complete text.
+4. Open Android Settings, then Accessibility (or General management on some Samsung phones), then Text-to-speech output.
+5. Set Preferred engine to Nexus TTS. Open its settings to return to Nexus TTS configuration.
+6. In TalkBack, use its text-to-speech settings and test reading a sentence that contains both Devanagari Hindi and Latin English.
+7. If speech stops after changing engines, return to Android Text-to-speech output and select Nexus TTS again.
+
+Nexus TTS is the Android TTS engine itself. Do not select Auto TTS and Nexus TTS as the default engine at the same time; Android can use only one preferred engine at once. If you are using the separate Auto TTS app for comparison, configure its language voices there, then switch the preferred engine back to Nexus TTS to test Nexus.
 
 ## Build an APK
 
