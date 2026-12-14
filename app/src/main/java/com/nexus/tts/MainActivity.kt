@@ -416,76 +416,66 @@ class MainActivity : ComponentActivity() {
                 Text("Developed by Kuldeep Kumar Yadav")
                 Text("Operated by Kuldeep Digital Services")
             } else if (generateVoiceTab) {
-                Text("Generate Your Own Voice", style = MaterialTheme.typography.titleLarge)
-                Text("Create a personal offline voice from a recording. Your recording stays inside this app on this phone and is not uploaded to a server.")
-                Text("Voice name", style = MaterialTheme.typography.titleMedium)
-                OutlinedTextField(
-                    value = voiceProfileName,
-                    onValueChange = { voiceProfileName = it.take(40) },
-                    label = { Text("Name your voice") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true
-                )
-                Text("Voice sample", style = MaterialTheme.typography.titleMedium)
-                Text("Choose a clear mono WAV recording between 3 and 30 seconds. A quiet room, one speaker, natural speaking and no background music give better results.")
-                OutlinedButton(
-                    onClick = { voiceSamplePicker.launch(arrayOf("audio/*")) },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text(if (voiceSampleReady) "Choose a different audio sample" else "Upload voice sample") }
-                Text(if (voiceSampleReady) "A voice sample is saved privately on this phone." else "No voice sample selected.")
-                Text("Voice recording permission", style = MaterialTheme.typography.titleMedium)
-                var permissionMenuExpanded by remember { mutableStateOf(false) }
-                Box {
-                    OutlinedButton(onClick = { permissionMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (voiceSampleConsent) "Permission confirmed" else "Choose permission status")
-                    }
-                    DropdownMenu(expanded = permissionMenuExpanded, onDismissRequest = { permissionMenuExpanded = false }) {
-                        DropdownMenuItem(text = { Text("This is my voice or I have permission") }, onClick = {
-                            voiceSampleConsent = true; permissionMenuExpanded = false
-                        })
-                        DropdownMenuItem(text = { Text("I do not have permission") }, onClick = {
-                            voiceSampleConsent = false; permissionMenuExpanded = false
-                        })
+                Text("Generate your own voice", style = MaterialTheme.typography.headlineSmall)
+                Text("Create a personal offline voice using a recording that belongs to you or that you have permission to use.")
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("1. Name your voice", style = MaterialTheme.typography.titleMedium)
+                        OutlinedTextField(value = voiceProfileName, onValueChange = { voiceProfileName = it.take(40) },
+                            label = { Text("Voice name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        Text("2. Add a recording", style = MaterialTheme.typography.titleMedium)
+                        Text("Choose a clear mono WAV recording, 3 to 30 seconds long. Record in a quiet room with one speaker.")
+                        OutlinedButton(onClick = { voiceSamplePicker.launch(arrayOf("audio/*")) }, modifier = Modifier.fillMaxWidth()) {
+                            Text(if (voiceSampleReady) "Choose another recording" else "Choose voice recording")
+                        }
+                        Text(if (voiceSampleReady) "Recording saved privately on this phone." else "No recording selected yet.")
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Checkbox(checked = voiceSampleConsent, onCheckedChange = { voiceSampleConsent = it })
+                            Text("This is my voice or I have permission to use it.")
+                        }
                     }
                 }
-                Text("Personal voice pack", style = MaterialTheme.typography.titleMedium)
-                Text("Save a permitted recording as your personal voice. The offline model downloads only when you first generate speech.")
-                if (pocketStore.isInstalled()) {
-                    Text("Offline model downloaded and ready.")
-                } else {
-                    Text("Offline model not downloaded yet.")
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("3. Generate your voice", style = MaterialTheme.typography.titleMedium)
+                        Text(if (pocketStore.isInstalled()) "The offline voice model is ready." else "The first generation downloads the required offline model. No separate model download button is needed.")
+                        if (pocketBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        Button(
+                            onClick = {
+                                pocketBusy = true
+                                pocketMessage = if (pocketStore.isInstalled()) "Preparing your personal voice..." else "Downloading and preparing the offline voice model..."
+                                scope.launch {
+                                    val result = withContext(Dispatchers.IO) {
+                                        runCatching { if (pocketStore.isInstalled()) pocketStore.modelDir else pocketStore.download() }
+                                    }
+                                    result.onSuccess {
+                                        settings.pocketVoiceName = voiceProfileName.trim().ifBlank { "My Voice" }
+                                        settings.setVoiceForLanguage("pocket", "en", settings.pocketVoiceName)
+                                        settings.provider = "pocket"
+                                        provider = "pocket"
+                                        pocketMessage = "Your personal voice is ready. Select it on the Voice screen to use it."
+                                    }.onFailure {
+                                        pocketMessage = "Your voice could not be prepared. Check your internet connection and available phone storage, then try again."
+                                    }
+                                    pocketBusy = false
+                                }
+                            },
+                            enabled = voiceSampleReady && voiceSampleConsent && voiceProfileName.isNotBlank() && !pocketBusy,
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(if (pocketStore.isInstalled()) "Generate voice" else "Generate voice and download model") }
+                        Text(pocketMessage)
+                    }
                 }
-                if (pocketBusy) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                }
-                Button(
-                    onClick = {
-                        settings.pocketVoiceName = voiceProfileName.trim().ifBlank { "My Voice" }
-                        settings.provider = "pocket"
-                        provider = "pocket"
-                        pocketMessage = if (pocketStore.isInstalled()) "Your personal voice is ready to use." else "Your personal voice is saved. Its model will download automatically the first time you generate speech."
-                    },
-                    enabled = voiceSampleReady && voiceSampleConsent && voiceProfileName.isNotBlank(),
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("Save personal voice") }
                 if (voiceSampleReady) {
-                    OutlinedButton(
-                        onClick = {
-                            voiceSamples.deleteSample()
-                            voiceSampleReady = false
-                            voiceSampleConsent = false
-                            pocketMessage = "The saved voice sample was deleted from this phone."
-                            if (settings.provider == "pocket") {
-                                settings.provider = "system"
-                                provider = "system"
-                            }
-                        },
-                        enabled = !pocketBusy,
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Delete saved voice sample") }
+                    OutlinedButton(onClick = {
+                        voiceSamples.deleteSample()
+                        voiceSampleReady = false
+                        voiceSampleConsent = false
+                        pocketMessage = "The saved recording was deleted from this phone."
+                        if (settings.provider == "pocket") { settings.provider = "system"; provider = "system" }
+                    }, enabled = !pocketBusy, modifier = Modifier.fillMaxWidth()) { Text("Delete saved recording") }
                 }
-                Text(pocketMessage)
-                Text("Pocket TTS currently creates personal voices in English. Supertonic 3 provides additional offline languages and ready-made voices.")
+                Text("Pocket TTS currently creates personal voices in English. The model is stored on this phone after generation.")
             } else if (downloadsTab) {
                 Text("Voice Library", style = MaterialTheme.typography.headlineSmall)
                 Text("Tap a voice to play it. Its model downloads automatically the first time you use it.")
