@@ -2,6 +2,8 @@ package com.nexus.tts
 
 import android.content.Intent
 import android.os.Bundle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.speech.tts.TextToSpeech
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -27,6 +29,8 @@ class MainActivity : ComponentActivity() {
         val piperCatalog = SherpaPiperCatalog(this)
         val piperStore = SherpaPiperModelStore(this)
         val kokoroStore = KokoroModelStore(this)
+        val pocketStore = PocketTtsModelStore(this)
+        val voiceSamples = VoiceSampleStore(this)
         val installedEngines = packageManager
             .queryIntentServices(Intent("android.intent.action.TTS_SERVICE"), 0)
             .map { it.serviceInfo.packageName to it.loadLabel(packageManager).toString() }
@@ -35,14 +39,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 Surface {
-                    SettingsScreen(settings, installedEngines, piperCatalog, piperStore, kokoroStore)
+                    SettingsScreen(settings, installedEngines, piperCatalog, piperStore, kokoroStore, pocketStore, voiceSamples)
                 }
             }
         }
     }
 
     @Composable
-    private fun SettingsScreen(settings: Settings, installedEngines: List<Pair<String, String>>, piperCatalog: SherpaPiperCatalog, piperStore: SherpaPiperModelStore, kokoroStore: KokoroModelStore) {
+    private fun SettingsScreen(settings: Settings, installedEngines: List<Pair<String, String>>, piperCatalog: SherpaPiperCatalog, piperStore: SherpaPiperModelStore, kokoroStore: KokoroModelStore, pocketStore: PocketTtsModelStore, voiceSamples: VoiceSampleStore) {
         val scope = rememberCoroutineScope()
         var provider by remember { mutableStateOf(settings.provider) }
         var voice by remember { mutableStateOf(settings.edgeVoice) }
@@ -51,6 +55,17 @@ class MainActivity : ComponentActivity() {
         var systemLanguage by remember { mutableStateOf(settings.systemLanguage) }
         val systemVoices = remember { mutableStateListOf<android.speech.tts.Voice>() }
         var settingsTab by remember { mutableStateOf(false) }
+        var generateVoiceTab by remember { mutableStateOf(false) }
+        var voiceProfileName by remember { mutableStateOf(settings.pocketVoiceName) }
+        var voiceSampleReady by remember { mutableStateOf(voiceSamples.hasSample()) }
+        var voiceSampleConsent by remember { mutableStateOf(false) }
+        var pocketBusy by remember { mutableStateOf(false) }
+        var pocketProgress by remember { mutableFloatStateOf(0f) }
+        var pocketMessage by remember { mutableStateOf(
+            if (voiceSamples.hasSample() && pocketStore.isInstalled()) "Your voice sample and offline model are ready."
+            else if (voiceSamples.hasSample()) "Your voice sample is saved on this phone. Download the model to create your offline voice."
+            else "Choose a clean WAV recording to begin."
+        ) }
         var infoPage by remember { mutableStateOf("") }
         var rate by remember { mutableFloatStateOf(settings.rate) }
         var pitch by remember { mutableFloatStateOf(settings.pitch) }
@@ -80,6 +95,24 @@ class MainActivity : ComponentActivity() {
         var ttsMenuExpanded by remember { mutableStateOf(false) }
         var piperBusy by remember { mutableStateOf(false) }
         var piperMessage by remember { mutableStateOf("Loading offline voice list...") }
+
+        val voiceSamplePicker = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.OpenDocument()
+        ) { uri ->
+            if (uri != null) {
+                scope.launch {
+                    val result = withContext(Dispatchers.IO) {
+                        runCatching { voiceSamples.importWave(contentResolver, uri) }
+                    }
+                    result.onSuccess {
+                        voiceSampleReady = true
+                        pocketMessage = "Your voice sample is saved privately on this phone."
+                    }.onFailure {
+                        pocketMessage = it.message ?: "This audio sample could not be used. Please choose a WAV recording."
+                    }
+                }
+            }
+        }
 
         LaunchedEffect(Unit) {
             val result = withContext(Dispatchers.IO) {
@@ -123,6 +156,7 @@ class MainActivity : ComponentActivity() {
         val activeVoiceKey = when (provider) {
             "piper" -> piperVoiceId
             "kokoro" -> kokoroVoiceId
+            "pocket" -> settings.pocketVoiceName
             "system" -> settings.systemVoiceName
             else -> voice
         }
@@ -142,9 +176,10 @@ class MainActivity : ComponentActivity() {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text("Nexus TTS", style = MaterialTheme.typography.headlineMedium)
-            TabRow(selectedTabIndex = if (settingsTab) 1 else 0) {
-                Tab(selected = !settingsTab, onClick = { settingsTab = false }, text = { Text("Voice") })
-                Tab(selected = settingsTab, onClick = { settingsTab = true }, text = { Text("Settings") })
+            TabRow(selectedTabIndex = when { settingsTab -> 2; generateVoiceTab -> 1; else -> 0 }) {
+                Tab(selected = !settingsTab && !generateVoiceTab, onClick = { settingsTab = false; generateVoiceTab = false }, text = { Text("Voice") })
+                Tab(selected = generateVoiceTab, onClick = { settingsTab = false; generateVoiceTab = true }, text = { Text("Generate Your Own Voice") })
+                Tab(selected = settingsTab, onClick = { settingsTab = true; generateVoiceTab = false }, text = { Text("Settings") })
             }
             if (settingsTab) {
                 Text("Speech and Number Controls", style = MaterialTheme.typography.titleLarge)
@@ -234,13 +269,93 @@ class MainActivity : ComponentActivity() {
                 }
                 Text("Developed by Kuldeep Kumar Yadav")
                 Text("Operated by Kuldeep Digital Services")
+            } else if (generateVoiceTab) {
+                Text("Generate Your Own Voice", style = MaterialTheme.typography.titleLarge)
+                Text("Create a personal offline voice from a recording. Your recording stays inside this app on this phone and is not uploaded to a server.")
+                Text("Voice name", style = MaterialTheme.typography.titleMedium)
+                OutlinedTextField(
+                    value = voiceProfileName,
+                    onValueChange = { voiceProfileName = it.take(40) },
+                    label = { Text("Name your voice") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+                Text("Voice sample", style = MaterialTheme.typography.titleMedium)
+                Text("Choose a clear WAV recording between 3 and 30 seconds. A quiet room, one speaker, natural speaking and no background music give better results.")
+                OutlinedButton(
+                    onClick = { voiceSamplePicker.launch(arrayOf("audio/*")) },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(if (voiceSampleReady) "Choose a different audio sample" else "Upload voice sample") }
+                Text(if (voiceSampleReady) "A voice sample is saved privately on this phone." else "No voice sample selected.")
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Checkbox(checked = voiceSampleConsent, onCheckedChange = { voiceSampleConsent = it })
+                    Text("I confirm this is my own voice or I have clear permission to use it.")
+                }
+                Text("Offline voice model", style = MaterialTheme.typography.titleMedium)
+                Text("Pocket TTS voice cloning model. The model download is about 98 MB. After setup, speech generation works offline.")
+                if (pocketStore.isInstalled()) {
+                    Text("Offline model downloaded and ready.")
+                } else {
+                    Text("Offline model not downloaded yet.")
+                }
+                if (pocketBusy) {
+                    LinearProgressIndicator(progress = { pocketProgress }, modifier = Modifier.fillMaxWidth())
+                }
+                Button(
+                    onClick = {
+                        pocketBusy = true
+                        pocketProgress = 0f
+                        scope.launch {
+                            val result = withContext(Dispatchers.IO) {
+                                runCatching {
+                                    if (!pocketStore.isInstalled()) {
+                                        pocketStore.download { done, total ->
+                                            if (total > 0L) pocketProgress = (done.toFloat() / total).coerceIn(0f, 1f)
+                                        }
+                                    }
+                                }
+                            }
+                            result.onSuccess {
+                                settings.pocketVoiceName = voiceProfileName.trim().ifBlank { "My Voice" }
+                                settings.provider = "pocket"
+                                provider = "pocket"
+                                pocketProgress = 1f
+                                pocketMessage = "Your offline voice is ready. Open the Voice tab and select Pocket TTS to use it."
+                            }.onFailure {
+                                pocketMessage = it.message ?: "The offline voice could not be prepared. Please try again."
+                            }
+                            pocketBusy = false
+                        }
+                    },
+                    enabled = voiceSampleReady && voiceSampleConsent && voiceProfileName.isNotBlank() && !pocketBusy,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(if (pocketStore.isInstalled()) "Create my offline voice" else "Download model and create voice") }
+                if (voiceSampleReady) {
+                    OutlinedButton(
+                        onClick = {
+                            voiceSamples.deleteSample()
+                            voiceSampleReady = false
+                            voiceSampleConsent = false
+                            pocketMessage = "The saved voice sample was deleted from this phone."
+                            if (settings.provider == "pocket") {
+                                settings.provider = "system"
+                                provider = "system"
+                            }
+                        },
+                        enabled = !pocketBusy,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Delete saved voice sample") }
+                }
+                Text(pocketMessage)
+                Text("The current offline cloning model is English-focused. Other languages and larger voice models will be added only when their Android support and usage licences are verified.")
             } else {
-            Text("1. TTS", style = MaterialTheme.typography.titleMedium)
+            Text("1. TTS", style = MaterialTheme.typography.titleMedium), style = MaterialTheme.typography.titleMedium)
             Box {
                 OutlinedButton(onClick = { ttsMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(when (provider) {
                         "piper" -> "Piper — Offline"
                         "kokoro" -> "Kokoro — Offline"
+                        "pocket" -> "Pocket TTS — Offline (Your voice)"
                         "system" -> installedEngines.firstOrNull { it.first == engine }?.second ?: "Installed phone engine"
                         else -> "Online voices — unofficial service"
                     })
@@ -251,6 +366,16 @@ class MainActivity : ComponentActivity() {
                     })
                     DropdownMenuItem(text = { Text("Kokoro — Offline (54 voices)") }, onClick = {
                         provider = "kokoro"; settings.provider = "kokoro"; ttsMenuExpanded = false
+                    })
+                    DropdownMenuItem(text = { Text("Pocket TTS — Offline (Your voice)") }, onClick = {
+                        ttsMenuExpanded = false
+                        if (pocketStore.isInstalled() && voiceSamples.hasSample()) {
+                            provider = "pocket"; settings.provider = "pocket"
+                        } else {
+                            settingsTab = false
+                            generateVoiceTab = true
+                            pocketMessage = "First upload a permitted voice sample and prepare the offline model here."
+                        }
                     })
                     installedEngines.forEach { (packageName, label) ->
                         DropdownMenuItem(text = { Text(label) }, onClick = {
@@ -273,6 +398,7 @@ class MainActivity : ComponentActivity() {
                 OutlinedButton(onClick = { languageMenuExpanded = true }, modifier = Modifier.fillMaxWidth(),
                     enabled = provider != "piper" || piperLanguages.isNotEmpty()) {
                     Text(when (provider) {
+                        "pocket" -> "English (United States)"
                         "kokoro" -> kokoroLanguages.firstOrNull { it == kokoroLanguage }?.let {
                             java.util.Locale.forLanguageTag(it).getDisplayName()
                         } ?: "Choose Kokoro language"
@@ -287,6 +413,7 @@ class MainActivity : ComponentActivity() {
                 }
                 DropdownMenu(expanded = languageMenuExpanded, onDismissRequest = { languageMenuExpanded = false }) {
                     when (provider) {
+                        "pocket" -> DropdownMenuItem(text = { Text("English (United States)") }, onClick = { languageMenuExpanded = false })
                         "kokoro" -> kokoroLanguages.forEach { code ->
                             DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
                                 kokoroLanguage = code
@@ -327,6 +454,7 @@ class MainActivity : ComponentActivity() {
                 OutlinedButton(onClick = { voiceMenuExpanded = true }, modifier = Modifier.fillMaxWidth(),
                     enabled = provider != "piper" || (languageVoices.isNotEmpty() && !piperBusy)) {
                     Text(when (provider) {
+                        "pocket" -> settings.pocketVoiceName.ifBlank { "My Voice" }
                         "kokoro" -> KokoroVoices.all.firstOrNull { it.id == kokoroVoiceId }?.label ?: "Choose Kokoro voice"
                         "piper" -> languageVoices.firstOrNull { it.id == piperVoiceId }?.let {
                             "${it.name} — ${it.quality}, ${it.sizeLabel}"
@@ -338,6 +466,7 @@ class MainActivity : ComponentActivity() {
                 }
                 DropdownMenu(expanded = voiceMenuExpanded, onDismissRequest = { voiceMenuExpanded = false }) {
                     when (provider) {
+                        "pocket" -> DropdownMenuItem(text = { Text(settings.pocketVoiceName.ifBlank { "My Voice" }) }, onClick = { voiceMenuExpanded = false })
                         "kokoro" -> kokoroLanguageVoices.forEach { item ->
                             DropdownMenuItem(text = { Text(item.label) }, onClick = {
                                 voiceMenuExpanded = false
@@ -388,6 +517,9 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+            }
+            if (provider == "pocket") {
+                Text("Your personal voice is generated on this phone. The recording is not sent to an online service.")
             }
             if (provider == "kokoro") {
                 Text(kokoroMessage)
