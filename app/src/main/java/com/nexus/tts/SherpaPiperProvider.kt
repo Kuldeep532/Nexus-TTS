@@ -90,6 +90,12 @@ class SherpaPiperProvider(
         }
     }
 
+    fun release() = synchronized(lock) {
+        engine?.release()
+        engine = null
+        loadedVoiceId = null
+    }
+
     private fun loadVoice(voiceId: String): OfflineTts = synchronized(lock) {
         if (loadedVoiceId == voiceId) engine?.let { return it }
 
