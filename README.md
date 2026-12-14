@@ -42,3 +42,15 @@ The workflow runs only when started manually. It does not run for every code cha
 3. Add language and voice discovery, first-selection download, automatic voice activation, and voice preview.
 4. Add speech modes, symbol pronunciation controls, audio boost, and accessible speech controls.
 5. Add Microsoft Embedded Speech only if Microsoft grants the required access and the Android package/model terms allow distribution. Microsoft Edge Read Aloud remains online-only in this project.
+
+## Microsoft speech compliance
+
+The existing Edge Read Aloud provider is an unofficial integration and must not be described as Microsoft's supported offline SDK. It is online-only and is not a substitute for Microsoft Embedded Speech.
+
+Microsoft Embedded Speech is the supported on-device route. Microsoft currently limits access and provides downloadable voice packages and model licensing details only after access approval. The app must not redistribute Microsoft voice packages without the applicable permission and license. Until access and the official model package are provided, Microsoft offline synthesis cannot honestly be marked complete.
+
+For a compliant release:
+- Use Microsoft's official Speech SDK and documented Embedded Speech model-loading APIs only.
+- Keep Microsoft voice/model downloads behind the approved Microsoft distribution and licensing process.
+- Keep Microsoft online speech as a separate, explicitly online option requiring the user's own authorized Speech resource.
+- Never scrape, reverse-engineer, or redistribute Edge Read Aloud internals as an offline voice pack.
