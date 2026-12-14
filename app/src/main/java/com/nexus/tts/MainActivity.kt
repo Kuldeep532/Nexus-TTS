@@ -371,6 +371,7 @@ class MainActivity : ComponentActivity() {
                             }
                             TextButton(enabled = !active, onClick = {
                                 piperStore.delete(model)
+                                settings.clearVoiceSelection("piper", model.id)
                                 piperMessage = "The downloaded voice was deleted."
                             }) { Text("Delete") }
                         }
@@ -389,6 +390,7 @@ class MainActivity : ComponentActivity() {
                             }
                             TextButton(enabled = !active, onClick = {
                                 kokoroStore.delete()
+                                settings.clearVoiceSelections("kokoro")
                                 kokoroMessage = "The Kokoro model was deleted."
                             }) { Text("Delete") }
                         }
@@ -407,6 +409,7 @@ class MainActivity : ComponentActivity() {
                             }
                             TextButton(enabled = !active, onClick = {
                                 supertonicStore.delete()
+                                settings.clearVoiceSelections("supertonic")
                                 supertonicMessage = "The Supertonic model was deleted."
                             }) { Text("Delete") }
                         }
@@ -424,6 +427,7 @@ class MainActivity : ComponentActivity() {
                             }
                             TextButton(enabled = !active, onClick = {
                                 pocketStore.delete()
+                                settings.clearVoiceSelections("pocket")
                                 pocketMessage = "The personal voice model was deleted. Your recording is still saved."
                             }) { Text("Delete") }
                         }
@@ -485,7 +489,7 @@ class MainActivity : ComponentActivity() {
                             },
                             enabled = voiceSampleReady && voiceSampleConsent && voiceProfileName.isNotBlank() && !pocketBusy,
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text(if (pocketStore.isInstalled()) "Generate voice" else "Generate voice and download model") }
+                        ) { Text("Generate your voice") }
                         Text(pocketMessage)
                     }
                 }
