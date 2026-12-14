@@ -183,24 +183,61 @@ class MainActivity : ComponentActivity() {
         val selectedSystemVoices = systemVoices.filter { it.locale.toLanguageTag() == systemLanguage }
         val languageVoices = piperVoices.filter { it.locale == piperLanguage && piperStore.isInstalled(it) }
         val playLocalVoiceSample: (String, String) -> Unit = { voiceName, languageTag ->
-            when {
-                voiceName.startsWith("piper:") -> { settings.provider = "piper"; provider = "piper"; settings.piperVoiceId = voiceName.removePrefix("piper:"); piperVoiceId = settings.piperVoiceId }
-                voiceName.startsWith("kokoro:") -> { settings.provider = "kokoro"; provider = "kokoro"; settings.kokoroVoiceId = voiceName.removePrefix("kokoro:"); kokoroVoiceId = settings.kokoroVoiceId }
-                voiceName.startsWith("supertonic:") -> { settings.provider = "supertonic"; provider = "supertonic"; settings.supertonicVoiceSid = voiceName.removePrefix("supertonic:").toIntOrNull() ?: 0; supertonicVoiceSid = settings.supertonicVoiceSid }
-                voiceName.startsWith("pocket:") -> { settings.provider = "pocket"; provider = "pocket" }
-                else -> { settings.provider = "system"; provider = "system" }
+            val savedProvider = settings.provider
+            val savedPiper = settings.piperVoiceId
+            val savedKokoro = settings.kokoroVoiceId
+            val savedSupertonicSid = settings.supertonicVoiceSid
+            val savedPocketName = settings.pocketVoiceName
+            val savedSystemVoice = settings.systemVoiceName
+            val localReady = when {
+                voiceName.startsWith("piper:") -> piperVoices.firstOrNull { it.id == voiceName.removePrefix("piper:") }?.let { piperStore.isInstalled(it) } == true
+                voiceName.startsWith("kokoro:") -> kokoroStore.isInstalled()
+                voiceName.startsWith("supertonic:") -> supertonicStore.isInstalled()
+                voiceName.startsWith("pocket:") -> pocketStore.isInstalled() && voiceSamples.hasSample()
+                else -> true
             }
-            testEngine?.stop()
-            testEngine?.shutdown()
-            testEngine = TextToSpeech(this@MainActivity, { status ->
-                if (status == TextToSpeech.SUCCESS) {
-                    val locale = java.util.Locale.forLanguageTag(languageTag)
-                    testEngine?.setLanguage(locale)
-                    testEngine?.voice = android.speech.tts.Voice(voiceName, locale, android.speech.tts.Voice.QUALITY_HIGH, android.speech.tts.Voice.LATENCY_NORMAL, false, emptySet())
-                    val sampleText = if (locale.language.equals("hi", true)) "नमस्ते। यह चुनी हुई आवाज़ का नमूना है।" else "Hello! This is a sample of this voice."
-                    testEngine?.speak(sampleText, TextToSpeech.QUEUE_FLUSH, null, "nexus-voice-preview")
+            if (!localReady) {
+                val url = when {
+                    voiceName.startsWith("piper:") -> {
+                        val id = voiceName.removePrefix("piper:")
+                        val model = piperVoices.firstOrNull { it.id == id }
+                        val folder = model?.let { java.util.Locale.forLanguageTag(it.locale).getDisplayLanguage(java.util.Locale.ENGLISH) } ?: "English"
+                        "https://k2-fsa.github.io/sherpa/onnx/tts/all/$folder/vits-piper-$id.html"
+                    }
+                    voiceName.startsWith("kokoro:") -> {
+                        val id = voiceName.removePrefix("kokoro:")
+                        val sid = KokoroVoices.all.indexOfFirst { it.id == id }
+                        "https://k2-fsa.github.io/sherpa/onnx/tts/all/Chinese-English/kokoro-multi-lang-v1_0.html#speaker-$sid"
+                    }
+                    else -> "https://k2-fsa.github.io/sherpa/onnx/tts/all/English/supertonic-3-en.html#speaker-${voiceName.substringAfter(':', "0")}"
                 }
-            }, packageName)
+                startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+            } else {
+                testEngine?.stop()
+                testEngine?.shutdown()
+                testEngine = TextToSpeech(this@MainActivity, { status ->
+                    if (status == TextToSpeech.SUCCESS) {
+                        val locale = java.util.Locale.forLanguageTag(languageTag)
+                        testEngine?.setLanguage(locale)
+                        testEngine?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                            private fun restoreSelection() {
+                                settings.provider = savedProvider
+                                settings.piperVoiceId = savedPiper
+                                settings.kokoroVoiceId = savedKokoro
+                                settings.supertonicVoiceSid = savedSupertonicSid
+                                settings.pocketVoiceName = savedPocketName
+                                settings.systemVoiceName = savedSystemVoice
+                            }
+                            override fun onStart(id: String?) {}
+                            override fun onDone(id: String?) { restoreSelection() }
+                            override fun onError(id: String?) { restoreSelection() }
+                        })
+                        testEngine?.voice = android.speech.tts.Voice(voiceName, locale, android.speech.tts.Voice.QUALITY_HIGH, android.speech.tts.Voice.LATENCY_NORMAL, false, emptySet())
+                        val sampleText = if (locale.language.equals("hi", true)) "नमस्ते। यह चुनी हुई आवाज़ का नमूना है।" else "Hello! This is a sample of this voice."
+                        testEngine?.speak(sampleText, TextToSpeech.QUEUE_FLUSH, null, "nexus-voice-preview")
+                    }
+                }, packageName)
+            }
         }
         val activeVoiceKey = when (provider) {
             "piper" -> piperVoiceId
