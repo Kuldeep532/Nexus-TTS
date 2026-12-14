@@ -18,7 +18,32 @@ object KokoroVoices {
         "zm_yunjian" to "zh-CN", "zm_yunxi" to "zh-CN", "zm_yunxia" to "zh-CN", "zm_yunyang" to "zh-CN",
         "jf_alpha" to "ja", "jf_gongitsune" to "ja", "jf_nezumi" to "ja", "jf_tebukuro" to "ja", "jm_kumo" to "ja"
     )
+    private fun displayName(id: String): String {
+        val voiceName = id.substringAfter('_').replaceFirstChar { it.uppercase() }
+        val style = when (id.substringBefore('_')) {
+            "af" -> "American female"
+            "am" -> "American male"
+            "bf" -> "British female"
+            "bm" -> "British male"
+            "ef" -> "Spanish female"
+            "em" -> "Spanish male"
+            "ff" -> "French female"
+            "hf" -> "Hindi female"
+            "hm" -> "Hindi male"
+            "if" -> "Italian female"
+            "im" -> "Italian male"
+            "pf" -> "Portuguese female"
+            "pm" -> "Portuguese male"
+            "zf" -> "Chinese female"
+            "zm" -> "Chinese male"
+            "jf" -> "Japanese female"
+            "jm" -> "Japanese male"
+            else -> "Kokoro voice"
+        }
+        return "$voiceName — $style"
+    }
+
     val all = definitions.map { (id, locale) ->
-        KokoroVoice(id, locale, "$id")
+        KokoroVoice(id, locale, displayName(id))
     }
 }
