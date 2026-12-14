@@ -36,7 +36,12 @@ object TextFilter {
         while (index < filtered.length) {
             val codePoint = filtered.codePointAt(index)
             index += Character.charCount(codePoint)
-            if (settings.blockEmojis && isEmoji(codePoint)) continue
+            val emoji = isEmoji(codePoint)
+            if (emoji && settings.blockEmojis) continue
+            if (emoji && !settings.blockEmojis) {
+                result.appendCodePoint(codePoint)
+                continue
+            }
 
             val type = Character.getType(codePoint)
             val isPunctuation = type in setOf(
