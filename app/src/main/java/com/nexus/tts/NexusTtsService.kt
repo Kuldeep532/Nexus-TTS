@@ -266,7 +266,7 @@ class NexusTtsService : TextToSpeechService() {
         cancelled = false
         val text = TextFilter.apply(req.charSequenceText.toString(), s)
         if (text.isBlank()) {
-            cb.start(24000, AudioFormat.ENCODING_PCM_16BIT, 1)
+            cb.start(outputSampleRate, AudioFormat.ENCODING_PCM_16BIT, 1)
             cb.done()
             return
         }
@@ -289,6 +289,7 @@ class NexusTtsService : TextToSpeechService() {
         val originalKokoroVoice = s.kokoroVoiceId
         val originalSupertonicLanguage = s.supertonicLanguage
         var outputStarted = false
+        val outputSampleRate = s.samplingRate
         var inputRate = 24000
         var inputChannels = 1
         val unifiedSink = object : PcmSink {
@@ -306,11 +307,11 @@ class NexusTtsService : TextToSpeechService() {
                 val frameBytes = inputChannels * 2
                 val inputFrames = length / frameBytes
                 if (inputFrames <= 0) return
-                val outputFrames = maxOf(1, (inputFrames.toDouble() * 24000.0 / inputRate).toInt())
+                val outputFrames = maxOf(1, (inputFrames.toDouble() * outputSampleRate / inputRate).toInt())
                 val converted = ByteArray(outputFrames * 2)
                 var out = 0
                 for (frame in 0 until outputFrames) {
-                    val sourceFrame = minOf(inputFrames - 1, (frame.toDouble() * inputRate / 24000.0).toInt())
+                    val sourceFrame = minOf(inputFrames - 1, (frame.toDouble() * inputRate / outputSampleRate).toInt())
                     val sampleOffset = offset + sourceFrame * frameBytes
                     val left = ((data[sampleOffset].toInt() and 0xff) or (data[sampleOffset + 1].toInt() shl 8)).toShort().toInt()
                     val mono = if (inputChannels == 2) {
@@ -430,19 +431,12 @@ class NexusTtsService : TextToSpeechService() {
         val detectionEnabled = s.languageDetectionEnabled
         val segments = if (detectionEnabled && requestedMode == "mixed") {
             scriptSegments(text)
-        } else if (detectionEnabled && detectionEnabled && requestedMode in setOf("auto", "mixed")) {
+        } else if (detectionEnabled && requestedMode == "auto") {
             val hindiCount = text.count { Character.UnicodeBlock.of(it) == Character.UnicodeBlock.DEVANAGARI }
             val englishCount = text.count { it.isLetter() && Character.UnicodeBlock.of(it) == Character.UnicodeBlock.BASIC_LATIN }
             listOf(text to if (hindiCount > englishCount) "hi" else "en")
         } else {
-            val selectedLanguage = when (originalProvider) {
-                "piper" -> originalPiperVoice.substringBefore('-').substringBefore('_')
-                "kokoro" -> KokoroVoices.all.firstOrNull { it.id == originalKokoroVoice }?.locale?.substringBefore('-')
-                "pocket" -> "en"
-                "supertonic" -> originalSupertonicLanguage
-                "kitten" -> "en"
-                else -> s.systemLanguage.substringBefore('-')
-            }.orEmpty().ifBlank { requestLocale.language.ifBlank { Locale.getDefault().language } }
+            val selectedLanguage = s.preferredLanguage
             listOf(text to selectedLanguage)
         }
 
@@ -454,9 +448,13 @@ class NexusTtsService : TextToSpeechService() {
                 s.piperVoiceId = originalPiperVoice
                 s.kokoroVoiceId = originalKokoroVoice
                 s.supertonicLanguage = originalSupertonicLanguage
-                if (detectionEnabled && requestedMode in setOf("auto", "mixed")) chooseLanguageVoice(language)
+                if (detectionEnabled && requestedMode in setOf("auto", "mixed")) {
+                    val resolvedLanguage = if (language in setOf("hi", "en")) language
+                        else if (s.otherLanguageBehavior == "primary") s.preferredLanguage else language
+                    chooseLanguageVoice(resolvedLanguage)
+                }
                 val tag = if (detectionEnabled && requestedMode in setOf("auto", "mixed")) {
-                    Locale.forLanguageTag(language).toLanguageTag()
+                    Locale.forLanguageTag(if (language in setOf("hi", "en")) language else if (s.otherLanguageBehavior == "primary") s.preferredLanguage else language).toLanguageTag()
                 } else {
                     when (originalProvider) {
                         "piper" -> Locale.forLanguageTag(originalPiperVoice.substringBefore('-').replace('_', '-')).toLanguageTag()
