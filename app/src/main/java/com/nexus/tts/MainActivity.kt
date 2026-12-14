@@ -174,7 +174,8 @@ class MainActivity : ComponentActivity() {
         DisposableEffect(engine, voiceRefreshKey) {
             systemVoices.clear()
             systemVoicesLoaded = false
-            val probe = TextToSpeech(this@MainActivity, { status ->
+            lateinit var probe: TextToSpeech
+            probe = TextToSpeech(this@MainActivity, { status ->
                 if (status == TextToSpeech.SUCCESS) {
                     runCatching { probe.voices?.toList().orEmpty() }.onSuccess { available ->
                         systemVoices.clear()
@@ -980,8 +981,12 @@ class MainActivity : ComponentActivity() {
                                             languageMenuExpanded = false
                                         }) { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }
                                     }
-                                    else -> if (systemLanguages.isEmpty()) {
-                                        Text("Checking the voices installed on this phone. Please wait.")
+                                    else -> if (!systemVoicesLoaded) {
+                                        Text("Checking the voices installed in the selected phone engine. Please wait.")
+                                        TextButton(onClick = { voiceRefreshKey++ }) { Text("Check again") }
+                                    } else if (systemVoices.isEmpty()) {
+                                        Text("This phone engine has not provided any voices. Install a voice in Android Text-to-speech settings, then check again.")
+                                        TextButton(onClick = { voiceRefreshKey++ }) { Text("Check again") }
                                     } else systemLanguages.forEach { code ->
                                         TextButton(onClick = {
                                             systemLanguage = code
@@ -1084,7 +1089,13 @@ class MainActivity : ComponentActivity() {
                                             it.locale.toLanguageTag().equals(systemLanguage, true) ||
                                                 it.locale.language.equals(java.util.Locale.forLanguageTag(systemLanguage).language, true)
                                         }
-                                        if (choices.isEmpty()) Text("No matching system voices have loaded yet. Wait a moment, or install a voice in Android text-to-speech settings.")
+                                        if (!systemVoicesLoaded) {
+                                            Text("Loading voices from the selected phone engine.")
+                                            TextButton(onClick = { voiceRefreshKey++ }) { Text("Check again") }
+                                        } else if (choices.isEmpty()) {
+                                            Text("No voices are available for this language in the selected phone engine. Install the language in Android Text-to-speech settings.")
+                                            TextButton(onClick = { voiceRefreshKey++ }) { Text("Check again") }
+                                        }
                                         choices.forEach { item ->
                                             TextButton(onClick = {
                                                 settings.systemVoiceName = item.name
