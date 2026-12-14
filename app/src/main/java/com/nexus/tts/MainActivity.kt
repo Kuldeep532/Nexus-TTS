@@ -9,13 +9,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -983,7 +981,7 @@ class MainActivity : ComponentActivity() {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(candidate.name)
                         Text("${candidate.languageName} · ${candidate.quality} quality · ${candidate.sizeLabel}")
-                        Text("The preview uses an installed phone voice in this language. It is only a sample; the downloaded offline voice may sound different.")
+                        Text("Listen to the published sample for this voice before downloading it.")
                         if (piperBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                         Text(piperMessage)
                     }
@@ -1016,16 +1014,12 @@ class MainActivity : ComponentActivity() {
                         TextButton(
                             enabled = !piperBusy,
                             onClick = {
-                                testEngine?.stop()
-                                testEngine?.shutdown()
-                                testEngine = TextToSpeech(this@MainActivity, { status ->
-                                    if (status == TextToSpeech.SUCCESS) {
-                                        testEngine?.language = java.util.Locale.forLanguageTag(candidate.locale)
-                                        testEngine?.speak("This is a sample voice preview.", TextToSpeech.QUEUE_FLUSH, null, "nexus-piper-preview")
-                                    }
-                                })
+                                val folder = java.util.Locale.forLanguageTag(candidate.locale).getDisplayLanguage(java.util.Locale.ENGLISH)
+                                startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
+                                    "https://k2-fsa.github.io/sherpa/onnx/tts/all/$folder/${candidate.id}.html"
+                                )))
                             }
-                        ) { Text("Test preview") }
+                        ) { Text("Test sample") }
                         TextButton(onClick = { pendingPiperVoice = null }, enabled = !piperBusy) { Text("Cancel") }
                     }
                 }
@@ -1040,7 +1034,7 @@ class MainActivity : ComponentActivity() {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(candidate.label)
                         Text(java.util.Locale.forLanguageTag(candidate.locale).getDisplayName())
-                        Text("The preview uses an installed phone voice in this language. The downloaded Kokoro voice may sound different.")
+                        Text("Listen to the published sample for this voice before downloading the voice pack.")
                         if (kokoroBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                         Text(kokoroMessage)
                     }
@@ -1068,15 +1062,11 @@ class MainActivity : ComponentActivity() {
                 dismissButton = {
                     Row {
                         TextButton(enabled = !kokoroBusy, onClick = {
-                            testEngine?.stop()
-                            testEngine?.shutdown()
-                            testEngine = TextToSpeech(this@MainActivity, { status ->
-                                if (status == TextToSpeech.SUCCESS) {
-                                    testEngine?.language = java.util.Locale.forLanguageTag(candidate.locale)
-                                    testEngine?.speak("This is a sample voice preview.", TextToSpeech.QUEUE_FLUSH, null, "nexus-kokoro-preview")
-                                }
-                            })
-                        }) { Text("Test preview") }
+                            val sid = KokoroVoices.all.indexOfFirst { it.id == candidate.id }
+                            startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
+                                "https://k2-fsa.github.io/sherpa/onnx/tts/all/Chinese-English/kokoro-multi-lang-v1_0.html#speaker-$sid"
+                            )))
+                        }) { Text("Test sample") }
                         TextButton(enabled = !kokoroBusy, onClick = { pendingKokoroVoiceId = "" }) { Text("Cancel") }
                     }
                 }
@@ -1103,21 +1093,6 @@ class MainActivity : ComponentActivity() {
                 testEngine?.stop()
                 testEngine?.shutdown()
             }
-        }
-    }
-
-    @Composable
-    private fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .selectable(selected, role = Role.RadioButton, onClick = onClick)
-                .padding(vertical = 8.dp),
-            horizontalArrangement = Arrangement.Start
-        ) {
-            RadioButton(selected = selected, onClick = null)
-            Spacer(Modifier.width(12.dp))
-            Text(label, modifier = Modifier.weight(1f))
         }
     }
 
