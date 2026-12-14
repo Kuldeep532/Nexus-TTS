@@ -33,7 +33,7 @@ class MainActivity : ComponentActivity() {
         val supertonicStore = SupertonicModelStore(this)
         val kittenStore = KittenTtsModelStore(this)
         val voiceSamples = VoiceSampleStore(this)
-        if (settings.provider !in setOf("system", "piper", "kokoro", "kitten", "supertonic", "pocket")) settings.provider = "system"
+        if (settings.provider == "supertonic") settings.provider = "kokoro"\n        if (settings.provider !in setOf("system", "piper", "kokoro", "kitten", "pocket")) settings.provider = "system"
         val installedEngines = packageManager
             .queryIntentServices(Intent(TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE), android.content.pm.PackageManager.MATCH_ALL)
             .mapNotNull { resolve ->
@@ -70,7 +70,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun SettingsScreen(settings: Settings, installedEngines: List<Pair<String, String>>, piperCatalog: SherpaPiperCatalog, piperStore: SherpaPiperModelStore, kokoroStore: KokoroModelStore, pocketStore: PocketTtsModelStore, supertonicStore: SupertonicModelStore, kittenStore: KittenTtsModelStore, voiceSamples: VoiceSampleStore) {
         val scope = rememberCoroutineScope()
-        var provider by remember { mutableStateOf(settings.provider.takeIf { it in setOf("system", "piper", "kokoro", "kitten", "supertonic", "pocket") } ?: "system") }
+        var provider by remember { mutableStateOf(settings.provider.takeIf { it in setOf("system", "piper", "kokoro", "kitten", "pocket") } ?: "system") }
         var engine by remember { mutableStateOf(settings.systemEngine.takeIf { saved -> saved.isNotBlank() && saved != packageName && installedEngines.any { it.first == saved } } ?: installedEngines.firstOrNull { it.first != packageName }?.first.orEmpty()) }
         var systemLanguage by remember { mutableStateOf(settings.systemLanguage) }
         val systemVoices = remember { mutableStateListOf<android.speech.tts.Voice>() }
@@ -919,10 +919,6 @@ class MainActivity : ComponentActivity() {
                                 TextButton(onClick = {
                                     provider = "kitten"; settings.provider = "kitten"; ttsMenuExpanded = false
                                 }, modifier = Modifier.fillMaxWidth()) { Text("Kitten Nano — English offline") }
-                                TextButton(onClick = {
-                                    provider = "supertonic"; settings.provider = "supertonic"; ttsMenuExpanded = false
-                                    supertonicLanguage = settings.supertonicLanguage
-                                }, modifier = Modifier.fillMaxWidth()) { Text("Supertonic — Offline (31 languages)") }
                                 TextButton(onClick = {
                                     provider = "pocket"; settings.provider = "pocket"; ttsMenuExpanded = false
                                     if (!pocketStore.isInstalled() || !voiceSamples.hasSample()) {
