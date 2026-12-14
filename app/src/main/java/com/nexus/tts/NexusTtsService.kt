@@ -18,7 +18,7 @@ class NexusTtsService : TextToSpeechService() {
         super.onCreate()
         s = Settings(this)
         edge = EdgeProvider { s.edgeVoice }
-        system = SystemProvider(this) { s.systemEngine }
+        system = SystemProvider(this, { s.systemEngine }, { s.systemVoiceName })
         piper = SherpaPiperProvider(this) { s.piperVoiceId }
     }
 
