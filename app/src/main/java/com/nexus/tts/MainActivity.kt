@@ -941,8 +941,6 @@ class MainActivity : ComponentActivity() {
                                 trailingIcon = {
                                     TextButton(onClick = {
                                         if (supertonicStore.isInstalled()) {
-                                            supertonicVoiceSid = sid
-                                            settings.supertonicVoiceSid = sid
                                             playLocalVoiceSample("supertonic:$sid", supertonicLanguage)
                                         } else {
                                             startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
@@ -968,8 +966,6 @@ class MainActivity : ComponentActivity() {
                                 trailingIcon = {
                                     TextButton(onClick = {
                                         if (kokoroStore.isInstalled()) {
-                                            kokoroVoiceId = item.id
-                                            settings.kokoroVoiceId = item.id
                                             playLocalVoiceSample("kokoro:${item.id}", item.locale)
                                         } else {
                                             startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
@@ -994,8 +990,6 @@ class MainActivity : ComponentActivity() {
                                 trailingIcon = {
                                     TextButton(onClick = {
                                         if (piperStore.isInstalled(item)) {
-                                            piperVoiceId = item.id
-                                            settings.piperVoiceId = item.id
                                             playLocalVoiceSample("piper:${item.id}", item.locale)
                                         } else {
                                             startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
