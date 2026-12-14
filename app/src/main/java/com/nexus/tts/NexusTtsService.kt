@@ -140,11 +140,11 @@ class NexusTtsService : TextToSpeechService() {
             locale.language.lowercase() in SupertonicProvider.SUPPORTED_LANGUAGES &&
             supertonicStore.isInstalled()) {
             val saved = s.voiceForLanguage("supertonic", locale.language).toIntOrNull()
-            return "supertonic:${(saved ?: s.supertonicVoiceSid).coerceIn(0, 9)}"
+            if (saved != null) return "supertonic:${saved.coerceIn(0, 9)}"
         }
         if (s.provider == "piper") {
             val installed = installedPiperVoiceIds()
-            val saved = s.voiceForLanguage("piper", locale.language).ifBlank { s.piperVoiceId }
+            val saved = s.voiceForLanguage("piper", locale.language)
             val matching = saved.takeIf {
                 it in installed && localeForPiper(it).language.equals(locale.language, true)
             }
@@ -155,7 +155,7 @@ class NexusTtsService : TextToSpeechService() {
             return "pocket:custom"
         }
         if (s.provider == "kokoro" && kokoroStore.isInstalled()) {
-            val saved = s.voiceForLanguage("kokoro", locale.language).ifBlank { s.kokoroVoiceId }
+            val saved = s.voiceForLanguage("kokoro", locale.language)
             val matching = KokoroVoices.all.firstOrNull {
                 it.id == saved && Locale.forLanguageTag(it.locale).language.equals(locale.language, true)
             }
@@ -333,12 +333,12 @@ class NexusTtsService : TextToSpeechService() {
                     val candidates = piperCatalog.load().filter {
                         localeForPiper(it.id).language.equals(language, true) && piperStore.isInstalled(it)
                     }
-                    val saved = s.voiceForLanguage("piper", language).ifBlank { s.piperVoiceId }
+                    val saved = s.voiceForLanguage("piper", language)
                     val chosen = candidates.firstOrNull { it.id == saved }
                     if (chosen == null) s.provider = "system" else s.piperVoiceId = chosen.id
                 }
                 "kokoro" -> {
-                    val saved = s.voiceForLanguage("kokoro", language).ifBlank { s.kokoroVoiceId }
+                    val saved = s.voiceForLanguage("kokoro", language)
                     val chosen = KokoroVoices.all.firstOrNull {
                         it.id == saved && Locale.forLanguageTag(it.locale).language.equals(language, true)
                     }
