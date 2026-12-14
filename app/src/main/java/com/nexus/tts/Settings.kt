@@ -37,6 +37,8 @@ class Settings(ctx: Context) {
     var numberProcessingEnabled: Boolean get() = sp.getBoolean("numberProcessingEnabled", true); set(v) = sp.edit().putBoolean("numberProcessingEnabled", v).apply()
     var shortNumberMode: String get() = sp.getString("shortNumberMode", "full")!!; set(v) = sp.edit().putString("shortNumberMode", v).apply()
     var longNumberMode: String get() = sp.getString("longNumberMode", "individual")!!; set(v) = sp.edit().putString("longNumberMode", v).apply()
+    var pauseBetweenDigits: Boolean get() = sp.getBoolean("pauseBetweenDigits", false); set(v) = sp.edit().putBoolean("pauseBetweenDigits", v).apply()
+    var phoneNumbersDigitByDigit: Boolean get() = sp.getBoolean("phoneNumbersDigitByDigit", false); set(v) = sp.edit().putBoolean("phoneNumbersDigitByDigit", v).apply()
 
     var downloadedVoiceRate: Float
         get() = sp.getFloat("voiceRate:${piperVoiceId}", 1f)
