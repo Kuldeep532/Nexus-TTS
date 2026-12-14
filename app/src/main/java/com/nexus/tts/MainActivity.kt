@@ -349,7 +349,7 @@ class MainActivity : ComponentActivity() {
                 Text(pocketMessage)
                 Text("The current offline cloning model is English-focused. Other languages and larger voice models will be added only when their Android support and usage licences are verified.")
             } else {
-            Text("1. TTS", style = MaterialTheme.typography.titleMedium), style = MaterialTheme.typography.titleMedium)
+            Text("1. TTS", style = MaterialTheme.typography.titleMedium)
             Box {
                 OutlinedButton(onClick = { ttsMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(when (provider) {
