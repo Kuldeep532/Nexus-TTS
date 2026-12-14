@@ -169,6 +169,24 @@ class MainActivity : ComponentActivity() {
                 }
                 val savedForPhoneLanguage = settings.voiceForLanguage("piper", piperLanguage)
                 if (savedForPhoneLanguage.isNotBlank()) piperVoiceId = savedForPhoneLanguage
+                if (settings.provider == "piper" && settings.piperVoiceId.isNotBlank()) {
+                    voices.firstOrNull { it.id == settings.piperVoiceId && piperStore.isInstalled(it) }?.let { model ->
+                        if (settings.voiceForLanguage("piper", model.locale).isBlank()) {
+                            settings.setVoiceForLanguage("piper", model.locale, model.id)
+                        }
+                    }
+                }
+                if (settings.provider == "kokoro" && kokoroStore.isInstalled()) {
+                    KokoroVoices.all.firstOrNull { it.id == settings.kokoroVoiceId }?.let { item ->
+                        if (settings.voiceForLanguage("kokoro", item.locale).isBlank()) {
+                            settings.setVoiceForLanguage("kokoro", item.locale, item.id)
+                        }
+                    }
+                }
+                if (settings.provider == "supertonic" && supertonicStore.isInstalled() &&
+                    settings.voiceForLanguage("supertonic", supertonicLanguage).isBlank()) {
+                    settings.setVoiceForLanguage("supertonic", supertonicLanguage, supertonicVoiceSid.toString())
+                }
                 piperMessage = if (voices.isEmpty()) "No offline voices are available." else
                     "${voices.size} offline voice choices are available."
             }.onFailure {
@@ -383,7 +401,7 @@ class MainActivity : ComponentActivity() {
                     Text("No voices have been downloaded yet.")
                 }
                 savedPiper.forEach { model ->
-                    val active = settings.provider == "piper" && ((piperVoiceId == model.id) || settings.isVoiceSelected("piper", model.id))
+                    val active = settings.provider == "piper" && settings.isVoiceSelected("piper", model.id)
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -402,7 +420,7 @@ class MainActivity : ComponentActivity() {
                     if (active) Text("Please change TTS or voice first.")
                 }
                 if (kokoroStore.isInstalled()) {
-                    val active = settings.provider == "kokoro"
+                    val active = settings.provider == "kokoro" && KokoroVoices.all.any { settings.isVoiceSelected("kokoro", it.id) }
                     Text("Kokoro downloaded voices", style = MaterialTheme.typography.titleMedium)
                     Text("These voices share one model pack. Deleting any one removes the entire Kokoro pack.")
                     KokoroVoices.all.forEach { item ->
@@ -425,7 +443,7 @@ class MainActivity : ComponentActivity() {
                     if (active) Text("Please change TTS or voice first.")
                 }
                 if (supertonicStore.isInstalled()) {
-                    val active = settings.provider == "supertonic"
+                    val active = settings.provider == "supertonic" && (0..9).any { settings.isVoiceSelected("supertonic", it.toString()) }
                     Text("Supertonic downloaded voices", style = MaterialTheme.typography.titleMedium)
                     Text("These ten speakers share one model pack. Deleting any speaker removes the entire Supertonic pack.")
                     (0..9).forEach { sid ->
@@ -557,8 +575,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 (0..9).forEach { sid ->
-                    val selected = settings.voiceForLanguage("supertonic", supertonicLanguage) == sid.toString() ||
-                        (provider == "supertonic" && supertonicVoiceSid == sid && supertonicLanguage == settings.supertonicLanguage)
+                    val selected = settings.voiceForLanguage("supertonic", supertonicLanguage) == sid.toString()
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -612,8 +629,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 kokoroLanguageVoices.forEach { item ->
-                    val selected = settings.voiceForLanguage("kokoro", item.locale) == item.id ||
-                        (settings.provider == "kokoro" && kokoroVoiceId == item.id && kokoroLanguage == item.locale)
+                    val selected = settings.voiceForLanguage("kokoro", item.locale) == item.id
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -670,8 +686,7 @@ class MainActivity : ComponentActivity() {
                 }
                 piperVoices.filter { it.locale == piperLanguage }.forEach { model ->
                     val installed = piperStore.isInstalled(model)
-                    val selected = settings.voiceForLanguage("piper", model.locale) == model.id ||
-                        (provider == "piper" && piperVoiceId == model.id && piperLanguage == model.locale)
+                    val selected = settings.voiceForLanguage("piper", model.locale) == model.id
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -924,11 +939,11 @@ class MainActivity : ComponentActivity() {
                     }) {
                     Text(when (provider) {
                         "pocket" -> if (pocketStore.isInstalled()) settings.pocketVoiceName.ifBlank { "My Voice" } else "Generate your personal voice first"
-                        "supertonic" -> if (supertonicStore.isInstalled()) "Speaker ${supertonicVoiceSid + 1}" else "Download voices in Voice Library"
-                        "kokoro" -> if (kokoroStore.isInstalled()) KokoroVoices.all.firstOrNull { it.id == kokoroVoiceId }?.label ?: "Choose Kokoro voice" else "Download voices in Voice Library"
-                        "piper" -> languageVoices.firstOrNull { it.id == piperVoiceId }?.let {
+                        "supertonic" -> settings.voiceForLanguage("supertonic", supertonicLanguage).toIntOrNull()?.let { "Speaker ${it + 1}" } ?: "Choose a speaker in Voice Library"
+                        "kokoro" -> KokoroVoices.all.firstOrNull { it.id == settings.voiceForLanguage("kokoro", kokoroLanguage) }?.label ?: "Choose a voice for this language"
+                        "piper" -> languageVoices.firstOrNull { it.id == settings.voiceForLanguage("piper", piperLanguage) }?.let {
                             "${it.name} — ${it.quality}, ${it.sizeLabel}"
-                        } ?: "Download a voice in Voice Library"
+                        } ?: "Choose a voice in Voice Library"
                         else -> selectedSystemVoices.firstOrNull { it.name == settings.systemVoiceName }?.name
                             ?: selectedSystemVoices.firstOrNull()?.name ?: "Choose installed voice"
                     })
@@ -1025,9 +1040,9 @@ class MainActivity : ComponentActivity() {
                 }
             }
             Text("Currently in use: " + when (provider) {
-                "piper" -> languageVoices.firstOrNull { it.id == settings.voiceForLanguage("piper", piperLanguage).ifBlank { piperVoiceId } }?.name ?: "No downloaded voice selected for this language"
-                "kokoro" -> KokoroVoices.all.firstOrNull { it.id == settings.voiceForLanguage("kokoro", kokoroLanguage).ifBlank { kokoroVoiceId } }?.label ?: "No voice selected for this language"
-                "supertonic" -> "Speaker ${(settings.voiceForLanguage("supertonic", supertonicLanguage).toIntOrNull() ?: supertonicVoiceSid) + 1}"
+                "piper" -> languageVoices.firstOrNull { it.id == settings.voiceForLanguage("piper", piperLanguage) }?.name ?: "No voice selected for this language"
+                "kokoro" -> KokoroVoices.all.firstOrNull { it.id == settings.voiceForLanguage("kokoro", kokoroLanguage) }?.label ?: "No voice selected for this language"
+                "supertonic" -> settings.voiceForLanguage("supertonic", supertonicLanguage).toIntOrNull()?.let { "Speaker ${it + 1}" } ?: "No voice selected for this language"
                 "pocket" -> settings.pocketVoiceName
                 else -> settings.voiceForLanguage("system", systemLanguage).ifBlank { settings.systemVoiceName.ifBlank { "Phone default voice" } }
             })
