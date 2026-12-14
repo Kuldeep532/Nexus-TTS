@@ -10,6 +10,8 @@ class NexusTtsService : TextToSpeechService() {
     private lateinit var s: Settings
     private lateinit var system: VoiceProvider
     private lateinit var piper: SherpaPiperProvider
+    private lateinit var piperStore: SherpaPiperModelStore
+    private lateinit var piperCatalog: SherpaPiperCatalog
     private lateinit var kokoro: KokoroProvider
     private lateinit var kokoroStore: KokoroModelStore
     private lateinit var pocket: PocketTtsProvider
@@ -26,6 +28,8 @@ class NexusTtsService : TextToSpeechService() {
         if (s.provider == "edge") s.provider = "system"
         system = SystemProvider(this, { s.systemEngine }, { s.systemVoiceName })
         piper = SherpaPiperProvider(this, { s.piperVoiceId }, { s.performanceMode })
+        piperStore = SherpaPiperModelStore(this)
+        piperCatalog = SherpaPiperCatalog(this)
         kokoroStore = KokoroModelStore(this)
         kokoro = KokoroProvider(this, kokoroStore, { s.kokoroVoiceId }, { s.performanceMode })
         pocketStore = PocketTtsModelStore(this)
@@ -55,7 +59,7 @@ class NexusTtsService : TextToSpeechService() {
             .firstOrNull { runCatching { it.isO3Language.equals(requested, true) }.getOrDefault(false) }
             ?.language ?: requested.lowercase()
         if (supertonicStore.isInstalled() && normalizedRequested in SupertonicProvider.SUPPORTED_LANGUAGES) return true
-        if (pocketStore.isInstalled() && voiceSamples.hasSample() && (requested.equals("eng", true) || requested.equals("en", true))) return true
+        if (voiceSamples.hasSample() && (requested.equals("eng", true) || requested.equals("en", true))) return true
         if (kokoroStore.isInstalled() && KokoroVoices.all.any {
             val locale = Locale.forLanguageTag(it.locale)
             locale.isO3Language.equals(requested, true) || locale.language.equals(requested, true)
@@ -131,7 +135,7 @@ class NexusTtsService : TextToSpeechService() {
             ?.country ?: c.orEmpty()
         val locale = Locale(languageCode, countryCode)
         if (s.provider == "system") return "system:default"
-        if (s.provider == "supertonic" && supertonicStore.isInstalled() &&
+        if (s.provider == "supertonic" &&
             locale.language.lowercase() in SupertonicProvider.SUPPORTED_LANGUAGES) {
             return "supertonic:${s.supertonicVoiceSid}"
         }
@@ -149,7 +153,7 @@ class NexusTtsService : TextToSpeechService() {
             (locale.language.equals("en", true) || l.equals("eng", true))) {
             return "pocket:custom"
         }
-        if (s.provider == "kokoro" && kokoroStore.isInstalled()) {
+        if (s.provider == "kokoro") {
             val selected = KokoroVoices.all.firstOrNull {
                 it.id == s.kokoroVoiceId &&
                     Locale.forLanguageTag(it.locale).language.equals(locale.language, true)
@@ -170,7 +174,7 @@ class NexusTtsService : TextToSpeechService() {
         }
         if (name.startsWith("supertonic:")) {
             val sid = name.removePrefix("supertonic:").toIntOrNull()
-            if (sid != null && sid in 0..9 && supertonicStore.isInstalled()) {
+            if (sid != null && sid in 0..9) {
                 s.supertonicVoiceSid = sid
                 s.provider = "supertonic"
                 return TextToSpeech.SUCCESS
@@ -178,7 +182,7 @@ class NexusTtsService : TextToSpeechService() {
             return TextToSpeech.ERROR
         }
         if (name == "pocket:custom") {
-            if (pocketStore.isInstalled() && voiceSamples.hasSample()) {
+            if (voiceSamples.hasSample()) {
                 s.pocketVoiceName = s.pocketVoiceName.ifBlank { "My Voice" }
                 s.provider = "pocket"
                 return TextToSpeech.SUCCESS
@@ -187,7 +191,7 @@ class NexusTtsService : TextToSpeechService() {
         }
         if (name.startsWith("kokoro:")) {
             val id = name.removePrefix("kokoro:")
-            if (kokoroStore.isInstalled() && KokoroVoices.all.any { it.id == id }) {
+            if (KokoroVoices.all.any { it.id == id }) {
                 s.kokoroVoiceId = id
                 s.provider = "kokoro"
                 return TextToSpeech.SUCCESS
@@ -196,7 +200,7 @@ class NexusTtsService : TextToSpeechService() {
         }
         if (name.startsWith("piper:")) {
             val id = name.removePrefix("piper:")
-            if (id in installedPiperVoiceIds()) {
+            if (id.matches(Regex("[A-Za-z0-9._-]+"))) {
                 s.piperVoiceId = id
                 s.provider = "piper"
                 return TextToSpeech.SUCCESS
@@ -209,10 +213,10 @@ class NexusTtsService : TextToSpeechService() {
     override fun onIsValidVoiceName(name: String?): Int =
         if (name != null && (
             name == "system:default" ||
-                (name == "pocket:custom" && pocketStore.isInstalled() && voiceSamples.hasSample()) ||
-                (name.startsWith("supertonic:") && (name.removePrefix("supertonic:").toIntOrNull() ?: -1) in 0..9 && supertonicStore.isInstalled()) ||
-                (name.startsWith("kokoro:") && kokoroStore.isInstalled() && KokoroVoices.all.any { it.id == name.removePrefix("kokoro:") }) ||
-                (name.startsWith("piper:") && name.removePrefix("piper:") in installedPiperVoiceIds())
+                (name == "pocket:custom" && voiceSamples.hasSample()) ||
+                (name.startsWith("supertonic:") && (name.removePrefix("supertonic:").toIntOrNull() ?: -1) in 0..9) ||
+                (name.startsWith("kokoro:") && KokoroVoices.all.any { it.id == name.removePrefix("kokoro:") }) ||
+                (name.startsWith("piper:") && name.removePrefix("piper:").matches(Regex("[A-Za-z0-9._-]+")))
             )
         ) TextToSpeech.SUCCESS else TextToSpeech.ERROR
 
@@ -239,66 +243,212 @@ class NexusTtsService : TextToSpeechService() {
         }
 
         val talkBackRate = req.speechRate.coerceIn(50, 300) / 100f
-        val useCustomRate = s.speechRateMode == "custom" && s.customRateEnabled
-        val voiceKey = when (s.provider) {
-            "piper" -> s.piperVoiceId
-            "kokoro" -> s.kokoroVoiceId
-            "pocket" -> s.pocketVoiceName
-            "supertonic" -> "supertonic:${s.supertonicVoiceSid}"
-            "system" -> s.systemVoiceName
-            else -> s.edgeVoice
-        }
-        val rate = if (useCustomRate) s.rateForVoice(voiceKey) else talkBackRate
-        val pitch = if (s.customPitchEnabled) {
-            s.pitchForVoice(voiceKey)
-        } else {
-            req.pitch.coerceIn(50, 200) / 100f
-        }
         val requestedLanguage = req.language.orEmpty()
-        val languageCode = Locale.getAvailableLocales()
-            .firstOrNull { runCatching { it.isO3Language.equals(requestedLanguage, true) }.getOrDefault(false) }
-            ?.language ?: requestedLanguage.ifBlank { "en" }
         val requestedCountry = req.country.orEmpty()
-        val countryCode = Locale.getAvailableLocales()
-            .firstOrNull { runCatching { it.isO3Country.equals(requestedCountry, true) }.getOrDefault(false) }
-            ?.country ?: requestedCountry
-        val tag = Locale(languageCode, countryCode).toLanguageTag()
+        val requestLocale = Locale.getAvailableLocales().firstOrNull {
+            runCatching { it.isO3Language.equals(requestedLanguage, true) }.getOrDefault(false)
+        } ?: Locale.forLanguageTag(requestedLanguage.ifBlank { Locale.getDefault().toLanguageTag() })
+        val requestTag = Locale(
+            requestLocale.language,
+            Locale.getAvailableLocales().firstOrNull {
+                runCatching { it.isO3Country.equals(requestedCountry, true) }.getOrDefault(false)
+            }?.country ?: requestLocale.country
+        ).toLanguageTag()
 
-        val sink = object : PcmSink {
+        val originalProvider = s.provider
+        val originalPiperVoice = s.piperVoiceId
+        val originalKokoroVoice = s.kokoroVoiceId
+        val originalSupertonicLanguage = s.supertonicLanguage
+        var outputStarted = false
+        var inputRate = 24000
+        var inputChannels = 1
+        val unifiedSink = object : PcmSink {
             override fun start(sampleRate: Int, channels: Int) {
-                cb.start(sampleRate, AudioFormat.ENCODING_PCM_16BIT, channels)
+                inputRate = sampleRate.coerceIn(8000, 96000)
+                inputChannels = channels.coerceIn(1, 2)
+                if (!outputStarted) {
+                    cb.start(24000, AudioFormat.ENCODING_PCM_16BIT, 1)
+                    outputStarted = true
+                }
             }
 
-            override fun write(data: ByteArray, off: Int, len: Int) {
-                val max = maxOf(1, cb.maxBufferSize)
-                var offset = off
-                var remaining = len
-                while (remaining > 0 && !cancelled) {
-                    val count = minOf(max, remaining)
-                    cb.audioAvailable(data, offset, count)
-                    offset += count
-                    remaining -= count
+            override fun write(data: ByteArray, offset: Int, length: Int) {
+                if (cancelled || length < 2) return
+                val frameBytes = inputChannels * 2
+                val inputFrames = length / frameBytes
+                if (inputFrames <= 0) return
+                val outputFrames = maxOf(1, (inputFrames.toDouble() * 24000.0 / inputRate).toInt())
+                val converted = ByteArray(outputFrames * 2)
+                var out = 0
+                for (frame in 0 until outputFrames) {
+                    val sourceFrame = minOf(inputFrames - 1, (frame.toDouble() * inputRate / 24000.0).toInt())
+                    val sampleOffset = offset + sourceFrame * frameBytes
+                    val left = ((data[sampleOffset].toInt() and 0xff) or (data[sampleOffset + 1].toInt() shl 8)).toShort().toInt()
+                    val mono = if (inputChannels == 2) {
+                        val rightOffset = sampleOffset + 2
+                        val right = ((data[rightOffset].toInt() and 0xff) or (data[rightOffset + 1].toInt() shl 8)).toShort().toInt()
+                        (left + right) / 2
+                    } else left
+                    converted[out++] = (mono and 0xff).toByte()
+                    converted[out++] = ((mono shr 8) and 0xff).toByte()
+                }
+                val max = maxOf(2, cb.maxBufferSize - (cb.maxBufferSize % 2))
+                var sent = 0
+                while (sent < converted.size && !cancelled) {
+                    val count = minOf(max, converted.size - sent)
+                    cb.audioAvailable(converted, sent, count)
+                    sent += count
                 }
             }
         }
 
-        val selectedProvider = when (s.provider) {
-            "piper" -> piper
-            "kokoro" -> kokoro
-            "pocket" -> pocket
-            "supertonic" -> supertonic
-            "system" -> system
-            else -> system
+        fun voiceKey(): String = when (s.provider) {
+            "piper" -> s.piperVoiceId
+            "kokoro" -> s.kokoroVoiceId
+            "pocket" -> s.pocketVoiceName
+            "supertonic" -> "supertonic:${s.supertonicVoiceSid}"
+            else -> s.systemVoiceName
         }
-        val success = selectedProvider.synthesize(
-            text,
-            tag,
-            rate.coerceIn(0.5f, 3f),
-            pitch.coerceIn(0.5f, 2f),
-            s.volume,
-            sink
-        ) { cancelled }
 
-        if (success) cb.done() else if (!cancelled) cb.error()
+        fun ensureModel(language: String) {
+            when (s.provider) {
+                "piper" -> {
+                    val currentId = s.piperVoiceId
+                    if (!piperStore.isInstalled(
+                        piperCatalog.load().firstOrNull { it.id == currentId }
+                            ?: error("This voice is not available in the voice library.")
+                    )) {
+                        val model = piperCatalog.load().firstOrNull { it.id == currentId }
+                            ?: error("This voice is not available in the voice library.")
+                        piperStore.download(model)
+                    }
+                }
+                "kokoro" -> if (!kokoroStore.isInstalled()) kokoroStore.download()
+                "supertonic" -> if (!supertonicStore.isInstalled()) supertonicStore.download()
+                "pocket" -> {
+                    check(voiceSamples.hasSample()) { "Add your personal voice recording before using this voice." }
+                    if (!pocketStore.isInstalled()) pocketStore.download()
+                }
+            }
+        }
+
+        fun chooseLanguageVoice(language: String) {
+            when (s.provider) {
+                "piper" -> {
+                    val candidates = piperCatalog.load().filter {
+                        Locale.forLanguageTag(it.locale).language.equals(language, true)
+                    }
+                    val installed = candidates.firstOrNull { piperStore.isInstalled(it) }
+                    val chosen = installed ?: candidates.firstOrNull()
+                    if (chosen == null) {
+                        s.provider = "system"
+                    } else {
+                        s.piperVoiceId = chosen.id
+                    }
+                }
+                "kokoro" -> {
+                    val chosen = KokoroVoices.all.firstOrNull {
+                        Locale.forLanguageTag(it.locale).language.equals(language, true)
+                    }
+                    if (chosen == null) s.provider = "system" else s.kokoroVoiceId = chosen.id
+                }
+                "supertonic" -> {
+                    if (language !in SupertonicProvider.SUPPORTED_LANGUAGES) s.provider = "system"
+                    else s.supertonicLanguage = language
+                }
+                "pocket" -> if (!language.equals("en", true)) s.provider = "system"
+            }
+        }
+
+        fun scriptSegments(source: String): List<Pair<String, String>> {
+            val result = ArrayList<Pair<String, String>>()
+            val current = StringBuilder()
+            var currentLanguage = if (Locale.getDefault().language.equals("hi", true)) "hi" else "en"
+            fun flush() {
+                if (current.isNotEmpty()) {
+                    result += current.toString() to currentLanguage
+                    current.clear()
+                }
+            }
+            for (character in source) {
+                val block = Character.UnicodeBlock.of(character)
+                val nextLanguage = when {
+                    block == Character.UnicodeBlock.DEVANAGARI -> "hi"
+                    character.isLetter() && block == Character.UnicodeBlock.BASIC_LATIN -> "en"
+                    else -> null
+                }
+                if (nextLanguage != null && nextLanguage != currentLanguage && current.isNotEmpty()) flush()
+                if (nextLanguage != null) currentLanguage = nextLanguage
+                current.append(character)
+            }
+            flush()
+            return result
+        }
+
+        val useCustomRate = s.speechRateMode == "custom" && s.customRateEnabled
+        val requestedMode = s.languageMode
+        val segments = if (requestedMode == "auto") scriptSegments(text) else {
+            val selectedLanguage = when (originalProvider) {
+                "piper" -> originalPiperVoice.substringBefore('-').substringBefore('_')
+                "kokoro" -> KokoroVoices.all.firstOrNull { it.id == originalKokoroVoice }?.locale?.substringBefore('-')
+                "pocket" -> "en"
+                "supertonic" -> originalSupertonicLanguage
+                else -> s.systemLanguage.substringBefore('-')
+            }.orEmpty().ifBlank { requestLocale.language.ifBlank { Locale.getDefault().language } }
+            listOf(text to selectedLanguage)
+        }
+
+        var success = true
+        try {
+            for ((part, language) in segments) {
+                if (cancelled) { success = false; break }
+                s.provider = originalProvider
+                s.piperVoiceId = originalPiperVoice
+                s.kokoroVoiceId = originalKokoroVoice
+                s.supertonicLanguage = originalSupertonicLanguage
+                if (requestedMode == "auto") chooseLanguageVoice(language)
+                val tag = if (requestedMode == "auto") {
+                    Locale.forLanguageTag(language).toLanguageTag()
+                } else {
+                    when (originalProvider) {
+                        "piper" -> Locale.forLanguageTag(originalPiperVoice.substringBefore('-').replace('_', '-')).toLanguageTag()
+                        "kokoro" -> KokoroVoices.all.firstOrNull { it.id == originalKokoroVoice }?.locale ?: requestTag
+                        "pocket" -> "en-US"
+                        "supertonic" -> originalSupertonicLanguage
+                        else -> s.systemLanguage.ifBlank { requestTag }
+                    }
+                }
+                val currentVoiceKey = voiceKey()
+                val rate = if (useCustomRate) s.rateForVoice(currentVoiceKey) else talkBackRate
+                val pitch = if (s.customPitchEnabled) s.pitchForVoice(currentVoiceKey)
+                    else req.pitch.coerceIn(50, 200) / 100f
+                ensureModel(language)
+                val selectedProvider = when (s.provider) {
+                    "piper" -> piper
+                    "kokoro" -> kokoro
+                    "pocket" -> pocket
+                    "supertonic" -> supertonic
+                    else -> system
+                }
+                val spoken = selectedProvider.synthesize(
+                    part,
+                    tag,
+                    rate.coerceIn(0.5f, 3f),
+                    pitch.coerceIn(0.5f, 2f),
+                    s.volume,
+                    unifiedSink
+                ) { cancelled }
+                if (!spoken) { success = false; break }
+            }
+        } catch (_: Exception) {
+            success = false
+        } finally {
+            s.provider = originalProvider
+            s.piperVoiceId = originalPiperVoice
+            s.kokoroVoiceId = originalKokoroVoice
+            s.supertonicLanguage = originalSupertonicLanguage
+        }
+
+        if (success && outputStarted) cb.done() else if (!cancelled) cb.error()
     }
 }
