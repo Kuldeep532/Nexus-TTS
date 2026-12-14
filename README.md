@@ -27,9 +27,11 @@ Microsoft Embedded Speech SDK access and model packages are subject to Microsoft
 
 ## High-quality alternatives to Microsoft voices
 
-Microsoft Embedded Speech remains a restricted-access option and is not bundled in this app. The following are legitimate alternatives; each has different online/offline and licensing conditions.
+Microsoft Embedded Speech remains a restricted-access option and is not bundled in this app. The offline library now includes Piper, Kokoro-82M, Pocket TTS and Supertonic 3. Each has different language coverage, resource use and licensing conditions.
 
-- **Offline candidate — Kokoro-82M through Google's MediaPipe Text-to-Speech / LiteRT:** Google's Android SDK supports on-device synthesis. The official model bundle includes 54 voices across nine locales, including Hindi, is about 295 MB, and is Apache-2.0 licensed. This is the strongest next candidate for a natural offline voice without Microsoft approval. Device speed and sound quality must still be tested on the target phone.
+- **Kokoro-82M through Google's MediaPipe Text-to-Speech / LiteRT:** On-device synthesis with 54 voice IDs and Hindi support. Device speed and sound quality should still be tested on the target phone.
+- **Supertonic 3 through Sherpa-ONNX:** Integrated as a 31-language offline engine with 10 built-in speakers. The model uses OpenRAIL-M, which has use restrictions.
+- **ZipVoice through Sherpa-ONNX:** A further voice-cloning candidate for English and Chinese. It requires both a reference recording and its matching transcript, unlike Pocket TTS. It is not yet included because it needs a separate transcript-entry and consent flow.
 - **Google Cloud Text-to-Speech — Chirp 3 HD / Neural2:** Official cloud service with natural voices and language coverage. Chirp 3 HD currently includes a 1-million-character monthly free allowance; billing must be enabled and usage beyond the allowance is charged.
 - **Amazon Polly Neural / Generative:** Official cloud alternative. Its Neural catalog includes Hindi and Indian English voices, and Neural is available in the Mumbai AWS region.
 - **ElevenLabs:** A high-quality hosted voice provider with a free plan (10,000 credits/month shown on its pricing page). The free plan is limited; commercial rights are listed with the paid Starter plan, so do not assume free-plan output can be used commercially.
