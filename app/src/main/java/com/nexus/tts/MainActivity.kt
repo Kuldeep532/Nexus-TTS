@@ -100,6 +100,8 @@ class MainActivity : ComponentActivity() {
         var numberProcessingEnabled by remember { mutableStateOf(settings.numberProcessingEnabled) }
         var shortNumberMode by remember { mutableStateOf(settings.shortNumberMode) }
         var longNumberMode by remember { mutableStateOf(settings.longNumberMode) }
+        var pauseBetweenDigits by remember { mutableStateOf(settings.pauseBetweenDigits) }
+        var phoneNumbersDigitByDigit by remember { mutableStateOf(settings.phoneNumbersDigitByDigit) }
         var otherLanguageBehavior by remember { mutableStateOf(settings.otherLanguageBehavior) }
         var samplingRate by remember { mutableIntStateOf(settings.samplingRate) }
         var customPitchEnabled by remember { mutableStateOf(settings.customPitchEnabled) }
@@ -573,6 +575,18 @@ class MainActivity : ComponentActivity() {
                 }
                 NumberModeSelector("Numbers longer than five digits", longNumberMode, numberProcessingEnabled) {
                     longNumberMode = it; settings.longNumberMode = it
+                }
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Checkbox(checked = pauseBetweenDigits, onCheckedChange = {
+                        pauseBetweenDigits = it; settings.pauseBetweenDigits = it
+                    }, enabled = numberProcessingEnabled)
+                    Text("Pause between digit groups")
+                }
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Checkbox(checked = phoneNumbersDigitByDigit, onCheckedChange = {
+                        phoneNumbersDigitByDigit = it; settings.phoneNumbersDigitByDigit = it
+                    }, enabled = numberProcessingEnabled)
+                    Text("Read 10–15 digit phone numbers digit by digit")
                 }
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Checkbox(checked = customRateEnabled, onCheckedChange = {
