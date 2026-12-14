@@ -281,7 +281,7 @@ class MainActivity : ComponentActivity() {
                     singleLine = true
                 )
                 Text("Voice sample", style = MaterialTheme.typography.titleMedium)
-                Text("Choose a clear WAV recording between 3 and 30 seconds. A quiet room, one speaker, natural speaking and no background music give better results.")
+                Text("Choose a clear mono WAV recording between 3 and 30 seconds. A quiet room, one speaker, natural speaking and no background music give better results.")
                 OutlinedButton(
                     onClick = { voiceSamplePicker.launch(arrayOf("audio/*")) },
                     modifier = Modifier.fillMaxWidth()
