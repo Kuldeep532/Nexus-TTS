@@ -254,7 +254,7 @@ class MainActivity : ComponentActivity() {
             "pocket" -> settings.pocketVoiceName
             "supertonic" -> "supertonic:$supertonicVoiceSid"
             "kitten" -> "kitten:$kittenVoiceSid"
-            "system" -> settings.systemVoiceName
+            "system" -> settings.systemVoiceName.ifBlank { "system:default" }
             else -> voice
         }
         LaunchedEffect(activeVoiceKey) {
@@ -1055,103 +1055,6 @@ class MainActivity : ComponentActivity() {
                 "pocket" -> settings.pocketVoiceName
                 else -> settings.voiceForLanguage("system", systemLanguage).ifBlank { settings.systemVoiceName.ifBlank { "Phone default voice" } }
             })
-            if (provider == "pocket") {
-                Text("Your personal voice is generated on this phone. The recording is not sent to an online service.")
-            }
-            if (provider == "supertonic") {
-                Text("Supertonic 3 supports 31 languages and 10 built-in speakers. Download a speaker pack from the Voice Library, then choose Use voice.")
-                if (!supertonicStore.isInstalled()) {
-                    OutlinedButton(onClick = { downloadsTab = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text("View voice pack and previews")
-                    }
-                } else {
-                    Text("Multilingual voice pack is ready for offline speech.")
-                }
-            }
-            if (provider == "kokoro") {
-                Text(kokoroMessage)
-                if (kokoroBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            }
-            if (provider == "piper") {
-                Text(piperMessage)
-                if (piperBusy) CircularProgressIndicator()
-            }
-            if (provider == "system" && systemVoices.isEmpty()) {
-                Text("Phone voices are still loading, or the selected phone speech engine has no available voices.")
-                if (installedEngines.isNotEmpty()) {
-                    Text("Choose an installed phone speech engine here:")
-                    installedEngines.forEach { (enginePackage, engineLabel) ->
-                        OutlinedButton(
-                            onClick = {
-                                engine = enginePackage
-                                settings.systemEngine = enginePackage
-                                settings.systemVoiceName = ""
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text(engineLabel) }
-                    }
-                } else {
-                    Text("No additional phone speech engine was found on this device.")
-                }
-            }
-
-            Text("Language reading mode", style = MaterialTheme.typography.titleMedium)
-            var languageModeExpanded by remember { mutableStateOf(false) }
-            Box {
-                OutlinedButton(onClick = { languageModeExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (languageMode == "auto") "Auto — Hindi and English voices" else "Optimize — one selected voice")
-                }
-                DropdownMenu(expanded = languageModeExpanded, onDismissRequest = { languageModeExpanded = false }) {
-                    DropdownMenuItem(text = { Text("Optimize — one selected voice") }, onClick = { languageMode = "optimize"; settings.languageMode = "optimize"; languageModeExpanded = false })
-                    DropdownMenuItem(text = { Text("Auto — Hindi and English voices") }, onClick = { languageMode = "auto"; settings.languageMode = "auto"; languageModeExpanded = false })
-                }
-            }
-            Text(if (languageMode == "auto") "Hindi sections use a Hindi voice and English sections use an English voice. The app switches automatically." else "The complete text is read with one selected language and voice, without switching between Hindi and English.")
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Phone TTS check", style = MaterialTheme.typography.titleMedium)
-                    Text("Phone engine: " + (installedEngines.firstOrNull { it.first == engine }?.second ?: "Not selected"))
-                    Text("Available phone engines")
-                    installedEngines.forEach { item -> Text(item.second) }
-                    Text(systemVoices.size.toString() + " phone voices found for this engine.")
-                    systemVoices.forEach { item -> Text(item.name + " — " + item.locale.getDisplayName()) }
-                    OutlinedButton(onClick = {
-                        phoneTestEngine?.stop()
-                        phoneTestEngine?.shutdown()
-                        phoneTtsStatus = "Checking the phone speech engine..."
-                        phoneTestEngine = TextToSpeech(this@MainActivity, { status ->
-                            if (status == TextToSpeech.SUCCESS) {
-                                val locale = java.util.Locale.forLanguageTag(systemLanguage.ifBlank { java.util.Locale.getDefault().toLanguageTag() })
-                                val voices = phoneTestEngine?.voices.orEmpty()
-                                val chosen = voices.firstOrNull { it.locale.language.equals(locale.language, true) } ?: voices.firstOrNull()
-                                if (chosen != null) phoneTestEngine?.voice = chosen
-                                phoneTestEngine?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
-                                    override fun onStart(id: String?) { phoneTtsStatus = "Phone speech is playing." }
-                                    override fun onDone(id: String?) { phoneTtsStatus = "Phone TTS test completed." }
-                                    override fun onError(id: String?) { phoneTtsStatus = "Phone TTS could not play the test." }
-                                })
-                                val result = phoneTestEngine?.speak("This is a direct test of your phone text to speech engine.", TextToSpeech.QUEUE_FLUSH, null, "nexus-phone-tts-check")
-                                phoneTtsStatus = if (result == TextToSpeech.ERROR) "The phone engine could not start speech." else "The phone engine accepted the test."
-                            } else phoneTtsStatus = "The selected phone speech engine could not start."
-                        }, engine)
-                    }, modifier = Modifier.fillMaxWidth()) { Text("Test phone TTS directly") }
-                    Text(phoneTtsStatus)
-                }
-            }
-            Text("Voice controls", style = MaterialTheme.typography.titleMedium)
-            SliderSetting("Speech rate", rate, 0.5f..3f, enabled = customRateEnabled) {
-                rate = it
-                settings.setRateForVoice(activeVoiceKey, it)
-            }
-            SliderSetting("Voice pitch", pitch, 0.5f..2f) {
-                pitch = it
-                settings.customPitchEnabled = true
-                settings.setPitchForVoice(activeVoiceKey, it)
-            }
-            if (!customRateEnabled) Text("Speech rate follows the speed requested by TalkBack.")
-            Text("Speech rate and pitch are saved separately for the selected voice.")
-                }
-            }
             if (activeVoiceKey.isNotBlank()) {
                 OutlinedButton(
                     onClick = {
