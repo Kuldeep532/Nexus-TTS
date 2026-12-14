@@ -25,7 +25,8 @@ A license check is a conservative software filter, not a legal opinion or a guar
 ## Simple app experience
 
 - Home shows Engine, Language and Voice selection in that order.
-- The text-entry box has been removed from the Home screen.
+- The text-entry box has been removed from the Home screen; Nexus TTS works as an Android speech engine and provides a short Test Voice action.
+- Settings include per-voice speed and pitch controls, saved for the selected voice; saving them enables the custom speech-rate setting.
 - After a voice is selected, one small **Test Voice** button plays a fixed sample.
 - Voice Library offers downloadable Piper, Kokoro and Kitten offline models. Kokoro uses one shared model bundle containing all 54 voice profiles: choose a voice, download the shared bundle once, then press Use selected voice. A separate language picker is not shown for Kokoro; the selected voice determines its language. Kokoro uses streaming PCM output, starts model warm-up when Android selects a voice, uses GPU acceleration when supported, falls back to CPU when necessary, and keeps its compiled model cache in app-private storage for faster later starts.
 - Downloaded voice models remain on the phone until the user deletes them.
