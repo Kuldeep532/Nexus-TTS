@@ -191,7 +191,7 @@ class MainActivity : ComponentActivity() {
         val kokoroLanguageVoices = KokoroVoices.all
         val systemLanguages = (systemVoices.map { it.locale.toLanguageTag() } + systemLanguage + java.util.Locale.getDefault().toLanguageTag()).distinct().sorted()
         val selectedSystemVoices = systemVoices.filter { it.locale.toLanguageTag() == systemLanguage }
-        val languageVoices = piperVoices.filter { it.locale == piperLanguage && piperStore.isInstalled(it) }
+        val languageVoices = piperVoices.filter { it.locale == piperLanguage }
         val sampleTextForLanguage: (String) -> String = { language ->
             when (language.substringBefore('-').lowercase()) {
                 "hi" -> "नमस्ते। यह चुनी हुई आवाज़ का नमूना है।"
@@ -479,9 +479,6 @@ class MainActivity : ComponentActivity() {
                 if (settingsPage == "menu") {
                     Text("Settings", style = MaterialTheme.typography.headlineSmall)
                     Text("Configure speech, manage downloaded voices, and personalize language behavior.")
-                    OutlinedButton(onClick = { downloadsTab = true; myVoicesTab = false; settingsTab = false; settingsPage = "menu" }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Open Voice Library")
-                    }
                     OutlinedButton(onClick = { settingsPage = "speech" }, modifier = Modifier.fillMaxWidth()) {
                         Text("Speech and reading settings")
                     }
@@ -975,12 +972,6 @@ class MainActivity : ComponentActivity() {
             } else {
             Text("Nexus TTS", style = MaterialTheme.typography.headlineMedium)
             Text("Choose an engine, language and voice, then preview the selected voice.")
-            OutlinedButton(onClick = {
-                downloadsTab = true
-                myVoicesTab = false
-                settingsTab = false
-                generateVoiceTab = false
-            }, modifier = Modifier.fillMaxWidth()) { Text("Browse Voice Library") }
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -1089,12 +1080,7 @@ class MainActivity : ComponentActivity() {
             Box {
                 OutlinedButton(onClick = {
                     when (provider) {
-                        "piper", "kokoro", "supertonic" -> {
-                            downloadsTab = true
-                            settingsTab = false
-                            generateVoiceTab = false
-                        }
-                        "kitten" -> { downloadsTab = true; settingsTab = false; generateVoiceTab = false }
+                        "piper", "kokoro", "supertonic", "kitten" -> voiceMenuExpanded = true
                         "pocket" -> {
                             if (pocketStore.isInstalled() && voiceSamples.hasSample()) voiceMenuExpanded = true
                             else {
@@ -1109,7 +1095,7 @@ class MainActivity : ComponentActivity() {
                     Text(when (provider) {
                         "pocket" -> if (pocketStore.isInstalled()) settings.pocketVoiceName.ifBlank { "My Voice" } else "Generate your personal voice first"
                         "kitten" -> listOf("Expr Voice 2 Male", "Expr Voice 2 Female", "Expr Voice 3 Male", "Expr Voice 3 Female", "Expr Voice 4 Male", "Expr Voice 4 Female", "Expr Voice 5 Male", "Expr Voice 5 Female")[kittenVoiceSid]
-                        "supertonic" -> settings.voiceForLanguage("supertonic", supertonicLanguage).toIntOrNull()?.let { "Speaker ${it + 1}" } ?: "Choose a speaker in Voice Library"
+                        "supertonic" -> settings.voiceForLanguage("supertonic", supertonicLanguage).toIntOrNull()?.let { "Speaker ${it + 1}" } ?: "Choose a speaker"
                         "kokoro" -> KokoroVoices.all.firstOrNull { it.id == settings.kokoroVoiceId }?.label ?: "Choose a Kokoro voice"
                         "piper" -> languageVoices.firstOrNull { it.id == settings.voiceForLanguage("piper", piperLanguage) }?.let {
                             "${it.name} — ${it.quality}, ${it.sizeLabel}"
@@ -1179,7 +1165,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
                         }
-                        "piper" -> languageVoices.forEach { item ->
+                        "piper" -> piperVoices.filter { it.locale == piperLanguage }.forEach { item ->
                             val folder = java.util.Locale.forLanguageTag(item.locale).getDisplayLanguage(java.util.Locale.ENGLISH)
                             DropdownMenuItem(
                                 text = { Text("${item.name}, ${item.quality} quality, ${item.sizeLabel}") },
