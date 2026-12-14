@@ -383,6 +383,7 @@ class MainActivity : ComponentActivity() {
                                     provider = "pocket"
                                     generateVoiceTab = true
                                     settingsTab = false
+                                    downloadsTab = false
                                 }) { Text("Open personal voice") }
                                 TextButton(onClick = {
                                     pocketStore.delete()
@@ -685,7 +686,7 @@ class MainActivity : ComponentActivity() {
               )
               NavigationBarItem(
                   selected = settingsTab,
-                  onClick = { settingsTab = true; generateVoiceTab = false },
+                  onClick = { settingsTab = true; generateVoiceTab = false; downloadsTab = false },
                   icon = { Text("SET") },
                   label = { Text("Settings") }
               )
