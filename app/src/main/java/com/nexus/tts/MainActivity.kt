@@ -143,6 +143,7 @@ class MainActivity : ComponentActivity() {
 
         LaunchedEffect(Unit) {
             if (settings.provider == "edge") settings.provider = "system"
+            settings.customPitchEnabled = true
             val result = withContext(Dispatchers.IO) {
                 runCatching { piperCatalog.load() }
             }
@@ -227,6 +228,9 @@ class MainActivity : ComponentActivity() {
                                 settings.supertonicVoiceSid = savedSupertonicSid
                                 settings.pocketVoiceName = savedPocketName
                                 settings.systemVoiceName = savedSystemVoice
+                                val previewEngine = voiceName.substringBefore(':')
+                                val previewLanguage = java.util.Locale.forLanguageTag(languageTag).language
+                                settings.setVoiceForLanguage(previewEngine, previewLanguage, settings.voiceForLanguage(previewEngine, previewLanguage))
                             }
                             override fun onStart(id: String?) {}
                             override fun onDone(id: String?) { restoreSelection() }
@@ -286,22 +290,6 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-                Text("Speech rate behavior", style = MaterialTheme.typography.titleMedium)
-                Box {
-                    OutlinedButton(onClick = { speechRateMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (speechRateMode == "custom") "Use a custom speed for each voice" else "Follow the phone's reading speed")
-                    }
-                    DropdownMenu(expanded = speechRateMenuExpanded, onDismissRequest = { speechRateMenuExpanded = false }) {
-                        DropdownMenuItem(text = { Text("Follow the phone's reading speed") }, onClick = {
-                            speechRateMode = "talkback"; settings.speechRateMode = "talkback"; speechRateMenuExpanded = false
-                        })
-                        DropdownMenuItem(text = { Text("Use a custom speed for each voice") }, onClick = {
-                            speechRateMode = "custom"; settings.speechRateMode = "custom"; speechRateMenuExpanded = false
-                        })
-                    }
-                }
-                Text("Speed and pitch for each voice", style = MaterialTheme.typography.titleMedium)
-                Text("Each selected voice can keep its own speed and pitch. The default TalkBack-controlled rate stays locked until custom control is enabled.")
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Checkbox(checked = customRateEnabled, onCheckedChange = {
                         customRateEnabled = it
@@ -826,29 +814,35 @@ class MainActivity : ComponentActivity() {
                             DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
                                 supertonicLanguage = code
                                 settings.supertonicLanguage = code
+                                supertonicVoiceSid = settings.voiceForLanguage("supertonic", code).toIntOrNull() ?: supertonicVoiceSid
+                                settings.supertonicVoiceSid = supertonicVoiceSid
                                 languageMenuExpanded = false
                             })
                         }
                         "kokoro" -> kokoroLanguages.forEach { code ->
                             DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
                                 kokoroLanguage = code
-                                kokoroVoiceId = KokoroVoices.all.firstOrNull { it.locale == code }?.id ?: kokoroVoiceId
+                                kokoroVoiceId = settings.voiceForLanguage("kokoro", code).ifBlank {
+                                    KokoroVoices.all.firstOrNull { it.locale == code }?.id ?: kokoroVoiceId
+                                }
                                 languageMenuExpanded = false
                             })
                         }
                         "piper" -> piperLanguages.forEach { code ->
                             DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
-                                piperLanguage = code; languageMenuExpanded = false
-                                val choices = piperVoices.filter { it.locale == code }
-                                if (choices.none { it.id == piperVoiceId }) piperVoiceId = choices.firstOrNull()?.id.orEmpty()
+                                piperLanguage = code
+                                val saved = settings.voiceForLanguage("piper", code)
+                                val choices = piperVoices.filter { it.locale == code && piperStore.isInstalled(it) }
+                                piperVoiceId = saved.takeIf { id -> choices.any { it.id == id } } ?: choices.firstOrNull()?.id.orEmpty()
+                                languageMenuExpanded = false
                             })
                         }
                         else -> systemLanguages.forEach { code ->
                             DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
                                 systemLanguage = code
                                 settings.systemLanguage = code
-                                systemVoices.firstOrNull { it.locale.toLanguageTag() == code }?.let {
-                                    settings.systemVoiceName = it.name
+                                settings.systemVoiceName = settings.voiceForLanguage("system", code).ifBlank {
+                                    systemVoices.firstOrNull { it.locale.toLanguageTag() == code }?.name.orEmpty()
                                 }
                                 languageMenuExpanded = false
                             })
@@ -1059,39 +1053,16 @@ class MainActivity : ComponentActivity() {
                 }
             }
             Text("Voice controls", style = MaterialTheme.typography.titleMedium)
-            OutlinedTextField(
-                value = rateInput,
-                onValueChange = { value ->
-                    rateInput = value.filter { it.isDigit() || it == '.' }
-                    rateInput.toFloatOrNull()?.let { number ->
-                        rate = number.coerceIn(0.5f, 3f)
-                        settings.setRateForVoice(activeVoiceKey, rate)
-                    }
-                },
-                label = { Text("Speech rate (0.5 to 3.0)") },
-                supportingText = { Text("Enter a number. Example: 1.0") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true,
-                enabled = speechRateMode == "custom" && customRateEnabled,
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = pitchInput,
-                onValueChange = { value ->
-                    pitchInput = value.filter { it.isDigit() || it == '.' }
-                    pitchInput.toFloatOrNull()?.let { number ->
-                        pitch = number.coerceIn(0.5f, 2f)
-                        settings.setPitchForVoice(activeVoiceKey, pitch)
-                    }
-                },
-                label = { Text("Voice pitch (0.5 to 2.0)") },
-                supportingText = { Text("Enter a number. Example: 1.0") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true,
-                enabled = customPitchEnabled,
-                modifier = Modifier.fillMaxWidth()
-            )
-            if (speechRateMode == "talkback") Text("Speech rate follows the rate requested by TalkBack. Change this in Settings to enable custom voice speed.")
+            SliderSetting("Speech rate", rate, 0.5f..3f, enabled = customRateEnabled) {
+                rate = it
+                settings.setRateForVoice(activeVoiceKey, it)
+            }
+            SliderSetting("Voice pitch", pitch, 0.5f..2f) {
+                pitch = it
+                settings.customPitchEnabled = true
+                settings.setPitchForVoice(activeVoiceKey, it)
+            }
+            if (!customRateEnabled) Text("Speech rate follows the speed requested by TalkBack.")
             if (provider == "piper" || provider == "kokoro") Text("You can save different speed and pitch settings for each downloaded voice in the Downloads tab.")
                 }
             }
