@@ -16,6 +16,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -29,14 +31,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 Surface {
-                    SettingsScreen(settings, installedEngines)
+                    SettingsScreen(settings, installedEngines, SherpaPiperCatalog(this@MainActivity), SherpaPiperModelStore(this@MainActivity))
                 }
             }
         }
     }
 
     @Composable
-    private fun SettingsScreen(settings: Settings, installedEngines: List<Pair<String, String>>) {
+    private fun SettingsScreen(settings: Settings, installedEngines: List<Pair<String, String>>, piperCatalog: SherpaPiperCatalog, piperStore: SherpaPiperModelStore) {
         var provider by remember { mutableStateOf(settings.provider) }
         var voice by remember { mutableStateOf(settings.edgeVoice) }
         var engine by remember { mutableStateOf(settings.systemEngine) }
@@ -47,6 +49,33 @@ class MainActivity : ComponentActivity() {
         var blockSymbols by remember { mutableStateOf(settings.blockSymbols) }
         var replacements by remember { mutableStateOf(settings.replacements) }
         var testEngine by remember { mutableStateOf<TextToSpeech?>(null) }
+        var piperVoices by remember { mutableStateOf(emptyList<SherpaPiperVoice>()) }
+        var piperLanguage by remember { mutableStateOf("") }
+        var piperVoiceId by remember { mutableStateOf(settings.piperVoiceId) }
+        var languageMenuExpanded by remember { mutableStateOf(false) }
+        var voiceMenuExpanded by remember { mutableStateOf(false) }
+        var piperBusy by remember { mutableStateOf(false) }
+        var piperMessage by remember { mutableStateOf("Loading offline voice list...") }
+
+        LaunchedEffect(Unit) {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { piperCatalog.load() }
+            }
+            result.onSuccess { voices ->
+                piperVoices = voices
+                if (piperLanguage.isBlank()) {
+                    piperLanguage = voices.firstOrNull { it.id == piperVoiceId }?.locale
+                        ?: voices.firstOrNull()?.locale.orEmpty()
+                }
+                piperMessage = if (voices.isEmpty()) "No offline voices are available." else
+                    "${voices.size} offline voice choices are available."
+            }.onFailure {
+                piperMessage = it.message ?: "The offline voice list could not be loaded."
+            }
+        }
+
+        val piperLanguages = piperVoices.map { it.locale }.distinct().sorted()
+        val languageVoices = piperVoices.filter { it.locale == piperLanguage }
 
         Column(
             modifier = Modifier
@@ -70,6 +99,10 @@ class MainActivity : ComponentActivity() {
                 provider = "edge"
                 settings.provider = "edge"
             }
+            ChoiceRow("Piper offline voices", provider == "piper") {
+                provider = "piper"
+                settings.provider = "piper"
+            }
             ChoiceRow("Installed phone engine", provider == "system") {
                 provider = "system"
                 settings.provider = "system"
@@ -82,6 +115,86 @@ class MainActivity : ComponentActivity() {
                         voice = item.name
                         settings.edgeVoice = item.name
                     }
+                }
+            } else if (provider == "piper") {
+                Text("Offline voice language", style = MaterialTheme.typography.titleMedium)
+                Box {
+                    Button(
+                        onClick = { languageMenuExpanded = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = piperLanguages.isNotEmpty() && !piperBusy
+                    ) {
+                        Text(
+                            piperLanguages.firstOrNull { it == piperLanguage }
+                                ?.let { java.util.Locale.forLanguageTag(it).getDisplayName() }
+                                ?: "Choose language"
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = languageMenuExpanded,
+                        onDismissRequest = { languageMenuExpanded = false }
+                    ) {
+                        piperLanguages.forEach { code ->
+                            DropdownMenuItem(
+                                text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) },
+                                onClick = {
+                                    piperLanguage = code
+                                    languageMenuExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+
+                Text("Offline voice", style = MaterialTheme.typography.titleMedium)
+                Box {
+                    Button(
+                        onClick = { voiceMenuExpanded = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = languageVoices.isNotEmpty() && !piperBusy
+                    ) {
+                        Text(
+                            languageVoices.firstOrNull { it.id == piperVoiceId }?.let {
+                                "${it.name} — ${it.quality}, ${it.sizeLabel}"
+                            } ?: "Choose an offline voice"
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = voiceMenuExpanded,
+                        onDismissRequest = { voiceMenuExpanded = false }
+                    ) {
+                        languageVoices.forEach { item ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text("${item.name}, ${item.quality} quality, ${item.sizeLabel}")
+                                },
+                                onClick = {
+                                    voiceMenuExpanded = false
+                                    piperBusy = true
+                                    piperMessage = "Preparing ${item.name}..."
+                                    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                                        val result = withContext(Dispatchers.IO) {
+                                            runCatching { piperStore.download(item) }
+                                        }
+                                        result.onSuccess {
+                                            piperVoiceId = item.id
+                                            settings.piperVoiceId = item.id
+                                            provider = "piper"
+                                            settings.provider = "piper"
+                                            piperMessage = "${item.name} is downloaded and selected."
+                                        }.onFailure {
+                                            piperMessage = it.message ?: "This voice could not be downloaded."
+                                        }
+                                        piperBusy = false
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+                Text(piperMessage)
+                if (piperBusy) {
+                    CircularProgressIndicator()
                 }
             } else {
                 Text("Installed engine", style = MaterialTheme.typography.titleMedium)
