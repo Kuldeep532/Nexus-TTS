@@ -18,6 +18,8 @@ class NexusTtsService : TextToSpeechService() {
     private lateinit var pocketStore: PocketTtsModelStore
     private lateinit var supertonicStore: SupertonicModelStore
     private lateinit var supertonic: SupertonicProvider
+    private lateinit var kittenStore: KittenTtsModelStore
+    private lateinit var kitten: KittenTtsProvider
     private lateinit var voiceSamples: VoiceSampleStore
     private var lang = "eng"
     private var country = "USA"
@@ -37,6 +39,8 @@ class NexusTtsService : TextToSpeechService() {
         pocket = PocketTtsProvider(this, pocketStore, { voiceSamples.sampleFile }, { s.performanceMode })
         supertonicStore = SupertonicModelStore(this)
         supertonic = SupertonicProvider(this, supertonicStore, { s.supertonicVoiceSid }, { s.performanceMode })
+        kittenStore = KittenTtsModelStore(this)
+        kitten = KittenTtsProvider(this, kittenStore, { s.kittenVoiceSid }, { s.performanceMode })
     }
 
     private fun installedPiperVoiceIds(): List<String> {
@@ -60,6 +64,7 @@ class NexusTtsService : TextToSpeechService() {
             .firstOrNull { runCatching { it.isO3Language.equals(requested, true) }.getOrDefault(false) }
             ?.language ?: requested.lowercase()
         if (supertonicStore.isInstalled() && normalizedRequested in SupertonicProvider.SUPPORTED_LANGUAGES) return true
+        if (kittenStore.isInstalled() && normalizedRequested in setOf("en", "eng")) return true
         if (voiceSamples.hasSample() && (requested.equals("eng", true) || requested.equals("en", true))) return true
         if (kokoroStore.isInstalled() && KokoroVoices.all.any {
             val locale = Locale.forLanguageTag(it.locale)
@@ -104,6 +109,9 @@ class NexusTtsService : TextToSpeechService() {
         val kokoroVoices = if (kokoroStore.isInstalled()) KokoroVoices.all.map {
             Voice("kokoro:${it.id}", Locale.forLanguageTag(it.locale), Voice.QUALITY_HIGH, Voice.LATENCY_NORMAL, false, emptySet())
         } else emptyList()
+        val kittenVoices = if (kittenStore.isInstalled()) (0..7).map { sid ->
+            Voice("kitten:$sid", Locale.US, Voice.QUALITY_HIGH, Voice.LATENCY_NORMAL, false, emptySet())
+        } else emptyList()
         val supertonicVoices = if (supertonicStore.isInstalled()) (0..9).map { sid ->
             Voice(
                 "supertonic:$sid",
@@ -124,7 +132,7 @@ class NexusTtsService : TextToSpeechService() {
                 emptySet()
             )
         )
-        return systemVoice + offlineVoices + kokoroVoices + pocketVoices + supertonicVoices
+        return systemVoice + offlineVoices + kokoroVoices + pocketVoices + supertonicVoices + kittenVoices
     }
 
     override fun onGetDefaultVoiceNameFor(l: String, c: String?, v: String?): String {
@@ -136,6 +144,10 @@ class NexusTtsService : TextToSpeechService() {
             ?.country ?: c.orEmpty()
         val locale = Locale(languageCode, countryCode)
         if (s.provider == "system") return "system:default"
+        if (s.provider == "kitten" && locale.language.equals("en", true) && kittenStore.isInstalled()) {
+            val saved = s.voiceForLanguage("kitten", "en").toIntOrNull() ?: s.kittenVoiceSid
+            return "kitten:${saved.coerceIn(0, 7)}"
+        }
         if (s.provider == "supertonic" &&
             locale.language.lowercase() in SupertonicProvider.SUPPORTED_LANGUAGES &&
             supertonicStore.isInstalled()) {
@@ -166,6 +178,16 @@ class NexusTtsService : TextToSpeechService() {
 
     override fun onLoadVoice(name: String?): Int {
         if (name.isNullOrBlank()) return TextToSpeech.ERROR
+        if (name.startsWith("kitten:")) {
+            val sid = name.removePrefix("kitten:").toIntOrNull()
+            if (sid != null && sid in 0..7 && kittenStore.isInstalled()) {
+                s.kittenVoiceSid = sid
+                s.setVoiceForLanguage("kitten", "en", sid.toString())
+                s.provider = "kitten"
+                return TextToSpeech.SUCCESS
+            }
+            return TextToSpeech.ERROR
+        }
         if (name == "system:default") {
             s.provider = "system"
             return TextToSpeech.SUCCESS
@@ -214,6 +236,7 @@ class NexusTtsService : TextToSpeechService() {
     override fun onIsValidVoiceName(name: String?): Int =
         if (name != null && (
             name == "system:default" ||
+                (name.startsWith("kitten:") && (name.removePrefix("kitten:").toIntOrNull() ?: -1) in 0..7 && kittenStore.isInstalled()) ||
                 (name == "pocket:custom" && voiceSamples.hasSample()) ||
                 (name.startsWith("supertonic:") && (name.removePrefix("supertonic:").toIntOrNull() ?: -1) in 0..9) ||
                 (name.startsWith("kokoro:") && KokoroVoices.all.any { it.id == name.removePrefix("kokoro:") }) ||
@@ -231,6 +254,7 @@ class NexusTtsService : TextToSpeechService() {
         if (::kokoro.isInitialized) kokoro.release()
         if (::pocket.isInitialized) pocket.release()
         if (::supertonic.isInitialized) supertonic.release()
+        if (::kitten.isInitialized) kitten.release()
         super.onDestroy()
     }
 
@@ -308,6 +332,7 @@ class NexusTtsService : TextToSpeechService() {
             "kokoro" -> s.kokoroVoiceId
             "pocket" -> s.pocketVoiceName
             "supertonic" -> "supertonic:${s.supertonicVoiceSid}"
+            "kitten" -> "kitten:${s.kittenVoiceSid}"
             else -> s.systemVoiceName
         }
 
@@ -320,6 +345,7 @@ class NexusTtsService : TextToSpeechService() {
                 }
                 "kokoro" -> check(kokoroStore.isInstalled()) { "Please download the Kokoro voice pack from the voice library, then choose Use voice." }
                 "supertonic" -> check(supertonicStore.isInstalled()) { "Please download the Supertonic voice pack from the voice library, then choose Use voice." }
+                "kitten" -> check(kittenStore.isInstalled()) { "Please download the Kitten voice pack from the voice library, then choose Use voice." }
                 "pocket" -> {
                     check(voiceSamples.hasSample()) { "Add your personal voice recording before using this voice." }
                     check(pocketStore.isInstalled()) { "Please generate your personal voice first." }
@@ -329,6 +355,14 @@ class NexusTtsService : TextToSpeechService() {
 
         fun chooseLanguageVoice(language: String) {
             when (s.provider) {
+                "kitten" -> {
+                    val saved = s.voiceForLanguage("kitten", language).toIntOrNull()
+                    if (!language.equals("en", true) || !kittenStore.isInstalled() || saved == null) {
+                        s.provider = "system"
+                    } else {
+                        s.kittenVoiceSid = saved.coerceIn(0, 7)
+                    }
+                }
                 "piper" -> {
                     val candidates = piperCatalog.load().filter {
                         localeForPiper(it.id).language.equals(language, true) && piperStore.isInstalled(it)
@@ -394,6 +428,7 @@ class NexusTtsService : TextToSpeechService() {
                 "kokoro" -> KokoroVoices.all.firstOrNull { it.id == originalKokoroVoice }?.locale?.substringBefore('-')
                 "pocket" -> "en"
                 "supertonic" -> originalSupertonicLanguage
+                "kitten" -> "en"
                 else -> s.systemLanguage.substringBefore('-')
             }.orEmpty().ifBlank { requestLocale.language.ifBlank { Locale.getDefault().language } }
             listOf(text to selectedLanguage)
@@ -416,6 +451,7 @@ class NexusTtsService : TextToSpeechService() {
                         "kokoro" -> KokoroVoices.all.firstOrNull { it.id == originalKokoroVoice }?.locale ?: requestTag
                         "pocket" -> "en-US"
                         "supertonic" -> originalSupertonicLanguage
+                        "kitten" -> "en-US"
                         else -> s.systemLanguage.ifBlank { requestTag }
                     }
                 }
@@ -429,6 +465,7 @@ class NexusTtsService : TextToSpeechService() {
                     "kokoro" -> kokoro
                     "pocket" -> pocket
                     "supertonic" -> supertonic
+                    "kitten" -> kitten
                     else -> system
                 }
                 val spoken = selectedProvider.synthesize(
