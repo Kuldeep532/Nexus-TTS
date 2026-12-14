@@ -452,7 +452,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 if (pocketStore.isInstalled()) {
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    Card(onClick = { playLocalVoiceSample("pocket:custom", "en-US") }, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Pocket TTS", style = MaterialTheme.typography.titleMedium)
                             Text("Your personal English voice · About 98 MB")
