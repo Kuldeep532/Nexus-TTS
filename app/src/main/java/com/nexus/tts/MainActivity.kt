@@ -47,6 +47,8 @@ class MainActivity : ComponentActivity() {
         var voice by remember { mutableStateOf(settings.edgeVoice) }
         var edgeLanguage by remember { mutableStateOf(Voices.edge.firstOrNull { it.name == settings.edgeVoice }?.locale ?: "en-US") }
         var engine by remember { mutableStateOf(settings.systemEngine) }
+        var systemLanguage by remember { mutableStateOf(settings.systemLanguage) }
+        val systemVoices = remember { mutableStateListOf<android.speech.tts.Voice>() }
         var settingsTab by remember { mutableStateOf(false) }
         var infoPage by remember { mutableStateOf("") }
         var rate by remember { mutableFloatStateOf(settings.rate) }
@@ -83,7 +85,25 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        DisposableEffect(engine) {
+            systemVoices.clear()
+            lateinit var probe: TextToSpeech
+            probe = TextToSpeech(this@MainActivity, { status ->
+                if (status == TextToSpeech.SUCCESS) {
+                    systemVoices.clear()
+                    systemVoices.addAll(probe.voices?.toList().orEmpty())
+                    if (systemVoices.none { it.locale.toLanguageTag() == systemLanguage }) {
+                        systemLanguage = systemVoices.firstOrNull()?.locale?.toLanguageTag().orEmpty()
+                        settings.systemLanguage = systemLanguage
+                    }
+                }
+            }, engine)
+            onDispose { probe.stop(); probe.shutdown() }
+        }
+
         val piperLanguages = piperVoices.map { it.locale }.distinct().sorted()
+        val systemLanguages = systemVoices.map { it.locale.toLanguageTag() }.distinct().sorted()
+        val selectedSystemVoices = systemVoices.filter { it.locale.toLanguageTag() == systemLanguage }
         val languageVoices = piperVoices.filter { it.locale == piperLanguage }
 
         Column(
@@ -148,7 +168,8 @@ class MainActivity : ComponentActivity() {
                         "edge" -> Voices.edge.firstOrNull { it.name == voice }?.let {
                             java.util.Locale.forLanguageTag(it.locale).getDisplayName()
                         } ?: "English (United States)"
-                        else -> "Manage in phone TTS settings"
+                        else -> systemLanguages.firstOrNull { it == systemLanguage }
+                            ?.let { java.util.Locale.forLanguageTag(it).getDisplayName() } ?: "Choose language"
                     })
                 }
                 DropdownMenu(expanded = languageMenuExpanded, onDismissRequest = { languageMenuExpanded = false }) {
@@ -167,10 +188,16 @@ class MainActivity : ComponentActivity() {
                                 settings.edgeVoice = voice; languageMenuExpanded = false
                             })
                         }
-                        else -> DropdownMenuItem(text = { Text("Open phone language and voice settings") }, onClick = {
-                            languageMenuExpanded = false
-                            startActivity(Intent("com.android.settings.TTS_SETTINGS"))
-                        })
+                        else -> systemLanguages.forEach { code ->
+                            DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
+                                systemLanguage = code
+                                settings.systemLanguage = code
+                                selectedSystemVoices.firstOrNull { it.locale.toLanguageTag() == code }?.let {
+                                    settings.systemVoiceName = it.name
+                                }
+                                languageMenuExpanded = false
+                            })
+                        }
                     }
                 }
             }
@@ -184,7 +211,8 @@ class MainActivity : ComponentActivity() {
                             "${it.name} — ${it.quality}, ${it.sizeLabel}"
                         } ?: "Choose offline voice"
                         "edge" -> Voices.edge.firstOrNull { it.name == voice }?.label ?: "Choose online voice"
-                        else -> installedEngines.firstOrNull { it.first == engine }?.second ?: "Use phone engine voice"
+                        else -> selectedSystemVoices.firstOrNull { it.name == settings.systemVoiceName }?.name
+                            ?: selectedSystemVoices.firstOrNull()?.name ?: "Choose installed voice"
                     })
                 }
                 DropdownMenu(expanded = voiceMenuExpanded, onDismissRequest = { voiceMenuExpanded = false }) {
@@ -208,9 +236,10 @@ class MainActivity : ComponentActivity() {
                                 voice = item.name; settings.edgeVoice = item.name; voiceMenuExpanded = false
                             })
                         }
-                        else -> installedEngines.forEach { (packageName, label) ->
-                            DropdownMenuItem(text = { Text(label) }, onClick = {
-                                engine = packageName; settings.systemEngine = packageName; voiceMenuExpanded = false
+                        else -> selectedSystemVoices.forEach { item ->
+                            DropdownMenuItem(text = { Text(item.name) }, onClick = {
+                                settings.systemVoiceName = item.name
+                                voiceMenuExpanded = false
                             })
                         }
                     }
@@ -220,10 +249,10 @@ class MainActivity : ComponentActivity() {
                 Text(piperMessage)
                 if (piperBusy) CircularProgressIndicator()
             }
-            if (provider == "system") {
-                Text("The selected phone engine manages its own downloaded languages and individual voices.")
+            if (provider == "system" && systemVoices.isEmpty()) {
+                Text("No voices were reported by this engine. Download a voice in Android text-to-speech settings.")
                 OutlinedButton(onClick = { startActivity(Intent("com.android.settings.TTS_SETTINGS")) },
-                    modifier = Modifier.fillMaxWidth()) { Text("Manage phone languages and voices") }
+                    modifier = Modifier.fillMaxWidth()) { Text("Open phone voice settings") }
             }
 
             Text("Speech controls", style = MaterialTheme.typography.titleMedium)
