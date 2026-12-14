@@ -11,7 +11,13 @@ import java.nio.ByteOrder
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.collect
 
-/** On-device Kokoro synthesis using Google's official MediaPipe Tasks Audio API. */
+/**
+ * On-device Kokoro synthesis.
+ *
+ * The model stays initialized between utterances. A background warm-up starts
+ * as soon as Android selects a Kokoro voice, reducing first-speech delay.
+ * Streaming output is forwarded chunk-by-chunk to Android's TTS callback.
+ */
 class KokoroProvider(
     context: Context,
     private val modelStore: KokoroModelStore,
@@ -20,9 +26,34 @@ class KokoroProvider(
 ) : VoiceProvider {
     private val appContext = context.applicationContext
     private val lock = Any()
+
     @Volatile private var task: com.google.mediapipe.tasks.audio.texttospeech.TextToSpeech? = null
     @Volatile private var loadedRate = -1f
     @Volatile private var loadedBucket = -1
+    @Volatile private var warming = false
+
+    /**
+     * Load the model before the first utterance when Android has selected a
+     * Kokoro voice. This is deliberately asynchronous so voice selection
+     * never blocks the Android speech service.
+     */
+    fun warmUp(rate: Float = 1f) {
+        if (!modelStore.isInstalled() || task != null || warming) return
+        synchronized(lock) {
+            if (!modelStore.isInstalled() || task != null || warming) return
+            warming = true
+        }
+        Thread({
+            try {
+                if (modelStore.isInstalled()) getEngine(rate)
+            } catch (_: Exception) {
+                // The normal synthesis path reports a friendly TTS failure
+                // and can retry initialization on the next request.
+            } finally {
+                warming = false
+            }
+        }, "Nexus-Kokoro-Warmup").start()
+    }
 
     override fun synthesize(
         text: String,
@@ -34,10 +65,15 @@ class KokoroProvider(
         isCancelled: () -> Boolean
     ): Boolean {
         if (isCancelled() || !modelStore.isInstalled()) return false
+
+        // Do not reject ordinary devices merely because Android reports less
+        // than 1 GB of currently free RAM. That old threshold disabled Kokoro
+        // on many otherwise capable phones.
         val activityManager = appContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val memoryInfo = ActivityManager.MemoryInfo()
         activityManager.getMemoryInfo(memoryInfo)
-        if (memoryInfo.availMem < 1024L * 1024L * 1024L) return false
+        if (memoryInfo.lowMemory && memoryInfo.availMem < MIN_AVAILABLE_MEMORY) return false
+
         val voiceId = selectedVoiceId()
         if (KokoroVoices.all.none { it.id == voiceId }) return false
 
@@ -52,6 +88,8 @@ class KokoroProvider(
                             engine.cancel()
                         } else {
                             if (!audioStarted) {
+                                // Kokoro returns mono float PCM. The Android
+                                // service normalizes it to its common output rate.
                                 sink.start((chunk.sampleRateHz * pitch.coerceIn(0.7f, 1.4f)).toInt(), 1)
                                 audioStarted = true
                             }
@@ -79,12 +117,14 @@ class KokoroProvider(
                 else -> 64
             }
             if (task != null && loadedRate == safeRate && loadedBucket == bucket) return task!!
+
             task?.close()
             task = null
-            val options = TextToSpeechOptions(
+
+            fun options(delegate: Delegate) = TextToSpeechOptions(
                 BaseOptions.builder()
                     .setModelAssetPath(modelStore.modelFile().absolutePath)
-                    .setDelegate(Delegate.CPU)
+                    .setDelegate(delegate)
                     .build(),
                 selectedVoiceId(),
                 null,
@@ -92,20 +132,31 @@ class KokoroProvider(
                 bucket,
                 appContext.cacheDir.absolutePath
             )
-            com.google.mediapipe.tasks.audio.texttospeech.TextToSpeech.create(options).also {
-                task = it
-                loadedRate = safeRate
-                loadedBucket = bucket
+
+            // GPU accelerates Kokoro's vocoder on supported Android devices.
+            // If the device/runtime cannot create the GPU delegate, retry on CPU.
+            val created = try {
+                com.google.mediapipe.tasks.audio.texttospeech.TextToSpeech.create(options(Delegate.GPU))
+            } catch (_: Exception) {
+                com.google.mediapipe.tasks.audio.texttospeech.TextToSpeech.create(options(Delegate.CPU))
             }
+
+            task = created
+            loadedRate = safeRate
+            loadedBucket = bucket
+            created
         }
 
-    fun cancel() { task?.cancel() }
+    fun cancel() {
+        task?.cancel()
+    }
 
     fun release() = synchronized(lock) {
         task?.close()
         task = null
         loadedRate = -1f
         loadedBucket = -1
+        warming = false
     }
 
     private fun toPcm16(samples: FloatArray, volume: Float): ByteArray {
@@ -116,5 +167,9 @@ class KokoroProvider(
             })
         }
         return output.array()
+    }
+
+    companion object {
+        private const val MIN_AVAILABLE_MEMORY = 300L * 1024L * 1024L
     }
 }
