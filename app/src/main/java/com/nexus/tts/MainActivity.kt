@@ -83,7 +83,7 @@ class MainActivity : ComponentActivity() {
         var kittenMessage by remember { mutableStateOf(if (kittenStore.isInstalled()) "Kitten English voices are ready." else "Download the Kitten voice pack to use these English voices.") }
         var supertonicLanguage by remember { mutableStateOf(settings.supertonicLanguage) }
         var supertonicBusy by remember { mutableStateOf(false) }
-        var supertonicMessage by remember { mutableStateOf(if (supertonicStore.isInstalled()) "Multilingual voices are ready on this phone." else "Choose Download beside a speaker in the Voice Library.") }
+        var supertonicMessage by remember { mutableStateOf(if (supertonicStore.isInstalled()) "Multilingual voices are ready on this phone." else "Choose a language and voice, then download it here.") }
         var voiceSampleReady by remember { mutableStateOf(voiceSamples.hasSample()) }
         var voiceSampleConsent by remember { mutableStateOf(false) }
         var pocketBusy by remember { mutableStateOf(false) }
@@ -249,7 +249,8 @@ class MainActivity : ComponentActivity() {
                             override fun onDone(id: String?) { restoreSelection() }
                             override fun onError(id: String?) { restoreSelection() }
                         })
-                        testEngine?.voice = android.speech.tts.Voice(voiceName, locale, android.speech.tts.Voice.QUALITY_HIGH, android.speech.tts.Voice.LATENCY_NORMAL, false, emptySet())
+                        val matchingVoice = testEngine?.voices?.firstOrNull { it.name == voiceName }
+                        if (matchingVoice != null) testEngine?.voice = matchingVoice else testEngine?.setLanguage(locale)
                         val sampleText = sampleTextForLanguage(locale.toLanguageTag())
                         testEngine?.speak(sampleText, TextToSpeech.QUEUE_FLUSH, null, "nexus-voice-preview")
                     }
@@ -493,9 +494,9 @@ class MainActivity : ComponentActivity() {
                     if (settingsPage == "speech") {
                 Text("Settings", style = MaterialTheme.typography.headlineSmall)
                 OutlinedButton(
-                    onClick = { downloadsTab = true; settingsTab = false },
+                    onClick = { myVoicesTab = true; settingsTab = true; settingsPage = "voices" },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Voice Library and Downloads") }
+                ) { Text("Manage downloaded voices") }
                 Text("Language detection", style = MaterialTheme.typography.titleLarge)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Text("Enable language detection", modifier = Modifier.weight(1f))
@@ -999,12 +1000,12 @@ class MainActivity : ComponentActivity() {
                     })
                     DropdownMenuItem(text = { Text("Kitten Nano 0.2 — English offline (8 voices)") }, onClick = {
                         provider = "kitten"; settings.provider = "kitten"; ttsMenuExpanded = false
-                        if (!kittenStore.isInstalled()) { downloadsTab = true; settingsTab = false; generateVoiceTab = false }
+                        if (!kittenStore.isInstalled()) speechStatus = "Choose a voice, then download it below."
                     })
                     DropdownMenuItem(text = { Text("Supertonic — Offline (31 languages)") }, onClick = {
                         provider = "supertonic"; settings.provider = "supertonic"; ttsMenuExpanded = false
                         supertonicLanguage = settings.supertonicLanguage
-                        if (!supertonicStore.isInstalled()) { downloadsTab = true; settingsTab = false; generateVoiceTab = false }
+                        if (!supertonicStore.isInstalled()) speechStatus = "Choose a language and speaker, then download it below."
                     })
                     DropdownMenuItem(text = { Text("My Voice — Personal voice") }, onClick = {
                         provider = "pocket"; settings.provider = "pocket"; ttsMenuExpanded = false
@@ -1099,7 +1100,7 @@ class MainActivity : ComponentActivity() {
                         "kokoro" -> KokoroVoices.all.firstOrNull { it.id == settings.kokoroVoiceId }?.label ?: "Choose a Kokoro voice"
                         "piper" -> languageVoices.firstOrNull { it.id == settings.voiceForLanguage("piper", piperLanguage) }?.let {
                             "${it.name} — ${it.quality}, ${it.sizeLabel}"
-                        } ?: "Choose a voice in Voice Library"
+                        } ?: "Choose a voice"
                         else -> selectedSystemVoices.firstOrNull { it.name == settings.systemVoiceName }?.name
                             ?: selectedSystemVoices.firstOrNull()?.name ?: "Choose installed voice"
                     })
@@ -1318,10 +1319,8 @@ class MainActivity : ComponentActivity() {
                                 })
                                 testEngine?.setLanguage(java.util.Locale.forLanguageTag(selectedLocale))
                                 val locale = java.util.Locale.forLanguageTag(selectedLocale)
-                                testEngine?.voice = android.speech.tts.Voice(
-                                    selectedVoiceName, locale, android.speech.tts.Voice.QUALITY_HIGH,
-                                    android.speech.tts.Voice.LATENCY_NORMAL, false, emptySet()
-                                )
+                                val matchingVoice = testEngine?.voices?.firstOrNull { it.name == selectedVoiceName }
+                                if (matchingVoice != null) testEngine?.voice = matchingVoice else testEngine?.setLanguage(locale)
                                 val result = testEngine?.speak(sample, TextToSpeech.QUEUE_FLUSH, null, "nexus-screen-test")
                                 if (result == TextToSpeech.ERROR) speechStatus = "आवाज़ शुरू नहीं हो सकी।"
                             } else {
