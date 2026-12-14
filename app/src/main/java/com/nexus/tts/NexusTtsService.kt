@@ -170,8 +170,8 @@ class NexusTtsService : TextToSpeechService() {
         }
         if (name.startsWith("supertonic:")) {
             val sid = name.removePrefix("supertonic:").toIntOrNull()
-            if (sid in 0..9 && supertonicStore.isInstalled()) {
-                s.supertonicVoiceSid = sid!!
+            if (sid != null && sid in 0..9 && supertonicStore.isInstalled()) {
+                s.supertonicVoiceSid = sid
                 s.provider = "supertonic"
                 return TextToSpeech.SUCCESS
             }
@@ -210,7 +210,7 @@ class NexusTtsService : TextToSpeechService() {
         if (name != null && (
             name == "system:default" ||
                 (name == "pocket:custom" && pocketStore.isInstalled() && voiceSamples.hasSample()) ||
-                (name.startsWith("supertonic:") && name.removePrefix("supertonic:").toIntOrNull() in 0..9 && supertonicStore.isInstalled()) ||
+                (name.startsWith("supertonic:") && (name.removePrefix("supertonic:").toIntOrNull() ?: -1) in 0..9 && supertonicStore.isInstalled()) ||
                 (name.startsWith("kokoro:") && kokoroStore.isInstalled() && KokoroVoices.all.any { it.id == name.removePrefix("kokoro:") }) ||
                 (name.startsWith("piper:") && name.removePrefix("piper:") in installedPiperVoiceIds())
             )
