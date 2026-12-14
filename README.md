@@ -20,6 +20,8 @@ Microsoft Edge Read Aloud / unofficial online voice endpoints are not part of th
 
 A license check is a conservative software filter, not a legal opinion or a guarantee of zero legal risk. Keep required attribution and original notices with each voice package. Recheck upstream terms before each release.
 
+**Important Piper runtime notice:** The Android Piper phonemizer dependency (`piper-phonemize` 1.6.1) is GPL-3.0-or-later because it depends on eSpeak NG. Its license text is included at [licenses/PIPER-PHONEMIZE-GPL-3.0.txt](licenses/PIPER-PHONEMIZE-GPL-3.0.txt). This is a material distribution obligation: do not publish an APK until the app's source-availability and license notices have been reviewed for GPL compliance. If the app must remain proprietary/closed-source, this dependency may need to be replaced before release.
+
 ## Simple app experience
 
 - Home shows Engine, Language and Voice selection in that order.
