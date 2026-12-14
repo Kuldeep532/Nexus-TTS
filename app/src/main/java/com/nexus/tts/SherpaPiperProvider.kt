@@ -70,6 +70,7 @@ class SherpaPiperProvider(
                 speed = rate.coerceIn(0.5f, 2.0f),
                 phonemeCodepoints = phonemes
             )
+            synchronized(lock) {
             tts.generateWithConfigAndCallback("", generation) { samples ->
                 if (isCancelled()) {
                     0
@@ -87,6 +88,7 @@ class SherpaPiperProvider(
                 }
             }
             !isCancelled() && audioWritten
+            }
         } catch (_: Exception) {
             false
         }
