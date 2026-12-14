@@ -115,24 +115,11 @@ class MainActivity : ComponentActivity() {
         var piperVoices by remember { mutableStateOf(emptyList<SherpaPiperVoice>()) }
         var piperLanguage by remember { mutableStateOf("") }
         var piperVoiceId by remember { mutableStateOf(settings.piperVoiceId) }
-        var kokoroLanguage by remember {
-            mutableStateOf(
-                settings.voiceForLanguage("kokoro", java.util.Locale.getDefault().language).let { saved ->
-                    KokoroVoices.all.firstOrNull { it.id == saved }?.locale
-                        ?: KokoroVoices.all.firstOrNull { java.util.Locale.forLanguageTag(it.locale).language == java.util.Locale.getDefault().language }?.locale
-                        ?: KokoroVoices.all.firstOrNull { it.id == settings.kokoroVoiceId }?.locale
-                        ?: "en-US"
-                }
-            )
-        }
         var kokoroVoiceId by remember {
-            mutableStateOf(
-                settings.voiceForLanguage("kokoro", kokoroLanguage).ifBlank {
-                    settings.kokoroVoiceId.takeIf { id ->
-                        KokoroVoices.all.any { it.id == id && it.locale == kokoroLanguage }
-                    }.orEmpty()
-                }
-            )
+            mutableStateOf(settings.kokoroVoiceId.takeIf { id -> KokoroVoices.all.any { it.id == id } } ?: "af_heart")
+        }
+        var kokoroLanguage by remember {
+            mutableStateOf(KokoroVoices.all.firstOrNull { it.id == kokoroVoiceId }?.locale ?: "en-US")
         }
         var kokoroBusy by remember { mutableStateOf(false) }
         var kokoroMessage by remember { mutableStateOf(if (kokoroStore.isInstalled()) "Kokoro voice model is ready." else "Kokoro voice model is not downloaded.") }
@@ -197,8 +184,7 @@ class MainActivity : ComponentActivity() {
 
         val piperLanguages = piperVoices.map { it.locale }.distinct().sorted()
         val supertonicLanguages = listOf("ar","bg","hr","cs","da","nl","en","et","fi","fr","de","el","hi","hu","id","it","ja","ko","lv","lt","pl","pt","ro","ru","sk","sl","es","sv","tr","uk","vi")
-        val kokoroLanguages = KokoroVoices.all.map { it.locale }.distinct().sorted()
-        val kokoroLanguageVoices = KokoroVoices.all.filter { it.locale == kokoroLanguage }
+        val kokoroLanguageVoices = KokoroVoices.all
         val systemLanguages = (systemVoices.map { it.locale.toLanguageTag() } + systemLanguage + java.util.Locale.getDefault().toLanguageTag()).distinct().sorted()
         val selectedSystemVoices = systemVoices.filter { it.locale.toLanguageTag() == systemLanguage }
         val languageVoices = piperVoices.filter { it.locale == piperLanguage && piperStore.isInstalled(it) }
@@ -709,61 +695,46 @@ class MainActivity : ComponentActivity() {
                 if (kittenBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 Text(kittenMessage)
                 Divider()
-                Text("Kokoro · 54 voices", style = MaterialTheme.typography.titleMedium)
-                var kokoroBrowseLanguageExpanded by remember { mutableStateOf(false) }
+                Text("Kokoro · 54 offline voices", style = MaterialTheme.typography.titleMedium)
+                Text("Choose one voice. The first download installs the shared Kokoro model, which contains all 54 voice profiles. After that, you can switch voices without downloading the model again.")
                 var kokoroBrowseVoiceExpanded by remember { mutableStateOf(false) }
                 Box {
-                    OutlinedButton(onClick = { kokoroBrowseLanguageExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(java.util.Locale.forLanguageTag(kokoroLanguage).getDisplayName())
-                    }
-                    DropdownMenu(expanded = kokoroBrowseLanguageExpanded, onDismissRequest = { kokoroBrowseLanguageExpanded = false }) {
-                        kokoroLanguages.forEach { code ->
-                            DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code.replace('_', '-')).getDisplayName()) }, onClick = {
-                                kokoroLanguage = code
-                                val saved = settings.voiceForLanguage("kokoro", code)
-                                kokoroVoiceId = saved.ifBlank {
-                                    settings.kokoroVoiceId.takeIf { id -> KokoroVoices.all.any { it.id == id && it.locale == code } }.orEmpty()
-                                }
-                                kokoroBrowseLanguageExpanded = false
-                            })
-                        }
-                    }
-                }
-                Box {
                     OutlinedButton(onClick = { kokoroBrowseVoiceExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(kokoroLanguageVoices.firstOrNull { it.id == kokoroVoiceId }?.label ?: "Choose a Kokoro voice")
+                        Text(KokoroVoices.all.firstOrNull { it.id == kokoroVoiceId }?.label ?: "Choose a Kokoro voice")
                     }
                     DropdownMenu(expanded = kokoroBrowseVoiceExpanded, onDismissRequest = { kokoroBrowseVoiceExpanded = false }) {
-                        kokoroLanguageVoices.forEach { item ->
-                            DropdownMenuItem(text = { Text(item.label) }, onClick = {
+                        KokoroVoices.all.forEach { item ->
+                            DropdownMenuItem(text = { Text("${item.label} — ${java.util.Locale.forLanguageTag(item.locale).getDisplayLanguage()}") }, onClick = {
                                 kokoroVoiceId = item.id
+                                kokoroLanguage = item.locale
                                 settings.kokoroVoiceId = item.id
                                 settings.setVoiceForLanguage("kokoro", item.locale, item.id)
                                 kokoroBrowseVoiceExpanded = false
                                 if (kokoroStore.isInstalled()) playLocalVoiceSample("kokoro:${item.id}", item.locale)
-                                else kokoroMessage = "Download Kokoro to hear this voice."
+                                else kokoroMessage = "Download this Kokoro voice pack to hear the selected voice."
                             })
                         }
                     }
                 }
                 if (!kokoroStore.isInstalled()) {
-                    OutlinedButton(enabled = !kokoroBusy, onClick = {
+                    OutlinedButton(enabled = !kokoroBusy && KokoroVoices.all.any { it.id == kokoroVoiceId }, onClick = {
                         kokoroBusy = true
                         scope.launch {
                             val result = withContext(Dispatchers.IO) { runCatching { kokoroStore.download() } }
-                            kokoroMessage = if (result.isSuccess) "Kokoro voice is ready." else "Download नहीं हो सका। इंटरनेट और खाली जगह जाँचकर फिर कोशिश करें।"
+                            kokoroMessage = if (result.isSuccess) "Kokoro voice pack is downloaded. Select Use Voice to activate the chosen voice." else "Download नहीं हो सका। इंटरनेट और खाली जगह जाँचकर फिर कोशिश करें।"
                             kokoroBusy = false
                         }
-                    }, modifier = Modifier.fillMaxWidth()) { Text(if (kokoroBusy) "Downloading…" else "Download Kokoro") }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(if (kokoroBusy) "Downloading…" else "Download selected voice") }
                 } else {
                     OutlinedButton(onClick = {
                         settings.kokoroVoiceId = kokoroVoiceId
+                        kokoroLanguage = KokoroVoices.all.first { it.id == kokoroVoiceId }.locale
                         settings.setVoiceForLanguage("kokoro", kokoroLanguage, kokoroVoiceId)
                         settings.provider = "kokoro"
                         provider = "kokoro"
                         downloadsTab = false
-                    }, modifier = Modifier.fillMaxWidth(), enabled = kokoroLanguageVoices.any { it.id == kokoroVoiceId }) {
-                        Text("Use selected Kokoro voice")
+                    }, modifier = Modifier.fillMaxWidth(), enabled = KokoroVoices.all.any { it.id == kokoroVoiceId }) {
+                        Text("Use selected voice")
                     }
                 }
                 if (kokoroBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
