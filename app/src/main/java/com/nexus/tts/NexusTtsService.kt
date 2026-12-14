@@ -54,6 +54,7 @@ class NexusTtsService : TextToSpeechService() {
     }
 
     private fun supportsLanguage(requested: String): Boolean {
+        if (requested.isNotBlank() && s.provider != "system") return true
         if (s.provider == "system" && requested.isNotBlank()) return true
         val normalizedRequested = Locale.getAvailableLocales()
             .firstOrNull { runCatching { it.isO3Language.equals(requested, true) }.getOrDefault(false) }
@@ -141,10 +142,10 @@ class NexusTtsService : TextToSpeechService() {
         }
         if (s.provider == "piper") {
             val installed = installedPiperVoiceIds()
-            val selected = s.piperVoiceId.takeIf { it in installed }
-            val matching = selected?.takeIf {
-                localeForPiper(it).language.equals(locale.language, true)
-            } ?: installed.firstOrNull {
+            val selected = s.piperVoiceId.takeIf {
+                it.isNotBlank() && localeForPiper(it).language.equals(locale.language, true)
+            }
+            val matching = selected ?: installed.firstOrNull {
                 localeForPiper(it).language.equals(locale.language, true)
             }
             if (matching != null) return "piper:$matching"
