@@ -7,6 +7,8 @@ class Settings(ctx: Context) {
     var edgeVoice: String get() = sp.getString("edgeVoice", "en-US-AriaNeural")!!; set(v) = sp.edit().putString("edgeVoice", v).apply()
     var piperVoiceId: String get() = sp.getString("piperVoiceId", "")!!; set(v) = sp.edit().putString("piperVoiceId", v).apply()
     var systemEngine: String get() = sp.getString("systemEngine", "com.google.android.tts")!!; set(v) = sp.edit().putString("systemEngine", v).apply()
+    var systemVoiceName: String get() = sp.getString("systemVoiceName", "")!!; set(v) = sp.edit().putString("systemVoiceName", v).apply()
+    var systemLanguage: String get() = sp.getString("systemLanguage", "en-US")!!; set(v) = sp.edit().putString("systemLanguage", v).apply()
     var rate: Float get() = sp.getFloat("rate", 1f); set(v) = sp.edit().putFloat("rate", v).apply()
     var pitch: Float get() = sp.getFloat("pitch", 1f); set(v) = sp.edit().putFloat("pitch", v).apply()
     var volume: Float get() = sp.getFloat("volume", 1f); set(v) = sp.edit().putFloat("volume", v).apply()
