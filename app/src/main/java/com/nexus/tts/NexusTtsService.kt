@@ -172,11 +172,11 @@ class NexusTtsService : TextToSpeechService() {
             return "pocket:custom"
         }
         if (s.provider == "kokoro" && kokoroStore.isInstalled()) {
-            val saved = s.voiceForLanguage("kokoro", locale.language)
-            val matching = KokoroVoices.all.firstOrNull {
-                it.id == saved && Locale.forLanguageTag(it.locale).language.equals(locale.language, true)
-            }
-            if (matching != null) return "kokoro:${matching.id}"
+            // Kokoro voice selection is explicit in Nexus TTS. Do not silently
+            // switch back to the phone voice just because Android requested a
+            // different default locale; the selected voice carries its locale.
+            val selected = KokoroVoices.all.firstOrNull { it.id == s.kokoroVoiceId }
+            if (selected != null) return "kokoro:${selected.id}"
         }
         return "system:default"
     }
