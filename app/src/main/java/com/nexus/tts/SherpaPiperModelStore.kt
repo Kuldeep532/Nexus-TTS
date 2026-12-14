@@ -156,9 +156,12 @@ class SherpaPiperModelStore(context: Context) {
             ?: error("The Piper voice license could not be confirmed. This voice was not installed.")
 
         val normalized = license.lowercase().replace(Regex("[^a-z0-9]"), "")
-        val allowed = normalized in setOf(
-            "cc0", "cc01", "ccby30", "ccby40", "mit", "apache20", "bsd3clause"
-        )
+        val allowed = normalized == "mit" ||
+            normalized.startsWith("cc0") ||
+            normalized.startsWith("ccby30") ||
+            normalized.startsWith("ccby40") ||
+            normalized.startsWith("apache20") ||
+            normalized.startsWith("bsd3clause")
         val hasRestrictedLineage = text.contains("lessac", ignoreCase = true)
         require(allowed && !hasRestrictedLineage) {
             "This Piper voice has restricted or unverified usage terms, so it was not installed. Please choose another voice."
