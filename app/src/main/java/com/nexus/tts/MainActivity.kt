@@ -117,7 +117,9 @@ class MainActivity : ComponentActivity() {
         var kokoroVoiceId by remember {
             mutableStateOf(
                 settings.voiceForLanguage("kokoro", kokoroLanguage).ifBlank {
-                    KokoroVoices.all.firstOrNull { it.locale == kokoroLanguage }?.id ?: settings.kokoroVoiceId
+                    settings.kokoroVoiceId.takeIf { id ->
+                        KokoroVoices.all.any { it.id == id && it.locale == kokoroLanguage }
+                    }.orEmpty()
                 }
             )
         }
