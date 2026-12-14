@@ -10,11 +10,11 @@ import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Forwards synthesis to an installed phone engine.
- * Audio is streamed from a temporary WAV file in small blocks to avoid loading
- * an entire long utterance into memory.
+ * Uses a voice already installed on the phone. Long text is divided into
+ * manageable sections and streamed to the speech service one section at a time.
  */
 class SystemProvider(
     private val ctx: Context,
@@ -35,15 +35,14 @@ class SystemProvider(
         if (pkg == ctx.packageName || isCancelled()) return false
 
         val ready = CountDownLatch(1)
-        var initOk = false
+        val initialized = AtomicBoolean(false)
         val tts = TextToSpeech(ctx, { status ->
-            initOk = status == TextToSpeech.SUCCESS
+            initialized.set(status == TextToSpeech.SUCCESS)
             ready.countDown()
         }, pkg)
-        val output = File(ctx.cacheDir, "nexus-speech-${UUID.randomUUID()}.wav")
 
         try {
-            if (!ready.await(8, TimeUnit.SECONDS) || !initOk || isCancelled()) return false
+            if (!ready.await(10, TimeUnit.SECONDS) || !initialized.get() || isCancelled()) return false
 
             val requestedLocale = Locale.forLanguageTag(lang.ifBlank { "en-US" })
             val requestedVoice = voiceName()
@@ -66,53 +65,115 @@ class SystemProvider(
             tts.setSpeechRate(rate.coerceIn(0.5f, 3f))
             tts.setPitch(pitch.coerceIn(0.5f, 2f))
 
-            val finished = CountDownLatch(1)
-            var succeeded = false
-            tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                override fun onStart(utteranceId: String?) = Unit
-                override fun onDone(utteranceId: String?) {
-                    succeeded = true
-                    finished.countDown()
-                }
-                @Deprecated("Deprecated by Android")
-                override fun onError(utteranceId: String?) {
-                    finished.countDown()
-                }
-                override fun onError(utteranceId: String?, errorCode: Int) {
-                    finished.countDown()
-                }
-            })
-
             val parameters = Bundle().apply {
                 putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume.coerceIn(0f, 1f))
             }
-            val utteranceId = UUID.randomUUID().toString()
-            if (tts.synthesizeToFile(text, parameters, output, utteranceId) != TextToSpeech.SUCCESS) {
-                return false
-            }
+            var audioFormat: Pair<Int, Int>? = null
+            val chunks = splitText(text)
+            if (chunks.isEmpty()) return false
 
-            while (!finished.await(100, TimeUnit.MILLISECONDS)) {
+            for (chunk in chunks) {
                 if (isCancelled()) {
                     tts.stop()
                     return false
                 }
-            }
-            if (!succeeded || isCancelled() || !output.isFile || output.length() < 44L) return false
 
-            return streamPcmWave(output, sink, isCancelled)
+                val output = File(ctx.cacheDir, "nexus-speech-${UUID.randomUUID()}.wav")
+                try {
+                    val finished = CountDownLatch(1)
+                    val succeeded = AtomicBoolean(false)
+                    val utteranceId = UUID.randomUUID().toString()
+                    tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                        override fun onStart(id: String?) = Unit
+                        override fun onDone(id: String?) {
+                            succeeded.set(true)
+                            finished.countDown()
+                        }
+                        @Deprecated("Deprecated by Android")
+                        override fun onError(id: String?) {
+                            finished.countDown()
+                        }
+                        override fun onError(id: String?, errorCode: Int) {
+                            finished.countDown()
+                        }
+                    })
+
+                    if (tts.synthesizeToFile(chunk, parameters, output, utteranceId) != TextToSpeech.SUCCESS) {
+                        return false
+                    }
+
+                    while (!finished.await(100, TimeUnit.MILLISECONDS)) {
+                        if (isCancelled()) {
+                            tts.stop()
+                            return false
+                        }
+                    }
+                    if (!succeeded.get() || isCancelled() || !output.isFile || output.length() < 44L) {
+                        return false
+                    }
+                    audioFormat = streamPcmWave(output, sink, isCancelled, audioFormat)
+                        ?: return false
+                } finally {
+                    output.delete()
+                }
+            }
+            return audioFormat != null && !isCancelled()
         } catch (_: Exception) {
             return false
         } finally {
-            output.delete()
             runCatching { tts.stop() }
             tts.shutdown()
         }
     }
 
-    private fun streamPcmWave(file: File, sink: PcmSink, isCancelled: () -> Boolean): Boolean {
+    private fun splitText(source: String, maxLength: Int = 2600): List<String> {
+        val result = ArrayList<String>()
+        val current = StringBuilder()
+        val sentences = source.trim().split(Regex("(?<=[.!?।])\\s+")).filter { it.isNotBlank() }
+
+        for (sentence in sentences) {
+            val words = sentence.split(Regex("\\s+"))
+            for (word in words) {
+                val extra = word.length + if (current.isEmpty()) 0 else 1
+                if (current.isNotEmpty() && current.length + extra > maxLength) {
+                    result += current.toString()
+                    current.clear()
+                }
+                if (word.length > maxLength) {
+                    var offset = 0
+                    while (offset < word.length) {
+                        val end = minOf(offset + maxLength, word.length)
+                        val part = word.substring(offset, end)
+                        if (current.isNotEmpty()) {
+                            result += current.toString()
+                            current.clear()
+                        }
+                        if (end < word.length) result += part else current.append(part)
+                        offset = end
+                    }
+                } else {
+                    if (current.isNotEmpty()) current.append(' ')
+                    current.append(word)
+                }
+            }
+            if (current.length >= maxLength - 200) {
+                result += current.toString()
+                current.clear()
+            }
+        }
+        if (current.isNotEmpty()) result += current.toString()
+        return result
+    }
+
+    private fun streamPcmWave(
+        file: File,
+        sink: PcmSink,
+        isCancelled: () -> Boolean,
+        previousFormat: Pair<Int, Int>?
+    ): Pair<Int, Int>? {
         RandomAccessFile(file, "r").use { input ->
             require(readAscii(input, 4) == "RIFF")
-            input.readIntLE() // RIFF size
+            input.readIntLE()
             require(readAscii(input, 4) == "WAVE")
 
             var channels = 0
@@ -134,8 +195,8 @@ class SystemProvider(
                         audioFormat = input.readUnsignedShortLE()
                         channels = input.readUnsignedShortLE()
                         sampleRate = input.readIntLE()
-                        input.readIntLE() // byte rate
-                        input.readUnsignedShortLE() // block alignment
+                        input.readIntLE()
+                        input.readUnsignedShortLE()
                         bitsPerSample = input.readUnsignedShortLE()
                     }
                     "data" -> {
@@ -150,7 +211,12 @@ class SystemProvider(
             require(audioFormat == 1 && bitsPerSample == 16)
             require(channels in 1..2 && sampleRate in 8000..96000)
             require(dataOffset >= 0L && dataLength > 0L)
-            sink.start(sampleRate, channels)
+            val currentFormat = sampleRate to channels
+            if (previousFormat == null) {
+                sink.start(sampleRate, channels)
+            } else {
+                require(previousFormat == currentFormat)
+            }
 
             input.seek(dataOffset)
             val buffer = ByteArray(32 * 1024)
@@ -161,7 +227,7 @@ class SystemProvider(
                 sink.write(buffer, 0, count)
                 remaining -= count
             }
-            return remaining == 0L && !isCancelled()
+            return if (remaining == 0L && !isCancelled()) currentFormat else null
         }
     }
 
