@@ -416,6 +416,7 @@ class NexusTtsService : TextToSpeechService() {
                 val nextLanguage = when {
                     block == Character.UnicodeBlock.DEVANAGARI -> "hi"
                     character.isLetter() && block == Character.UnicodeBlock.BASIC_LATIN -> "en"
+                    character.isLetter() -> primaryLanguage
                     else -> null
                 }
                 if (nextLanguage != null && nextLanguage != currentLanguage && current.isNotEmpty()) flush()
@@ -428,16 +429,17 @@ class NexusTtsService : TextToSpeechService() {
 
         val useCustomRate = s.speechRateMode == "custom" && s.customRateEnabled
         val requestedMode = s.languageMode
-        val detectionEnabled = s.languageDetectionEnabled
-        val segments = if (detectionEnabled && requestedMode == "mixed") {
+        val forceDetection = requestLocale.language.equals("zxx", true)
+        val detectionEnabled = s.languageDetectionEnabled || forceDetection
+        val effectiveMode = if (forceDetection) "mixed" else requestedMode
+        val segments = if (detectionEnabled && effectiveMode == "mixed") {
             scriptSegments(text)
-        } else if (detectionEnabled && requestedMode == "auto") {
+        } else if (detectionEnabled && effectiveMode == "auto") {
             val hindiCount = text.count { Character.UnicodeBlock.of(it) == Character.UnicodeBlock.DEVANAGARI }
             val englishCount = text.count { it.isLetter() && Character.UnicodeBlock.of(it) == Character.UnicodeBlock.BASIC_LATIN }
-            listOf(text to if (hindiCount > englishCount) "hi" else "en")
+            listOf(text to if (hindiCount > englishCount) "hi" else s.preferredLanguage)
         } else {
-            val selectedLanguage = s.preferredLanguage
-            listOf(text to selectedLanguage)
+            listOf(text to s.preferredLanguage)
         }
 
         var success = true
@@ -450,7 +452,7 @@ class NexusTtsService : TextToSpeechService() {
                 s.supertonicLanguage = originalSupertonicLanguage
                 val synthesisLanguage = if (language in setOf("hi", "en")) language
                     else if (s.otherLanguageBehavior == "primary") s.preferredLanguage else language
-                if (detectionEnabled && requestedMode in setOf("auto", "mixed")) {
+                if (detectionEnabled && effectiveMode in setOf("auto", "mixed")) {
                     chooseLanguageVoice(synthesisLanguage)
                 } else if (!detectionEnabled) {
                     chooseLanguageVoice(s.preferredLanguage)
