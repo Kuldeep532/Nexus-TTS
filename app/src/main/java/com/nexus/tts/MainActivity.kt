@@ -73,7 +73,7 @@ class MainActivity : ComponentActivity() {
         var supertonicVoiceSid by remember { mutableIntStateOf(settings.supertonicVoiceSid) }
         var supertonicLanguage by remember { mutableStateOf(settings.supertonicLanguage) }
         var supertonicBusy by remember { mutableStateOf(false) }
-        var supertonicMessage by remember { mutableStateOf(if (supertonicStore.isInstalled()) "Multilingual voices are ready on this phone." else "Download the multilingual voice pack to use these voices offline.") }
+        var supertonicMessage by remember { mutableStateOf(if (supertonicStore.isInstalled()) "Multilingual voices are ready on this phone." else "The voice pack downloads automatically the first time you generate speech.") }
         var speechRateMenuExpanded by remember { mutableStateOf(false) }
         var voiceProfileName by remember { mutableStateOf(settings.pocketVoiceName) }
         var voiceSampleReady by remember { mutableStateOf(voiceSamples.hasSample()) }
@@ -82,7 +82,7 @@ class MainActivity : ComponentActivity() {
         var pocketProgress by remember { mutableFloatStateOf(0f) }
         var pocketMessage by remember { mutableStateOf(
             if (voiceSamples.hasSample() && pocketStore.isInstalled()) "Your voice sample and offline model are ready."
-            else if (voiceSamples.hasSample()) "Your voice sample is saved on this phone. Download the model to create your offline voice."
+            else if (voiceSamples.hasSample()) "Your voice sample is saved on this phone. The model downloads automatically the first time you generate speech."
             else "Choose a clean WAV recording to begin."
         ) }
         var infoPage by remember { mutableStateOf("") }
@@ -373,7 +373,7 @@ class MainActivity : ComponentActivity() {
                 Text("Pocket TTS currently creates personal voices in English. Supertonic 3 provides additional offline languages and ready-made voices.")
             } else if (downloadsTab) {
                 Text("Voice Library", style = MaterialTheme.typography.headlineSmall)
-                Text("Listen to a voice sample first. Download only the voices you want.")
+                Text("Tap a voice to play it. Its model downloads automatically the first time you use it.")
 
                 Text("Downloaded voices", style = MaterialTheme.typography.titleLarge)
                 val downloadedVoices = piperVoices.filter { piperStore.isInstalled(it) }
@@ -493,8 +493,8 @@ class MainActivity : ComponentActivity() {
                 }
 
                 Divider()
-                Text("Try voices before downloading", style = MaterialTheme.typography.titleLarge)
-                Text("Each Test button opens a published sample of that voice. You can listen before using your phone storage.")
+                Text("Explore voices", style = MaterialTheme.typography.titleLarge)
+                Text("Preview samples are available. Tapping a voice inside the library starts its first-use download and plays it when ready.")
 
                 Text("Supertonic 3 · 10 built-in speakers", style = MaterialTheme.typography.titleMedium)
                 Text("31 languages · 145 MB model pack · Offline after download")
