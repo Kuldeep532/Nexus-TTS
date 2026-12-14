@@ -244,6 +244,8 @@ class MainActivity : ComponentActivity() {
                                 settings.systemVoiceName = savedSystemVoice
                                 settings.supertonicLanguage = savedSupertonicLanguage
                                 settings.setVoiceForLanguage(previewEngineKey, previewLanguageKey, savedMappedVoice)
+                                runCatching { testEngine?.stop(); testEngine?.shutdown() }
+                                testEngine = null
                             }
                             override fun onStart(id: String?) {}
                             override fun onDone(id: String?) { restoreSelection() }
@@ -1331,10 +1333,14 @@ class MainActivity : ComponentActivity() {
                                     override fun onDone(id: String?) {
                                         speechPlaying = false
                                         speechStatus = "परीक्षण पूरा हुआ।"
+                                        runCatching { testEngine?.shutdown() }
+                                        testEngine = null
                                     }
                                     override fun onError(id: String?) {
                                         speechPlaying = false
                                         speechStatus = "आवाज़ नहीं चल सकी।"
+                                        runCatching { testEngine?.shutdown() }
+                                        testEngine = null
                                     }
                                 })
                                 testEngine?.setLanguage(java.util.Locale.forLanguageTag(selectedLocale))
