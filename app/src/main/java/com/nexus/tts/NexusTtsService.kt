@@ -357,6 +357,10 @@ class NexusTtsService : TextToSpeechService() {
                     }
                 }
                 "pocket" -> if (!language.equals("en", true) || !pocketStore.isInstalled()) s.provider = "system"
+                "system" -> {
+                    val saved = s.voiceForLanguage("system", language)
+                    if (saved.isNotBlank()) s.systemVoiceName = saved
+                }
             }
         }
 
