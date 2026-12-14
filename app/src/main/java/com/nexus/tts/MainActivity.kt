@@ -868,6 +868,8 @@ class MainActivity : ComponentActivity() {
                         "piper" -> "Piper — Offline"
                         "kokoro" -> "Kokoro — Offline"
                         "kitten" -> "Kitten Nano 0.2 — English offline"
+                        "supertonic" -> "Supertonic — Offline"
+                        "pocket" -> "My Voice — Personal voice"
                         "system" -> installedEngines.firstOrNull { it.first == engine }?.second ?: "Installed phone engine"
                         else -> "Installed phone engine"
                     })
@@ -1007,7 +1009,7 @@ class MainActivity : ComponentActivity() {
                         "pocket" -> {
                             if (pocketStore.isInstalled() && voiceSamples.hasSample()) voiceMenuExpanded = true
                             else {
-                                downloadsTab = false
+
                                 settingsTab = false
                                 generateVoiceTab = true
                             }
@@ -1110,9 +1112,17 @@ class MainActivity : ComponentActivity() {
                                 if (result.isSuccess) settings.setVoiceForLanguage("piper", selected.locale, selected.id)
                                 piperBusy = false
                             }
-                        }, modifier = Modifier.fillMaxWidth()) { Text(if (piperBusy) "Downloading voice…" else "Download selected voice") }
+                        }, modifier = Modifier.fillMaxWidth()) { Text(if (piperBusy) "Downloading voice…" else "Download Voice") }
                         if (piperBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                         Text(piperMessage)
+                    } else if (selected != null) {
+                        Button(onClick = {
+                            piperVoiceId = selected.id
+                            settings.piperVoiceId = selected.id
+                            settings.setVoiceForLanguage("piper", selected.locale, selected.id)
+                            provider = "piper"; settings.provider = "piper"
+                            speechStatus = "This voice is ready and selected."
+                        }, modifier = Modifier.fillMaxWidth()) { Text("Use This Voice") }
                     }
                 }
                 "kokoro" -> if (!kokoroStore.isInstalled()) {
@@ -1123,9 +1133,16 @@ class MainActivity : ComponentActivity() {
                             kokoroMessage = if (result.isSuccess) "Kokoro voice is ready." else result.exceptionOrNull()?.message ?: "Voice download failed."
                             kokoroBusy = false
                         }
-                    }, modifier = Modifier.fillMaxWidth()) { Text(if (kokoroBusy) "Downloading voice engine…" else "Download selected voice") }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(if (kokoroBusy) "Downloading voice…" else "Download Voice") }
                     if (kokoroBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     Text(kokoroMessage)
+                } else {
+                    Button(onClick = {
+                        settings.kokoroVoiceId = kokoroVoiceId
+                        settings.setVoiceForLanguage("kokoro", kokoroLanguage, kokoroVoiceId)
+                        provider = "kokoro"; settings.provider = "kokoro"
+                        speechStatus = "This voice is ready and selected."
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Use This Voice") }
                 }
                 "supertonic" -> if (!supertonicStore.isInstalled()) {
                     Button(enabled = !supertonicBusy, onClick = {
@@ -1135,9 +1152,17 @@ class MainActivity : ComponentActivity() {
                             supertonicMessage = if (result.isSuccess) "Selected language voice is ready." else result.exceptionOrNull()?.message ?: "Voice download failed."
                             supertonicBusy = false
                         }
-                    }, modifier = Modifier.fillMaxWidth()) { Text(if (supertonicBusy) "Downloading voice…" else "Download selected language voice") }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(if (supertonicBusy) "Downloading voice…" else "Download Voice") }
                     if (supertonicBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     Text(supertonicMessage)
+                } else {
+                    Button(onClick = {
+                        settings.supertonicVoiceSid = supertonicVoiceSid
+                        settings.supertonicLanguage = supertonicLanguage
+                        settings.setVoiceForLanguage("supertonic", supertonicLanguage, supertonicVoiceSid.toString())
+                        provider = "supertonic"; settings.provider = "supertonic"
+                        speechStatus = "This voice is ready and selected."
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Use This Voice") }
                 }
                 "kitten" -> if (!kittenStore.isInstalled()) {
                     Button(enabled = !kittenBusy, onClick = {
@@ -1147,9 +1172,16 @@ class MainActivity : ComponentActivity() {
                             kittenMessage = if (result.isSuccess) "English voice is ready." else result.exceptionOrNull()?.message ?: "Voice download failed."
                             kittenBusy = false
                         }
-                    }, modifier = Modifier.fillMaxWidth()) { Text(if (kittenBusy) "Downloading voice…" else "Download selected English voice") }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(if (kittenBusy) "Downloading voice…" else "Download Voice") }
                     if (kittenBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     Text(kittenMessage)
+                } else {
+                    Button(onClick = {
+                        settings.kittenVoiceSid = kittenVoiceSid
+                        settings.setVoiceForLanguage("kitten", "en", kittenVoiceSid.toString())
+                        provider = "kitten"; settings.provider = "kitten"
+                        speechStatus = "This voice is ready and selected."
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Use This Voice") }
                 }
             }
             Text("Currently in use: " + when (provider) {
@@ -1250,7 +1282,7 @@ class MainActivity : ComponentActivity() {
           }
           NavigationBar {
               NavigationBarItem(
-                  selected = !settingsTab && !generateVoiceTab && !downloadsTab && !myVoicesTab,
+                  selected = !settingsTab && !generateVoiceTab && !myVoicesTab,
                   onClick = { settingsTab = false; generateVoiceTab = false; myVoicesTab = false },
                   icon = { Text("TTS") },
                   label = { Text("Configure") }
@@ -1261,7 +1293,7 @@ class MainActivity : ComponentActivity() {
                       myVoicesTab = true
                       settingsTab = true
                       settingsPage = "voices"
-                      downloadsTab = false
+
                       generateVoiceTab = false
                       managedVoiceId = ""
                   },
@@ -1281,7 +1313,7 @@ class MainActivity : ComponentActivity() {
                       settingsPage = "speech"
                       managedVoiceId = ""
                       generateVoiceTab = false
-                      downloadsTab = false
+
                       myVoicesTab = false
                   },
                   icon = { Text("SET") },
