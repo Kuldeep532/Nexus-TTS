@@ -1112,7 +1112,7 @@ class MainActivity : ComponentActivity() {
                             settingsTab = false
                             generateVoiceTab = false
                         }
-                        "kitten" -> { if (kittenStore.isInstalled()) voiceMenuExpanded = true else downloadsTab = true }
+                        "kitten" -> { downloadsTab = true; settingsTab = false; generateVoiceTab = false }
                         "pocket" -> {
                             if (pocketStore.isInstalled() && voiceSamples.hasSample()) voiceMenuExpanded = true
                             else {
