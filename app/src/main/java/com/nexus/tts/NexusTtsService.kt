@@ -437,7 +437,11 @@ class NexusTtsService : TextToSpeechService() {
         } else if (detectionEnabled && effectiveMode == "auto") {
             val hindiCount = text.count { Character.UnicodeBlock.of(it) == Character.UnicodeBlock.DEVANAGARI }
             val englishCount = text.count { it.isLetter() && Character.UnicodeBlock.of(it) == Character.UnicodeBlock.BASIC_LATIN }
-            listOf(text to if (hindiCount > englishCount) "hi" else s.preferredLanguage)
+            listOf(text to when {
+                hindiCount > englishCount -> "hi"
+                englishCount > hindiCount -> "en"
+                else -> s.preferredLanguage
+            })
         } else {
             listOf(text to s.preferredLanguage)
         }
