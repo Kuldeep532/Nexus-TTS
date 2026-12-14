@@ -12,7 +12,8 @@ import java.nio.ByteOrder
 class KokoroProvider(
     context: Context,
     private val modelStore: KokoroModelStore,
-    private val selectedVoiceId: () -> String
+    private val selectedVoiceId: () -> String,
+    private val performanceMode: () -> String
 ) : VoiceProvider {
     private val appContext = context.applicationContext
     private val lock = Any()
@@ -67,7 +68,11 @@ class KokoroProvider(
                 selectedVoiceId(),
                 null,
                 safeRate,
-                64,
+                when (performanceMode()) {
+                    "mix" -> 128
+                    "all" -> 256
+                    else -> 64
+                },
                 appContext.cacheDir.absolutePath
             )
             com.google.mediapipe.tasks.audio.texttospeech.TextToSpeech.create(options).also {
