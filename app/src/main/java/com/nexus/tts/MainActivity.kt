@@ -478,162 +478,49 @@ class MainActivity : ComponentActivity() {
                 Text("Pocket TTS currently creates personal voices in English. The model is stored on this phone after generation.")
             } else if (downloadsTab) {
                 Text("Voice Library", style = MaterialTheme.typography.headlineSmall)
-                Text("Tap a voice to play it. Its model downloads automatically the first time you use it.")
+                Text("Tap a voice name to hear its sample. Download saves the voice. After it is downloaded, Use voice makes it active for that language.")
 
-                Text("Downloaded voices", style = MaterialTheme.typography.titleLarge)
-                val downloadedVoices = piperVoices.filter { piperStore.isInstalled(it) }
-                if (downloadedVoices.isEmpty() && !kokoroStore.isInstalled() && !pocketStore.isInstalled() && !supertonicStore.isInstalled()) {
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Nothing downloaded yet", style = MaterialTheme.typography.titleMedium)
-                            Text("Your downloaded voices will appear here.")
-                        }
-                    }
-                }
-                if (supertonicStore.isInstalled()) {
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Supertonic 3", style = MaterialTheme.typography.titleMedium)
-                            Text("31 languages · 10 speakers · About 145 MB")
-                            Text("Ready to use offline")
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TextButton(onClick = {
-                                    provider = "supertonic"; settings.provider = "supertonic"
-                                    settingsTab = false; generateVoiceTab = false; downloadsTab = false
-                                }) { Text("Play a voice") }
-                                TextButton(onClick = {
-                                    supertonicStore.delete()
-                                    if (settings.provider == "supertonic") { settings.provider = "system"; provider = "system" }
-                                    supertonicMessage = "Supertonic voices were removed from this phone."
-                                }) { Text("Delete") }
-                            }
-                        }
-                    }
-                }
-                if (kokoroStore.isInstalled()) {
-                    Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Kokoro-82M", style = MaterialTheme.typography.titleMedium)
-                            Text("54 voices · About 295 MB")
-                            Text("Ready to use offline")
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TextButton(onClick = {
-                                    settings.provider = "kokoro"; provider = "kokoro"
-                                    settingsTab = false; generateVoiceTab = false; downloadsTab = false
-                                }) { Text("Use these voices") }
-                                TextButton(onClick = {
-                                    showKokoroVoiceSettings = true
-                                    voiceRateEdit = settings.rateForVoice(kokoroVoiceId)
-                                    voicePitchEdit = settings.pitchForVoice(kokoroVoiceId)
-                                    voiceRateText = voiceRateEdit.toString()
-                                    voicePitchText = voicePitchEdit.toString()
-                                }) { Text("Voice settings") }
-                                TextButton(onClick = {
-                                    kokoroStore.delete()
-                                    if (settings.provider == "kokoro") { settings.provider = "system"; provider = "system" }
-                                    kokoroMessage = "Kokoro voices were removed from this phone."
-                                }) { Text("Delete shared model") }
-                            }
-                        }
-                    }
-                }
-                if (pocketStore.isInstalled()) {
-                    Card(onClick = { playLocalVoiceSample("pocket:custom", "en-US") }, modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Pocket TTS", style = MaterialTheme.typography.titleMedium)
-                            Text("Your personal English voice · About 98 MB")
-                            Text("Ready to use offline")
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TextButton(onClick = {
-                                    provider = "pocket"; settings.provider = "pocket"
-                                    settingsTab = false; generateVoiceTab = false; downloadsTab = false
-                                }) { Text("Use my voice") }
-                                TextButton(onClick = {
-                                    playLocalVoiceSample("pocket:custom", "en-US")
-                                }) { Text("Test") }
-                                TextButton(onClick = {
-                                    generateVoiceTab = true; settingsTab = false; downloadsTab = false
-                                }) { Text("Manage recording") }
-                                TextButton(onClick = {
-                                    pocketStore.delete()
-                                    if (settings.provider == "pocket") { settings.provider = "system"; provider = "system" }
-                                    pocketMessage = "The voice model was removed. Your recording is still saved."
-                                }) { Text("Delete voice model") }
-                            }
-                        }
-                    }
-                }
-                downloadedVoices.forEach { model ->
-                    Card(onClick = { playLocalVoiceSample("piper:${model.id}", model.locale) }, modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(model.name, style = MaterialTheme.typography.titleMedium)
-                            Text("${model.languageName} · ${model.quality} quality · ${model.sizeLabel}")
-                            Text("Ready to use offline")
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TextButton(onClick = {
-                                    playLocalVoiceSample("piper:${model.id}", model.locale)
-                                }) { Text("Test") }
-                                TextButton(onClick = {
-                                    piperVoiceId = model.id; settings.piperVoiceId = model.id
-                                    provider = "piper"; settings.provider = "piper"
-                                    settingsTab = false; generateVoiceTab = false; downloadsTab = false
-                                }) { Text("Play this voice") }
-                                TextButton(onClick = {
-                                    selectedDownloadedVoice = model
-                                    voiceRateEdit = settings.rateForVoice(model.id)
-                                    voicePitchEdit = settings.pitchForVoice(model.id)
-                                    voiceRateText = voiceRateEdit.toString()
-                                    voicePitchText = voicePitchEdit.toString()
-                                }) { Text("Settings") }
-                                TextButton(onClick = {
-                                    piperStore.delete(model)
-                                    if (settings.piperVoiceId == model.id && settings.provider == "piper") {
-                                        settings.provider = "system"; provider = "system"
-                                    }
-                                    piperMessage = "Voice removed from this phone."
-                                }) { Text("Delete") }
-                            }
-                        }
-                    }
-                }
-
-                Divider()
-                Text("Explore voices", style = MaterialTheme.typography.titleLarge)
-                Text("Preview samples are available. Tapping a voice inside the library starts its first-use download and plays it when ready.")
-
-                Text("Supertonic 3 · 10 built-in speakers", style = MaterialTheme.typography.titleMedium)
-                Text("31 languages · 145 MB model pack · Offline after download")
+                Text("Supertonic 3 · 10 speakers", style = MaterialTheme.typography.titleMedium)
+                Text("One shared model supports 31 languages. Download it once, then choose any speaker.")
                 (0..9).forEach { sid ->
-                    Card(onClick = { supertonicLanguage = "en"; settings.supertonicLanguage = "en"; supertonicVoiceSid = sid; settings.supertonicVoiceSid = sid; playLocalVoiceSample("supertonic:$sid", "en-US") }, modifier = Modifier.fillMaxWidth()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-                        ) {
-                            Text("Speaker ${sid + 1}", modifier = Modifier.weight(1f))
+                    val selected = settings.voiceForLanguage("supertonic", supertonicLanguage) == sid.toString() ||
+                        (provider == "supertonic" && supertonicVoiceSid == sid && supertonicLanguage == settings.supertonicLanguage)
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             TextButton(onClick = {
-                                supertonicLanguage = "en"
-                                settings.supertonicLanguage = "en"
-                                supertonicVoiceSid = sid
-                                settings.supertonicVoiceSid = sid
-                                playLocalVoiceSample("supertonic:$sid", "en-US")
-                            }) { Text("Play") }
-                            if (supertonicStore.isInstalled()) {
+                                if (supertonicStore.isInstalled()) playLocalVoiceSample("supertonic:$sid", supertonicLanguage)
+                                else startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://k2-fsa.github.io/sherpa/onnx/tts/all/English/supertonic-3-en.html#speaker-$sid")))
+                            }, modifier = Modifier.weight(1f)) { Text("Speaker ${sid + 1}") }
+                            if (selected) Text("Currently in use")
+                            if (!supertonicStore.isInstalled()) {
+                                TextButton(enabled = !supertonicBusy, onClick = {
+                                    supertonicBusy = true
+                                    supertonicMessage = "Downloading the Supertonic voice pack..."
+                                    scope.launch {
+                                        val result = withContext(Dispatchers.IO) { runCatching { supertonicStore.download() } }
+                                        supertonicMessage = if (result.isSuccess) "Supertonic is downloaded. Choose Use voice for your speaker." else "The voice pack could not be downloaded. Check storage and connection."
+                                        supertonicBusy = false
+                                    }
+                                }) { Text(if (supertonicBusy) "Downloading" else "Download") }
+                            } else {
                                 TextButton(onClick = {
-                                    supertonicStore.delete()
-                                    if (settings.provider == "supertonic") { settings.provider = "system"; provider = "system" }
-                                    supertonicMessage = "The shared Supertonic model and all its speakers were deleted."
-                                }) { Text("Delete") }
+                                    settings.setVoiceForLanguage("supertonic", supertonicLanguage, sid.toString())
+                                    settings.supertonicLanguage = supertonicLanguage
+                                    settings.supertonicVoiceSid = sid
+                                    supertonicVoiceSid = sid
+                                    provider = "supertonic"; settings.provider = "supertonic"
+                                }) { Text("Use voice") }
                             }
                         }
                     }
                 }
-                if (!supertonicStore.isInstalled()) Text("Supertonic downloads automatically when you first play a voice.")
+                if (supertonicBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                Text(supertonicMessage)
 
-                Text("Kokoro · 54 built-in voices", style = MaterialTheme.typography.titleMedium)
-                Text("Choose a language to browse its voices.")
+                Text("Kokoro · 54 voices", style = MaterialTheme.typography.titleMedium)
+                var kokoroBrowseLanguageExpanded by remember { mutableStateOf(false) }
                 Box {
-                    var kokoroBrowseLanguageExpanded by remember { mutableStateOf(false) }
                     OutlinedButton(onClick = { kokoroBrowseLanguageExpanded = true }, modifier = Modifier.fillMaxWidth()) {
                         Text(java.util.Locale.forLanguageTag(kokoroLanguage).getDisplayName())
                     }
@@ -641,42 +528,54 @@ class MainActivity : ComponentActivity() {
                         kokoroLanguages.forEach { code ->
                             DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
                                 kokoroLanguage = code
-                                kokoroVoiceId = KokoroVoices.all.firstOrNull { it.locale == code }?.id ?: kokoroVoiceId
+                                val saved = settings.voiceForLanguage("kokoro", code)
+                                kokoroVoiceId = saved.ifBlank { KokoroVoices.all.firstOrNull { it.locale == code }?.id ?: kokoroVoiceId }
                                 kokoroBrowseLanguageExpanded = false
                             })
                         }
                     }
                 }
                 kokoroLanguageVoices.forEach { item ->
-                    val sid = KokoroVoices.all.indexOfFirst { it.id == item.id }
-                    Card(onClick = { kokoroVoiceId = item.id; settings.kokoroVoiceId = item.id; playLocalVoiceSample("kokoro:${item.id}", item.locale) }, modifier = Modifier.fillMaxWidth()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-                        ) {
-                            Text(item.label, modifier = Modifier.weight(1f))
+                    val selected = settings.voiceForLanguage("kokoro", item.locale) == item.id ||
+                        (provider == "kokoro" && kokoroVoiceId == item.id && kokoroLanguage == item.locale)
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             TextButton(onClick = {
-                                kokoroVoiceId = item.id
-                                settings.kokoroVoiceId = item.id
-                                playLocalVoiceSample("kokoro:${item.id}", item.locale)
-                            }) { Text("Play") }
-                            if (kokoroStore.isInstalled()) {
+                                if (kokoroStore.isInstalled()) playLocalVoiceSample("kokoro:${item.id}", item.locale)
+                                else {
+                                    val sid = KokoroVoices.all.indexOfFirst { it.id == item.id }
+                                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://k2-fsa.github.io/sherpa/onnx/tts/all/Chinese-English/kokoro-multi-lang-v1_0.html#speaker-$sid")))
+                                }
+                            }, modifier = Modifier.weight(1f)) { Text(item.label) }
+                            if (selected) Text("Currently in use")
+                            if (!kokoroStore.isInstalled()) {
+                                TextButton(enabled = !kokoroBusy, onClick = {
+                                    kokoroBusy = true
+                                    kokoroMessage = "Downloading the Kokoro voice pack..."
+                                    scope.launch {
+                                        val result = withContext(Dispatchers.IO) { runCatching { kokoroStore.download() } }
+                                        kokoroMessage = if (result.isSuccess) "Kokoro is downloaded. Choose Use voice for this voice." else "Kokoro could not be downloaded. Check storage and connection."
+                                        kokoroBusy = false
+                                    }
+                                }) { Text(if (kokoroBusy) "Downloading" else "Download") }
+                            } else {
                                 TextButton(onClick = {
-                                    kokoroStore.delete()
-                                    if (settings.provider == "kokoro") { settings.provider = "system"; provider = "system" }
-                                    kokoroMessage = "The shared Kokoro model and all its voices were deleted."
-                                }) { Text("Delete") }
+                                    settings.setVoiceForLanguage("kokoro", item.locale, item.id)
+                                    kokoroVoiceId = item.id
+                                    settings.kokoroVoiceId = item.id
+                                    provider = "kokoro"; settings.provider = "kokoro"
+                                }) { Text("Use voice") }
                             }
                         }
                     }
                 }
-                if (!kokoroStore.isInstalled()) Text("Kokoro downloads automatically when you first play a voice.")
+                if (kokoroBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                Text(kokoroMessage)
 
-                Text("Piper · Download individual voices", style = MaterialTheme.typography.titleMedium)
-                Text("Choose a language and play any voice. Its model downloads only when you first use it.")
+                Text("Piper · Individual voice downloads", style = MaterialTheme.typography.titleMedium)
+                var piperBrowseLanguageExpanded by remember { mutableStateOf(false) }
                 Box {
-                    var piperBrowseLanguageExpanded by remember { mutableStateOf(false) }
                     OutlinedButton(onClick = { piperBrowseLanguageExpanded = true }, modifier = Modifier.fillMaxWidth()) {
                         Text(if (piperLanguage.isBlank()) "Choose language" else java.util.Locale.forLanguageTag(piperLanguage).getDisplayName())
                     }
@@ -684,31 +583,52 @@ class MainActivity : ComponentActivity() {
                         piperLanguages.forEach { code ->
                             DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
                                 piperLanguage = code
+                                val saved = settings.voiceForLanguage("piper", code)
+                                piperVoiceId = saved.ifBlank { piperVoices.firstOrNull { it.locale == code && piperStore.isInstalled(it) }?.id.orEmpty() }
                                 piperBrowseLanguageExpanded = false
                             })
                         }
                     }
                 }
-                languageVoices.forEach { model ->
+                piperVoices.filter { it.locale == piperLanguage }.forEach { model ->
                     val installed = piperStore.isInstalled(model)
-                    val languageFolder = java.util.Locale.forLanguageTag(model.locale).getDisplayLanguage(java.util.Locale.ENGLISH)
-                    Card(onClick = { piperVoiceId = model.id; settings.piperVoiceId = model.id; playLocalVoiceSample("piper:${model.id}", model.locale) }, modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(model.name, style = MaterialTheme.typography.titleMedium)
-                            Text("${model.languageName} · ${model.quality} quality · ${model.sizeLabel}")
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val selected = settings.voiceForLanguage("piper", model.locale) == model.id ||
+                        (provider == "piper" && piperVoiceId == model.id && piperLanguage == model.locale)
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            TextButton(onClick = {
+                                if (installed) playLocalVoiceSample("piper:${model.id}", model.locale)
+                                else {
+                                    val folder = java.util.Locale.forLanguageTag(model.locale).getDisplayLanguage(java.util.Locale.ENGLISH)
+                                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://k2-fsa.github.io/sherpa/onnx/tts/all/$folder/vits-piper-${model.id}.html")))
+                                }
+                            }, modifier = Modifier.weight(1f)) { Text(model.name) }
+                            if (selected) Text("Currently in use")
+                            if (!installed) {
+                                TextButton(enabled = !piperBusy, onClick = {
+                                    piperBusy = true
+                                    piperMessage = "Downloading ${model.name}..."
+                                    scope.launch {
+                                        val result = withContext(Dispatchers.IO) { runCatching { piperStore.download(model) } }
+                                        piperMessage = if (result.isSuccess) "${model.name} is downloaded. Choose Use voice to activate it." else "This voice could not be downloaded. Check storage and connection."
+                                        piperBusy = false
+                                    }
+                                }) { Text(if (piperBusy) "Downloading" else "Download") }
+                            } else {
                                 TextButton(onClick = {
+                                    settings.setVoiceForLanguage("piper", model.locale, model.id)
                                     piperVoiceId = model.id
                                     settings.piperVoiceId = model.id
-                                    playLocalVoiceSample("piper:${model.id}", model.locale)
-                                }) { Text("Test") }
-                                Text(if (installed) "Downloaded" else "First playback downloads and prepares this voice automatically.")
+                                    provider = "piper"; settings.provider = "piper"
+                                }) { Text("Use voice") }
                             }
                         }
+                        Text("${model.languageName} · ${model.quality} quality · ${model.sizeLabel}", modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp))
                     }
                 }
-                Text(piperMessage)
                 if (piperBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                Text(piperMessage)
             } else {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(
