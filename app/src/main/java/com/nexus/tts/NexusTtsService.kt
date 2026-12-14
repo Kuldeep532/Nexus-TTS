@@ -93,16 +93,9 @@ class NexusTtsService : TextToSpeechService() {
 
     override fun onGetLanguage(): Array<String> = arrayOf(lang, country, "")
 
-    override fun onGetVoices(): List<Voice> {
+    override fun onGetVoices(): List<Voice> = runCatching {
         val offlineVoices = installedPiperVoiceIds().map { id ->
-            Voice(
-                "piper:$id",
-                localeForPiper(id),
-                Voice.QUALITY_HIGH,
-                Voice.LATENCY_NORMAL,
-                false,
-                emptySet()
-            )
+            Voice("piper:$id", localeForPiper(id), Voice.QUALITY_HIGH, Voice.LATENCY_NORMAL, false, emptySet())
         }
         val pocketVoices = if (pocketStore.isInstalled() && voiceSamples.hasSample()) listOf(
             Voice("pocket:custom", Locale.US, Voice.QUALITY_HIGH, Voice.LATENCY_NORMAL, false, emptySet())
@@ -114,27 +107,14 @@ class NexusTtsService : TextToSpeechService() {
             Voice("kitten:$sid", Locale.US, Voice.QUALITY_HIGH, Voice.LATENCY_NORMAL, false, emptySet())
         } else emptyList()
         val supertonicVoices = if (supertonicStore.isInstalled()) (0..9).map { sid ->
-            Voice(
-                "supertonic:$sid",
-                Locale.forLanguageTag(s.supertonicLanguage),
-                Voice.QUALITY_HIGH,
-                Voice.LATENCY_NORMAL,
-                false,
-                emptySet()
-            )
+            Voice("supertonic:$sid", Locale.forLanguageTag(s.supertonicLanguage), Voice.QUALITY_HIGH, Voice.LATENCY_NORMAL, false, emptySet())
         } else emptyList()
         val systemVoice = listOf(
-            Voice(
-                "system:default",
-                Locale.forLanguageTag(s.systemLanguage.ifBlank { "en-US" }),
-                Voice.QUALITY_HIGH,
-                Voice.LATENCY_NORMAL,
-                false,
-                emptySet()
-            )
+            Voice("system:default", Locale.forLanguageTag(s.systemLanguage.ifBlank { "en-US" }),
+                Voice.QUALITY_HIGH, Voice.LATENCY_NORMAL, false, emptySet())
         )
-        return systemVoice + offlineVoices + kokoroVoices + pocketVoices + supertonicVoices + kittenVoices
-    }
+        systemVoice + offlineVoices + kokoroVoices + pocketVoices + supertonicVoices + kittenVoices
+    }.getOrElse { emptyList() }
 
     override fun onGetDefaultVoiceNameFor(l: String, c: String?, v: String?): String {
         val languageCode = Locale.getAvailableLocales()
