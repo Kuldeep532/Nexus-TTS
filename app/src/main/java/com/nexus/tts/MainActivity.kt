@@ -159,7 +159,7 @@ class MainActivity : ComponentActivity() {
                 piperVoices = voices
                 if (piperLanguage.isBlank()) {
                     val phoneLanguage = java.util.Locale.getDefault().language
-                    piperLanguage = voices.firstOrNull { java.util.Locale.forLanguageTag(it.locale).language == phoneLanguage }?.locale
+                    piperLanguage = voices.firstOrNull { java.util.Locale.forLanguageTag(it.locale.replace('_', '-')).language == phoneLanguage }?.locale
                         ?: voices.firstOrNull { it.id == piperVoiceId }?.locale
                         ?: voices.firstOrNull()?.locale.orEmpty()
                 }
@@ -543,7 +543,7 @@ class MainActivity : ComponentActivity() {
                     }
                     DropdownMenu(expanded = supertonicBrowseLanguageExpanded, onDismissRequest = { supertonicBrowseLanguageExpanded = false }) {
                         supertonicLanguages.forEach { code ->
-                            DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
+                            DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code.replace('_', '-')).getDisplayName()) }, onClick = {
                                 supertonicLanguage = code
                                 settings.supertonicLanguage = code
                                 supertonicVoiceSid = settings.voiceForLanguage("supertonic", code).toIntOrNull() ?: supertonicVoiceSid
@@ -649,7 +649,7 @@ class MainActivity : ComponentActivity() {
                 var piperBrowseLanguageExpanded by remember { mutableStateOf(false) }
                 Box {
                     OutlinedButton(onClick = { piperBrowseLanguageExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (piperLanguage.isBlank()) "Choose language" else java.util.Locale.forLanguageTag(piperLanguage).getDisplayName())
+                        Text(if (piperLanguage.isBlank()) "Choose language" else java.util.Locale.forLanguageTag(piperLanguage.replace('_', '-')).getDisplayName())
                     }
                     DropdownMenu(expanded = piperBrowseLanguageExpanded, onDismissRequest = { piperBrowseLanguageExpanded = false }) {
                         piperLanguages.forEach { code ->
@@ -672,7 +672,7 @@ class MainActivity : ComponentActivity() {
                             TextButton(onClick = {
                                 if (installed) playLocalVoiceSample("piper:${model.id}", model.locale)
                                 else {
-                                    val folder = java.util.Locale.forLanguageTag(model.locale).getDisplayLanguage(java.util.Locale.ENGLISH)
+                                    val folder = java.util.Locale.forLanguageTag(model.locale.replace('_', '-')).getDisplayLanguage(java.util.Locale.ENGLISH)
                                     startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://k2-fsa.github.io/sherpa/onnx/tts/all/$folder/vits-piper-${model.id}.html")))
                                 }
                             }, modifier = Modifier.weight(1f)) { Text(model.name) }
@@ -847,7 +847,7 @@ class MainActivity : ComponentActivity() {
                         "pocket" -> "English (United States)"
                         "supertonic" -> java.util.Locale.forLanguageTag(supertonicLanguage).getDisplayName()
                         "kokoro" -> kokoroLanguages.firstOrNull { it == kokoroLanguage }?.let {
-                            java.util.Locale.forLanguageTag(it).getDisplayName()
+                            java.util.Locale.forLanguageTag(it.replace('_', '-')).getDisplayName()
                         } ?: "Choose Kokoro language"
                         "piper" -> piperLanguages.firstOrNull { it == piperLanguage }
                             ?.let { java.util.Locale.forLanguageTag(it).getDisplayName() } ?: "Loading available languages"
