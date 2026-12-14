@@ -440,7 +440,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
-                    if (active) Text("Please change TTS or voice first.")
+                    if (active) Text("Please change the TTS engine first. This voice pack is shared by all Kokoro voices.")
                 }
                 if (supertonicStore.isInstalled()) {
                     val active = settings.provider == "supertonic" && (0..9).any { settings.isVoiceSelected("supertonic", it.toString()) }
@@ -463,7 +463,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
-                    if (active) Text("Please change TTS or voice first.")
+                    if (active) Text("Please change the TTS engine first. This voice pack is shared by all Supertonic speakers.")
                 }
                 if (pocketStore.isInstalled()) {
                     val active = settings.provider == "pocket"
