@@ -67,6 +67,8 @@ class MainActivity : ComponentActivity() {
         var engine by remember { mutableStateOf(settings.systemEngine.takeIf { saved -> installedEngines.any { it.first == saved } } ?: installedEngines.firstOrNull()?.first.orEmpty()) }
         var systemLanguage by remember { mutableStateOf(settings.systemLanguage) }
         val systemVoices = remember { mutableStateListOf<android.speech.tts.Voice>() }
+        var systemVoicesLoaded by remember { mutableStateOf(false) }
+        var voiceRefreshKey by remember { mutableIntStateOf(0) }
         var settingsTab by remember { mutableStateOf(false) }
         var settingsPage by remember { mutableStateOf("menu") }
         var managedVoiceId by remember { mutableStateOf("") }
@@ -75,7 +77,6 @@ class MainActivity : ComponentActivity() {
         var managedVoiceRate by remember { mutableFloatStateOf(1f) }
         var managedVoicePitch by remember { mutableFloatStateOf(1f) }
         var generateVoiceTab by remember { mutableStateOf(false) }
-        var downloadsTab by remember { mutableStateOf(false) }
         var myVoicesTab by remember { mutableStateOf(false) }
         var supertonicVoiceSid by remember { mutableIntStateOf(settings.supertonicVoiceSid) }
         var kittenVoiceSid by remember { mutableIntStateOf(settings.kittenVoiceSid) }
@@ -170,20 +171,31 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        DisposableEffect(engine) {
+        DisposableEffect(engine, voiceRefreshKey) {
             systemVoices.clear()
-            lateinit var probe: TextToSpeech
-            probe = TextToSpeech(this@MainActivity, { status ->
+            systemVoicesLoaded = false
+            val probe = TextToSpeech(this@MainActivity, { status ->
                 if (status == TextToSpeech.SUCCESS) {
-                    systemVoices.clear()
-                    systemVoices.addAll(probe.voices?.toList().orEmpty())
-                    if (systemLanguage.isBlank()) {
-                        systemLanguage = java.util.Locale.getDefault().toLanguageTag()
-                        settings.systemLanguage = systemLanguage
-                    }
+                    runCatching { probe.voices?.toList().orEmpty() }.onSuccess { available ->
+                        systemVoices.clear()
+                        systemVoices.addAll(available)
+                        if (systemLanguage.isBlank() || available.none {
+                                it.locale.language.equals(java.util.Locale.forLanguageTag(systemLanguage).language, true)
+                            }) {
+                            systemLanguage = available.firstOrNull()?.locale?.toLanguageTag()
+                                ?: java.util.Locale.getDefault().toLanguageTag()
+                            settings.systemLanguage = systemLanguage
+                        }
+                        systemVoicesLoaded = true
+                    }.onFailure { systemVoicesLoaded = false }
+                } else {
+                    systemVoicesLoaded = false
                 }
-            }, engine)
-            onDispose { probe.stop(); probe.shutdown() }
+            }, engine.ifBlank { null })
+            onDispose {
+                runCatching { probe.stop() }
+                runCatching { probe.shutdown() }
+            }
         }
 
         val piperLanguages = piperVoices.map { it.locale }.distinct().sorted()
@@ -294,7 +306,7 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        BackHandler(enabled = settingsTab || generateVoiceTab || downloadsTab || myVoicesTab || infoPage.isNotBlank()) {
+        BackHandler(enabled = settingsTab || generateVoiceTab || myVoicesTab || infoPage.isNotBlank()) {
             if (infoPage.isNotBlank()) { infoPage = "" }
             else if (settingsTab && managedVoiceId.isNotBlank()) {
                 managedVoiceId = ""
@@ -307,8 +319,7 @@ class MainActivity : ComponentActivity() {
             } else {
                 settingsTab = false
                 generateVoiceTab = false
-                downloadsTab = false
-                myVoicesTab = false
+                                myVoicesTab = false
                 infoPage = ""
             }
         }
@@ -861,36 +872,52 @@ class MainActivity : ComponentActivity() {
                         else -> "Installed phone engine"
                     })
                 }
-                DropdownMenu(expanded = ttsMenuExpanded, onDismissRequest = { ttsMenuExpanded = false }) {
-                    DropdownMenuItem(text = { Text("Piper — Offline voices") }, onClick = {
-                        provider = "piper"; settings.provider = "piper"; ttsMenuExpanded = false
-                    })
-                    DropdownMenuItem(text = { Text("Kokoro — Offline (54 voices)") }, onClick = {
-                        provider = "kokoro"; settings.provider = "kokoro"; ttsMenuExpanded = false
-                    })
-                    DropdownMenuItem(text = { Text("Kitten Nano 0.2 — English offline (8 voices)") }, onClick = {
-                        provider = "kitten"; settings.provider = "kitten"; ttsMenuExpanded = false
-                        if (!kittenStore.isInstalled()) speechStatus = "Choose a voice, then download it below."
-                    })
-                    DropdownMenuItem(text = { Text("Supertonic — Offline (31 languages)") }, onClick = {
-                        provider = "supertonic"; settings.provider = "supertonic"; ttsMenuExpanded = false
-                        supertonicLanguage = settings.supertonicLanguage
-                        if (!supertonicStore.isInstalled()) speechStatus = "Choose a language and speaker, then download it below."
-                    })
-                    DropdownMenuItem(text = { Text("My Voice — Personal voice") }, onClick = {
-                        provider = "pocket"; settings.provider = "pocket"; ttsMenuExpanded = false
-                        if (!pocketStore.isInstalled() || !voiceSamples.hasSample()) { generateVoiceTab = true; settingsTab = false; downloadsTab = false }
-                    })
-                    installedEngines.forEach { (packageName, label) ->
-                        DropdownMenuItem(text = { Text(label) }, onClick = {
-                            engine = packageName
-                            settings.systemEngine = packageName
-                            settings.systemVoiceName = ""
-                            provider = "system"
-                            settings.provider = "system"
-                            ttsMenuExpanded = false
-                        })
-                    }
+                if (ttsMenuExpanded) {
+                    AlertDialog(
+                        onDismissRequest = { ttsMenuExpanded = false },
+                        title = { Text("Choose speech engine") },
+                        text = {
+                            Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState())) {
+                                TextButton(onClick = {
+                                    provider = "piper"; settings.provider = "piper"; ttsMenuExpanded = false
+                                }, modifier = Modifier.fillMaxWidth()) { Text("Piper — Offline voices") }
+                                TextButton(onClick = {
+                                    provider = "kokoro"; settings.provider = "kokoro"; ttsMenuExpanded = false
+                                }, modifier = Modifier.fillMaxWidth()) { Text("Kokoro — Offline (54 voices)") }
+                                TextButton(onClick = {
+                                    provider = "kitten"; settings.provider = "kitten"; ttsMenuExpanded = false
+                                }, modifier = Modifier.fillMaxWidth()) { Text("Kitten Nano — English offline") }
+                                TextButton(onClick = {
+                                    provider = "supertonic"; settings.provider = "supertonic"; ttsMenuExpanded = false
+                                    supertonicLanguage = settings.supertonicLanguage
+                                }, modifier = Modifier.fillMaxWidth()) { Text("Supertonic — Offline (31 languages)") }
+                                TextButton(onClick = {
+                                    provider = "pocket"; settings.provider = "pocket"; ttsMenuExpanded = false
+                                    if (!pocketStore.isInstalled() || !voiceSamples.hasSample()) {
+                                        generateVoiceTab = true
+                                        settingsTab = false
+                                    }
+                                }, modifier = Modifier.fillMaxWidth()) { Text("My Voice — Personal voice") }
+                                if (installedEngines.isNotEmpty()) {
+                                    Text("Phone engines", style = MaterialTheme.typography.titleSmall)
+                                    installedEngines.forEach { (packageName, label) ->
+                                        TextButton(onClick = {
+                                            engine = packageName
+                                            settings.systemEngine = packageName
+                                            settings.systemVoiceName = ""
+                                            provider = "system"
+                                            settings.provider = "system"
+                                            systemVoicesLoaded = false
+                                            languageMenuExpanded = false
+                                            voiceMenuExpanded = false
+                                            ttsMenuExpanded = false
+                                        }, modifier = Modifier.fillMaxWidth()) { Text(label) }
+                                    }
+                                }
+                            }
+                        },
+                        confirmButton = { TextButton(onClick = { ttsMenuExpanded = false }) { Text("Close") } }
+                    )
                 }
             }
 
@@ -1224,7 +1251,7 @@ class MainActivity : ComponentActivity() {
           NavigationBar {
               NavigationBarItem(
                   selected = !settingsTab && !generateVoiceTab && !downloadsTab && !myVoicesTab,
-                  onClick = { settingsTab = false; generateVoiceTab = false; downloadsTab = false; myVoicesTab = false },
+                  onClick = { settingsTab = false; generateVoiceTab = false; myVoicesTab = false },
                   icon = { Text("TTS") },
                   label = { Text("Configure") }
               )
@@ -1243,7 +1270,7 @@ class MainActivity : ComponentActivity() {
               )
               NavigationBarItem(
                   selected = generateVoiceTab,
-                  onClick = { generateVoiceTab = true; settingsTab = false; downloadsTab = false; myVoicesTab = false },
+                  onClick = { generateVoiceTab = true; settingsTab = false;  myVoicesTab = false },
                   icon = { Text("CREATE") },
                   label = { Text("Generate Voice") }
               )
