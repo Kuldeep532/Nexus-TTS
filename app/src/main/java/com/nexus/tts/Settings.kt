@@ -30,7 +30,9 @@ class Settings(ctx: Context) {
     var otherLanguageBehavior: String get() = sp.getString("otherLanguageBehavior", "primary")!!; set(v) = sp.edit().putString("otherLanguageBehavior", v).apply()
     var samplingRate: Int get() = sp.getInt("samplingRate", 24000); set(v) = sp.edit().putInt("samplingRate", v.coerceIn(16000, 48000)).apply()
     var languageDetectionEnabled: Boolean get() = sp.getBoolean("languageDetectionEnabled", true); set(v) = sp.edit().putBoolean("languageDetectionEnabled", v).apply()
-    var languageMode: String get() = sp.getString("languageMode", "mixed")!!; set(v) = sp.edit().putString("languageMode", v).apply()
+    var languageMode: String
+        get() = if (sp.getString("languageMode", "mixed") == "auto") "auto" else "mixed"
+        set(v) = sp.edit().putString("languageMode", v).apply()
     var preferredLanguage: String get() = sp.getString("preferredLanguage", "en")!!; set(v) = sp.edit().putString("preferredLanguage", v).apply()
     var numberProcessingEnabled: Boolean get() = sp.getBoolean("numberProcessingEnabled", true); set(v) = sp.edit().putBoolean("numberProcessingEnabled", v).apply()
     var shortNumberMode: String get() = sp.getString("shortNumberMode", "full")!!; set(v) = sp.edit().putString("shortNumberMode", v).apply()
