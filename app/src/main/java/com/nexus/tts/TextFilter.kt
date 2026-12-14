@@ -12,16 +12,18 @@ object TextFilter {
 
     fun apply(text: String, settings: Settings): String {
         var filtered = text
-        when (settings.numberMode) {
-            "digits" -> filtered = Regex("\\d+").replace(filtered) { match ->
-                match.value.toList().joinToString(" ")
+        if (settings.numberProcessingEnabled) {
+            filtered = Regex("\\d+").replace(filtered) { match ->
+                val value = match.value
+                val mode = if (value.length <= 5) settings.shortNumberMode else settings.longNumberMode
+                when (mode) {
+                    "individual" -> value.toList().joinToString(" ")
+                    "pairs" -> value.chunked(2).joinToString(" ")
+                    else -> value
+                }
             }
-            "groups" -> filtered = Regex("\\d{4,}").replace(filtered) { match ->
-                match.value.chunked(2).joinToString(" ")
-            }
-            "whole" -> filtered = Regex("(?<=\\d),(?=\\d)").replace(filtered, "")
-            // Automatic mode preserves formatting for the selected language voice.
         }
+
         settings.replacements.lines().forEach { line ->
             val separator = line.indexOf('=')
             if (separator > 0) {
@@ -61,8 +63,8 @@ object TextFilter {
             )
             val keep = when (settings.symbolMode) {
                 "none" -> !isPunctuation && !isSymbol
-                "basic" -> !(isSymbol || (isPunctuation && codePoint !in listOf(46, 44, 63, 33, 58, 59)))
-                "standard" -> !(isSymbol && codePoint !in listOf(36, 163, 8377, 8364, 165, 43, 45, 37))
+                "some" -> !(isSymbol || (isPunctuation && codePoint !in listOf(46, 44, 63, 33)))
+                "most" -> !(isSymbol && codePoint !in listOf(36, 163, 8377, 8364, 165, 43, 45, 37))
                 else -> true
             }
             if (keep) result.appendCodePoint(codePoint) else result.append(' ')
