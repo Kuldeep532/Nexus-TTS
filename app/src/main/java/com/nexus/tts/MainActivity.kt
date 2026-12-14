@@ -544,7 +544,7 @@ class MainActivity : ComponentActivity() {
                 }
                 Text("Speech and Number Controls", style = MaterialTheme.typography.titleLarge)
                 Text("Current voice adjustments", style = MaterialTheme.typography.titleMedium)
-                Text("Set a separate speed and pitch for the voice currently selected on the Home screen.")
+                Text("Set a separate speed and pitch for the voice currently selected on Configure.")
                 if (activeVoiceKey.isNotBlank()) {
                     SliderSetting("Voice speed", rate, 0.5f..3f) { rate = it }
                     SliderSetting("Voice pitch", pitch, 0.5f..2f) { pitch = it }
@@ -569,25 +569,10 @@ class MainActivity : ComponentActivity() {
                         settings.numberProcessingEnabled = it
                     })
                 }
-                @Composable
-                fun NumberModeSelector(title: String, value: String, onSelect: (String) -> Unit) {
-                    var expanded by remember { mutableStateOf(false) }
-                    Text(title, style = MaterialTheme.typography.titleMedium)
-                    Box {
-                        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), enabled = numberProcessingEnabled) {
-                            Text(when (value) { "individual" -> "Individual digits"; "pairs" -> "Pairs of digits"; else -> "Full number" })
-                        }
-                        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                            listOf("full" to "Full number", "individual" to "Individual digits", "pairs" to "Pairs of digits").forEach { (mode, label) ->
-                                DropdownMenuItem(text = { Text(label) }, onClick = { onSelect(mode); expanded = false })
-                            }
-                        }
-                    }
-                }
-                NumberModeSelector("Numbers up to five digits", shortNumberMode) {
+                NumberModeSelector("Numbers up to five digits", shortNumberMode, numberProcessingEnabled) {
                     shortNumberMode = it; settings.shortNumberMode = it
                 }
-                NumberModeSelector("Numbers longer than five digits", longNumberMode) {
+                NumberModeSelector("Numbers longer than five digits", longNumberMode, numberProcessingEnabled) {
                     longNumberMode = it; settings.longNumberMode = it
                 }
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -1296,6 +1281,27 @@ class MainActivity : ComponentActivity() {
             onDispose {
                 testEngine?.stop()
                 testEngine?.shutdown()
+            }
+        }
+    }
+
+    @Composable
+    private fun NumberModeSelector(
+        title: String,
+        value: String,
+        enabled: Boolean,
+        onSelect: (String) -> Unit
+    ) {
+        var expanded by remember { mutableStateOf(false) }
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        Box {
+            OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), enabled = enabled) {
+                Text(when (value) { "individual" -> "Individual digits"; "pairs" -> "Pairs of digits"; else -> "Full number" })
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                listOf("full" to "Full number", "individual" to "Individual digits", "pairs" to "Pairs of digits").forEach { (mode, label) ->
+                    DropdownMenuItem(text = { Text(label) }, onClick = { onSelect(mode); expanded = false })
+                }
             }
         }
     }
