@@ -7,6 +7,8 @@ Nexus TTS is an Android text-to-speech app designed for clear, accessible speech
 - **Kokoro:** 54 voice choices across supported languages. Download the model once and use it offline.
 - **Piper:** Official Piper voice packages from the sherpa-onnx model catalogue. Download a voice once and use it offline. Each package must include its official MODEL_CARD and pass the app's license check before it is kept or activated.
 - **Kitten Nano 0.2:** Eight built-in English voices. Download the model once and use it offline.
+- **Supertonic:** Multilingual offline voice pack for its supported 31 languages.
+- **Pocket TTS personal voice:** Personal voice workflow, subject to its recording and model preparation requirements.
 - **Installed Android speech engines:** Voices supplied by an engine already installed on the phone. Availability and terms remain with that provider.
 
 Microsoft Edge Read Aloud / unofficial online voice endpoints are not part of the app. Nexus TTS does not connect to a Microsoft online voice catalogue or use unofficial Microsoft voice endpoints. A Microsoft voice can appear only if it is supplied by an officially installed Android speech engine on the device.
@@ -30,7 +32,9 @@ A license check is a conservative software filter, not a legal opinion or a guar
 - After a voice is selected, one small **Test Voice** button plays a fixed sample.
 - Voice Library offers downloadable Piper, Kokoro and Kitten offline models. Kokoro uses one shared model bundle containing all 54 voice profiles: choose a voice, download the shared bundle once, then press Use selected voice. A separate language picker is not shown for Kokoro; the selected voice determines its language. Kokoro uses streaming PCM output, starts model warm-up when Android selects a voice, uses GPU acceleration when supported, falls back to CPU when necessary, and keeps its compiled model cache in app-private storage for faster later starts.
 - Downloaded voice models remain on the phone until the user deletes them.
-- The app keeps a simple bottom navigation for Home, Voice Library and Settings.
+- The app keeps a two-tab bottom navigation: Configure and Settings. Voice Library and downloaded voice management are available from Settings.
+- Configure includes engine, language and voice selection, a working voice preview, and per-voice speech-rate and pitch sliders that save as they change.
+- Settings includes mixed Hindi/English language detection, primary-language selection, symbol and emoji handling, number reading, performance and volume controls, downloaded voice management, and app information.
 - Voice previews do not use embedded web pages.
 
 ## Build an APK
