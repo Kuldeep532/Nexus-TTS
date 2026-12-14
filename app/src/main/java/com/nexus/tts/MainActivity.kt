@@ -17,6 +17,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
@@ -86,6 +88,13 @@ class MainActivity : ComponentActivity() {
         var infoPage by remember { mutableStateOf("") }
         var rate by remember { mutableFloatStateOf(settings.rate) }
         var pitch by remember { mutableFloatStateOf(settings.pitch) }
+        var rateInput by remember { mutableStateOf(settings.rate.toString()) }
+        var pitchInput by remember { mutableStateOf(settings.pitch.toString()) }
+        var languageMode by remember { mutableStateOf(settings.languageMode) }
+        var phoneTtsStatus by remember { mutableStateOf("Phone TTS has not been tested yet.") }
+        var phoneTestEngine by remember { mutableStateOf<TextToSpeech?>(null) }
+        var voiceRateText by remember { mutableStateOf("1.0") }
+        var voicePitchText by remember { mutableStateOf("1.0") }
         var volume by remember { mutableFloatStateOf(settings.volume) }
         var blockEmojis by remember { mutableStateOf(settings.blockEmojis) }
         var blockSymbols by remember { mutableStateOf(settings.blockSymbols) }
@@ -178,12 +187,20 @@ class MainActivity : ComponentActivity() {
         val selectedSystemVoices = systemVoices.filter { it.locale.toLanguageTag() == systemLanguage }
         val languageVoices = piperVoices.filter { it.locale == piperLanguage }
         val playLocalVoiceSample: (String, String) -> Unit = { voiceName, languageTag ->
+            when {
+                voiceName.startsWith("piper:") -> { settings.provider = "piper"; provider = "piper"; settings.piperVoiceId = voiceName.removePrefix("piper:"); piperVoiceId = settings.piperVoiceId }
+                voiceName.startsWith("kokoro:") -> { settings.provider = "kokoro"; provider = "kokoro"; settings.kokoroVoiceId = voiceName.removePrefix("kokoro:"); kokoroVoiceId = settings.kokoroVoiceId }
+                voiceName.startsWith("supertonic:") -> { settings.provider = "supertonic"; provider = "supertonic"; settings.supertonicVoiceSid = voiceName.removePrefix("supertonic:").toIntOrNull() ?: 0; supertonicVoiceSid = settings.supertonicVoiceSid }
+                voiceName.startsWith("pocket:") -> { settings.provider = "pocket"; provider = "pocket" }
+                else -> { settings.provider = "system"; provider = "system" }
+            }
             testEngine?.stop()
             testEngine?.shutdown()
             testEngine = TextToSpeech(this@MainActivity, { status ->
                 if (status == TextToSpeech.SUCCESS) {
-                    testEngine?.setLanguage(java.util.Locale.forLanguageTag(languageTag))
-                    testEngine?.voices?.firstOrNull { it.name == voiceName }?.let { testEngine?.voice = it }
+                    val locale = java.util.Locale.forLanguageTag(languageTag)
+                    testEngine?.setLanguage(locale)
+                    testEngine?.voice = android.speech.tts.Voice(voiceName, locale, android.speech.tts.Voice.QUALITY_HIGH, android.speech.tts.Voice.LATENCY_NORMAL, false, emptySet())
                     testEngine?.speak("Hello! This is a sample of this voice.", TextToSpeech.QUEUE_FLUSH, null, "nexus-voice-preview")
                 }
             }, packageName)
@@ -200,6 +217,8 @@ class MainActivity : ComponentActivity() {
             if (activeVoiceKey.isNotBlank()) {
                 rate = settings.rateForVoice(activeVoiceKey)
                 pitch = settings.pitchForVoice(activeVoiceKey)
+                rateInput = rate.toString()
+                pitchInput = pitch.toString()
             }
         }
 
@@ -420,6 +439,8 @@ class MainActivity : ComponentActivity() {
                                     showKokoroVoiceSettings = true
                                     voiceRateEdit = settings.rateForVoice(kokoroVoiceId)
                                     voicePitchEdit = settings.pitchForVoice(kokoroVoiceId)
+                                    voiceRateText = voiceRateEdit.toString()
+                                    voicePitchText = voicePitchEdit.toString()
                                 }) { Text("Voice settings") }
                                 TextButton(onClick = {
                                     kokoroStore.delete()
@@ -475,6 +496,8 @@ class MainActivity : ComponentActivity() {
                                     selectedDownloadedVoice = model
                                     voiceRateEdit = settings.rateForVoice(model.id)
                                     voicePitchEdit = settings.pitchForVoice(model.id)
+                                    voiceRateText = voiceRateEdit.toString()
+                                    voicePitchText = voicePitchEdit.toString()
                                 }) { Text("Settings") }
                                 TextButton(onClick = {
                                     piperStore.delete(model)
@@ -721,9 +744,8 @@ class MainActivity : ComponentActivity() {
                                                 "supertonic" -> "supertonic:$supertonicVoiceSid"
                                                 else -> "system:default"
                                             }
-                                            testEngine?.voices?.firstOrNull { it.name == selectedVoiceName }?.let {
-                                                testEngine?.voice = it
-                                            }
+                                            val selectedLocale = java.util.Locale.forLanguageTag(selectedLocale)
+                                    testEngine?.voice = android.speech.tts.Voice(selectedVoiceName, selectedLocale, android.speech.tts.Voice.QUALITY_HIGH, android.speech.tts.Voice.LATENCY_NORMAL, false, emptySet())
                                             val result = testEngine?.speak(sample, TextToSpeech.QUEUE_FLUSH, null, "nexus-screen-test")
                                             if (result == TextToSpeech.ERROR) {
                                                 speechStatus = "आवाज़ शुरू नहीं हो सकी।"
@@ -1003,9 +1025,51 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxWidth()) { Text("Open phone speech settings") }
             }
 
+            Text("Language reading mode", style = MaterialTheme.typography.titleMedium)
+            var languageModeExpanded by remember { mutableStateOf(false) }
+            Box {
+                OutlinedButton(onClick = { languageModeExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (languageMode == "auto") "Auto — Hindi and English voices" else "Optimize — one selected voice")
+                }
+                DropdownMenu(expanded = languageModeExpanded, onDismissRequest = { languageModeExpanded = false }) {
+                    DropdownMenuItem(text = { Text("Optimize — one selected voice") }, onClick = { languageMode = "optimize"; settings.languageMode = "optimize"; languageModeExpanded = false })
+                    DropdownMenuItem(text = { Text("Auto — Hindi and English voices") }, onClick = { languageMode = "auto"; settings.languageMode = "auto"; languageModeExpanded = false })
+                }
+            }
+            Text(if (languageMode == "auto") "Hindi sections use a Hindi voice and English sections use an English voice. The app switches automatically." else "The complete text is read with one selected language and voice, without switching between Hindi and English.")
             Text("Voice controls", style = MaterialTheme.typography.titleMedium)
-            SliderSetting("Speech rate", rate, 0.5f..3f, enabled = speechRateMode == "custom" && customRateEnabled) { rate = it; settings.setRateForVoice(activeVoiceKey, it) }
-            SliderSetting("Pitch", pitch, 0.5f..2f, enabled = customPitchEnabled) { pitch = it; settings.setPitchForVoice(activeVoiceKey, it) }
+            OutlinedTextField(
+                value = rateInput,
+                onValueChange = { value ->
+                    rateInput = value.filter { it.isDigit() || it == '.' }
+                    rateInput.toFloatOrNull()?.let { number ->
+                        rate = number.coerceIn(0.5f, 3f)
+                        settings.setRateForVoice(activeVoiceKey, rate)
+                    }
+                },
+                label = { Text("Speech rate (0.5 to 3.0)") },
+                supportingText = { Text("Enter a number. Example: 1.0") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                singleLine = true,
+                enabled = speechRateMode == "custom" && customRateEnabled,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = pitchInput,
+                onValueChange = { value ->
+                    pitchInput = value.filter { it.isDigit() || it == '.' }
+                    pitchInput.toFloatOrNull()?.let { number ->
+                        pitch = number.coerceIn(0.5f, 2f)
+                        settings.setPitchForVoice(activeVoiceKey, pitch)
+                    }
+                },
+                label = { Text("Voice pitch (0.5 to 2.0)") },
+                supportingText = { Text("Enter a number. Example: 1.0") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                singleLine = true,
+                enabled = customPitchEnabled,
+                modifier = Modifier.fillMaxWidth()
+            )
             if (speechRateMode == "talkback") Text("Speech rate follows the rate requested by TalkBack. Change this in Settings to enable custom voice speed.")
             if (provider == "piper" || provider == "kokoro") Text("You can save different speed and pitch settings for each downloaded voice in the Downloads tab.")
                 }
@@ -1049,14 +1113,14 @@ class MainActivity : ComponentActivity() {
                         Text("Selected voice: $kokoroVoiceId")
                         Text("Language: " + java.util.Locale.forLanguageTag(KokoroVoices.all.firstOrNull { it.id == kokoroVoiceId }?.locale ?: "en-US").getDisplayName())
                         Text("These settings are saved for this voice. Turn on custom speed or pitch in Settings to use them.")
-                        SliderSetting("Speech rate", voiceRateEdit, 0.5f..2f) { voiceRateEdit = it }
-                        SliderSetting("Pitch", voicePitchEdit, 0.7f..1.4f) { voicePitchEdit = it }
+                        OutlinedTextField(value = voiceRateText, onValueChange = { voiceRateText = it.filter { ch -> ch.isDigit() || ch == '.' }; voiceRateText.toFloatOrNull()?.let { voiceRateEdit = it.coerceIn(0.5f, 2f) } }, label = { Text("Speech rate") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+                        OutlinedTextField(value = voicePitchText, onValueChange = { voicePitchText = it.filter { ch -> ch.isDigit() || ch == '.' }; voicePitchText.toFloatOrNull()?.let { voicePitchEdit = it.coerceIn(0.7f, 1.4f) } }, label = { Text("Pitch") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
                     }
                 },
                 confirmButton = {
                     TextButton(onClick = {
-                        settings.setRateForVoice(kokoroVoiceId, voiceRateEdit)
-                        settings.setPitchForVoice(kokoroVoiceId, voicePitchEdit)
+                        settings.setRateForVoice(kokoroVoiceId, voiceRateText.toFloatOrNull()?.coerceIn(0.5f, 2f) ?: voiceRateEdit)
+                        settings.setPitchForVoice(kokoroVoiceId, voicePitchText.toFloatOrNull()?.coerceIn(0.7f, 1.4f) ?: voicePitchEdit)
                         showKokoroVoiceSettings = false
                     }) { Text("Save") }
                 },
@@ -1071,15 +1135,15 @@ class MainActivity : ComponentActivity() {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Language: ${selectedDownloadedVoice?.languageName}")
                         Text("These settings apply only to this downloaded voice. Enable custom rate or pitch in Settings to use these values.")
-                        SliderSetting("Speech rate", voiceRateEdit, 0.5f..2f) { voiceRateEdit = it }
-                        SliderSetting("Pitch", voicePitchEdit, 0.7f..1.4f) { voicePitchEdit = it }
+                        OutlinedTextField(value = voiceRateText, onValueChange = { voiceRateText = it.filter { ch -> ch.isDigit() || ch == '.' }; voiceRateText.toFloatOrNull()?.let { voiceRateEdit = it.coerceIn(0.5f, 2f) } }, label = { Text("Speech rate") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+                        OutlinedTextField(value = voicePitchText, onValueChange = { voicePitchText = it.filter { ch -> ch.isDigit() || ch == '.' }; voicePitchText.toFloatOrNull()?.let { voicePitchEdit = it.coerceIn(0.7f, 1.4f) } }, label = { Text("Pitch") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
                     }
                 },
                 confirmButton = {
                     TextButton(onClick = {
                         selectedDownloadedVoice?.let { model ->
-                            settings.setRateForVoice(model.id, voiceRateEdit)
-                            settings.setPitchForVoice(model.id, voicePitchEdit)
+                            settings.setRateForVoice(model.id, voiceRateText.toFloatOrNull()?.coerceIn(0.5f, 2f) ?: voiceRateEdit)
+                            settings.setPitchForVoice(model.id, voicePitchText.toFloatOrNull()?.coerceIn(0.7f, 1.4f) ?: voicePitchEdit)
                         }
                         selectedDownloadedVoice = null
                     }) { Text("Save") }
