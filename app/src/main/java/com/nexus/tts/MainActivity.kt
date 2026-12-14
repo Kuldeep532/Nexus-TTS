@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun SettingsScreen(settings: Settings, installedEngines: List<Pair<String, String>>, piperCatalog: SherpaPiperCatalog, piperStore: SherpaPiperModelStore, kokoroStore: KokoroModelStore, pocketStore: PocketTtsModelStore, voiceSamples: VoiceSampleStore) {
         val scope = rememberCoroutineScope()
-        var provider by remember { mutableStateOf(settings.provider) }
+        var provider by remember { mutableStateOf(if (settings.provider == "edge") "system" else settings.provider) }
         var voice by remember { mutableStateOf(settings.edgeVoice) }
         var edgeLanguage by remember { mutableStateOf(Voices.edge.firstOrNull { it.name == settings.edgeVoice }?.locale ?: "en-US") }
         var engine by remember { mutableStateOf(settings.systemEngine) }
@@ -134,6 +134,7 @@ class MainActivity : ComponentActivity() {
         }
 
         LaunchedEffect(Unit) {
+            if (settings.provider == "edge") settings.provider = "system"
             val result = withContext(Dispatchers.IO) {
                 runCatching { piperCatalog.load() }
             }
@@ -532,7 +533,7 @@ class MainActivity : ComponentActivity() {
                         "kokoro" -> "Kokoro — Offline"
                         "pocket" -> "Pocket TTS — Offline (Your voice)"
                         "system" -> installedEngines.firstOrNull { it.first == engine }?.second ?: "Installed phone engine"
-                        else -> "Online voices — unofficial service"
+                        else -> "Installed phone engine"
                     })
                 }
                 DropdownMenu(expanded = ttsMenuExpanded, onDismissRequest = { ttsMenuExpanded = false }) {
@@ -562,9 +563,6 @@ class MainActivity : ComponentActivity() {
                             ttsMenuExpanded = false
                         })
                     }
-                    DropdownMenuItem(text = { Text("Online voices — unofficial service") }, onClick = {
-                        provider = "edge"; settings.provider = "edge"; ttsMenuExpanded = false
-                    })
                 }
             }
 
