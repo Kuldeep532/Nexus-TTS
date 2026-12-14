@@ -145,6 +145,10 @@ class KokoroProvider(
                 com.google.mediapipe.tasks.audio.texttospeech.TextToSpeech.create(options(Delegate.GPU))
             } catch (_: Exception) {
                 com.google.mediapipe.tasks.audio.texttospeech.TextToSpeech.create(options(Delegate.CPU))
+            } catch (_: LinkageError) {
+                // Some phones do not expose the GPU runtime libraries. Treat
+                // that as an unavailable accelerator and retry with CPU.
+                com.google.mediapipe.tasks.audio.texttospeech.TextToSpeech.create(options(Delegate.CPU))
             }
 
             task = created
