@@ -25,9 +25,9 @@ class NexusTtsService : TextToSpeechService() {
     private fun installedPiperVoiceIds(): List<String> {
         val root = File(filesDir, "piper-voices")
         return root.listFiles()?.filter { directory ->
-            directory.isDirectory &&
-                directory.walkTopDown().any { it.isFile && it.extension.equals("onnx", true) } &&
-                directory.walkTopDown().any { it.isFile && it.name == "tokens.txt" }
+            val model = if (directory.isDirectory) directory.walkTopDown()
+                .firstOrNull { it.isFile && it.extension.equals("onnx", true) } else null
+            model != null && File(model.parentFile, "tokens.txt").isFile
         }?.map { it.name } ?: emptyList()
     }
 
