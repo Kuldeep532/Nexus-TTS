@@ -157,7 +157,7 @@ class NexusTtsService : TextToSpeechService() {
             }
 
             override fun write(data: ByteArray, off: Int, len: Int) {
-                val max = cb.maxBufferSize
+                val max = maxOf(1, cb.maxBufferSize)
                 var offset = off
                 var remaining = len
                 while (remaining > 0 && !cancelled) {
