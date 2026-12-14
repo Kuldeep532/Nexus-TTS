@@ -21,6 +21,7 @@ class KokoroProvider(
     private val lock = Any()
     @Volatile private var task: com.google.mediapipe.tasks.audio.texttospeech.TextToSpeech? = null
     @Volatile private var loadedRate = -1f
+    @Volatile private var loadedBucket = -1
 
     override fun synthesize(
         text: String,
@@ -65,7 +66,12 @@ class KokoroProvider(
     private fun getEngine(rate: Float): com.google.mediapipe.tasks.audio.texttospeech.TextToSpeech =
         synchronized(lock) {
             val safeRate = rate.coerceIn(0.5f, 2f)
-            if (task != null && loadedRate == safeRate) return task!!
+            val bucket = when (performanceMode()) {
+                "mix" -> 128
+                "all" -> 256
+                else -> 64
+            }
+            if (task != null && loadedRate == safeRate && loadedBucket == bucket) return task!!
             task?.close()
             task = null
             val options = TextToSpeechOptions(
@@ -76,16 +82,12 @@ class KokoroProvider(
                 selectedVoiceId(),
                 null,
                 safeRate,
-                when (performanceMode()) {
-                    "mix" -> 128
-                    "all" -> 256
-                    else -> 64
-                },
-                appContext.cacheDir.absolutePath
+undefined
             )
             com.google.mediapipe.tasks.audio.texttospeech.TextToSpeech.create(options).also {
                 task = it
                 loadedRate = safeRate
+                loadedBucket = bucket
             }
         }
 
@@ -95,6 +97,7 @@ class KokoroProvider(
         task?.close()
         task = null
         loadedRate = -1f
+        loadedBucket = -1
     }
 
     private fun toPcm16(samples: FloatArray, volume: Float): ByteArray {
