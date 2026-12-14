@@ -660,7 +660,9 @@ class MainActivity : ComponentActivity() {
                             DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
                                 piperLanguage = code
                                 val saved = settings.voiceForLanguage("piper", code)
-                                piperVoiceId = saved.ifBlank { piperVoices.firstOrNull { it.locale == code && piperStore.isInstalled(it) }?.id.orEmpty() }
+                                piperVoiceId = saved.ifBlank {
+                                    settings.piperVoiceId.takeIf { id -> piperVoices.any { it.id == id && it.locale == code && piperStore.isInstalled(it) } }.orEmpty()
+                                }
                                 piperBrowseLanguageExpanded = false
                             })
                         }
@@ -887,7 +889,8 @@ class MainActivity : ComponentActivity() {
                                 piperLanguage = code
                                 val saved = settings.voiceForLanguage("piper", code)
                                 val choices = piperVoices.filter { it.locale == code && piperStore.isInstalled(it) }
-                                piperVoiceId = saved.takeIf { id -> choices.any { it.id == id } } ?: choices.firstOrNull()?.id.orEmpty()
+                                piperVoiceId = saved.takeIf { id -> choices.any { it.id == id } }
+                                    ?: settings.piperVoiceId.takeIf { id -> choices.any { it.id == id } }.orEmpty()
                                 languageMenuExpanded = false
                             })
                         }
