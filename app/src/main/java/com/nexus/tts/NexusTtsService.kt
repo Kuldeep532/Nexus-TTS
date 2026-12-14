@@ -115,7 +115,8 @@ class NexusTtsService : TextToSpeechService() {
             localeForPiper(it).language.equals(locale.language, true)
         }
         if (piperVoice != null) return "piper:$piperVoice"
-        if (pocketStore.isInstalled() && voiceSamples.hasSample() && locale.language.equals("en", true)) {
+        if (pocketStore.isInstalled() && voiceSamples.hasSample() &&
+            (locale.language.equals("en", true) || l.equals("eng", true))) {
             return "pocket:custom"
         }
         if (kokoroStore.isInstalled()) {
