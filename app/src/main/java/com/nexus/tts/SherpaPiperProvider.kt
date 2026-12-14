@@ -17,12 +17,14 @@ import java.util.Locale
  */
 class SherpaPiperProvider(
     context: Context,
-    private val selectedVoiceId: () -> String
+    private val selectedVoiceId: () -> String,
+    private val performanceMode: () -> String
 ) : VoiceProvider {
     private val appContext = context.applicationContext
     private val lock = Any()
 
     @Volatile private var loadedVoiceId: String? = null
+    @Volatile private var loadedPerformanceMode: String? = null
     @Volatile private var engine: OfflineTts? = null
 
     override fun synthesize(
@@ -94,10 +96,12 @@ class SherpaPiperProvider(
         engine?.release()
         engine = null
         loadedVoiceId = null
+        loadedPerformanceMode = null
     }
 
     private fun loadVoice(voiceId: String): OfflineTts = synchronized(lock) {
-        if (loadedVoiceId == voiceId) engine?.let { return it }
+        val mode = performanceMode()
+        if (loadedVoiceId == voiceId && loadedPerformanceMode == mode) engine?.let { return it }
 
         engine?.release()
         engine = null
@@ -116,11 +120,17 @@ class SherpaPiperProvider(
         val config = getOfflineTtsConfig(
             modelDir = model.parentFile?.absolutePath ?: directory.absolutePath,
             modelName = model.name,
-            numThreads = maxOf(1, minOf(4, Runtime.getRuntime().availableProcessors()))
+            numThreads = when (mode) {
+                "optimize" -> 2
+                "mix" -> 2
+                "all" -> maxOf(2, minOf(4, Runtime.getRuntime().availableProcessors()))
+                else -> 2
+            }
         )
         val created = OfflineTts(assetManager = null, config = config)
         engine = created
         loadedVoiceId = voiceId
+        loadedPerformanceMode = mode
         created
     }
 
