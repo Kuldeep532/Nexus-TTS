@@ -950,9 +950,7 @@ class MainActivity : ComponentActivity() {
                                         if (supertonicStore.isInstalled()) {
                                             playLocalVoiceSample("supertonic:$sid", supertonicLanguage)
                                         } else {
-                                            startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
-                                                "https://k2-fsa.github.io/sherpa/onnx/tts/all/English/supertonic-3-en.html#speaker-$sid"
-                                            )))
+                                            previewSampleUrl = "https://k2-fsa.github.io/sherpa/onnx/tts/all/English/supertonic-3-en.html#speaker-$sid"
                                         }
                                     }) { Text("Test") }
                                 }
@@ -975,9 +973,7 @@ class MainActivity : ComponentActivity() {
                                         if (kokoroStore.isInstalled()) {
                                             playLocalVoiceSample("kokoro:${item.id}", item.locale)
                                         } else {
-                                            startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
-                                                "https://k2-fsa.github.io/sherpa/onnx/tts/all/Chinese-English/kokoro-multi-lang-v1_0.html#speaker-$sid"
-                                            )))
+                                            previewSampleUrl = "https://k2-fsa.github.io/sherpa/onnx/tts/all/Chinese-English/kokoro-multi-lang-v1_0.html#speaker-$sid"
                                         }
                                     }) { Text("Test") }
                                 }
@@ -999,9 +995,7 @@ class MainActivity : ComponentActivity() {
                                         if (piperStore.isInstalled(item)) {
                                             playLocalVoiceSample("piper:${item.id}", item.locale)
                                         } else {
-                                            startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
-                                                "https://k2-fsa.github.io/sherpa/onnx/tts/all/$folder/vits-piper-${item.id}.html"
-                                            )))
+                                            previewSampleUrl = "https://k2-fsa.github.io/sherpa/onnx/tts/all/$folder/vits-piper-${item.id}.html"
                                         }
                                     }) { Text("Test") }
                                 }
