@@ -6,9 +6,9 @@ This document records why the current voice choices are included.
 
 - Model: Kokoro-82M.
 - Published model license: Apache License 2.0.
-- Model source: https://huggingface.co/hexgrad/Kokoro-82M
+- Model source: https://huggingface.co/litert-community/Kokoro-82M
 - The app uses the model locally after the user downloads it.
-- The model license applies to the published model repository. It does not automatically relicense Android, MediaPipe, or other third-party components.
+- The LiteRT package includes the model, voice assets and language front-ends; its model card lists Apache-2.0 for the weights and bundled lexicons, and Apache-2.0 for the MediaPipe/LiteRT runtime. See the model card for component-level notices.
 
 ## Kitten Nano 0.2
 
