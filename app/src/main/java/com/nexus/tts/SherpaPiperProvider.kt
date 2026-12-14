@@ -108,7 +108,7 @@ class SherpaPiperProvider(
         val model = directory.walkTopDown()
             .firstOrNull { it.isFile && it.extension.equals("onnx", ignoreCase = true) }
             ?: error("The offline voice model is missing.")
-        require(directory.walkTopDown().any { it.isFile && it.name == "tokens.txt" }) {
+        require(File(model.parentFile, "tokens.txt").isFile) {
             "The offline voice data is incomplete."
         }
 
