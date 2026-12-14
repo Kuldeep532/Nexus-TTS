@@ -47,6 +47,8 @@ class MainActivity : ComponentActivity() {
         var voice by remember { mutableStateOf(settings.edgeVoice) }
         var edgeLanguage by remember { mutableStateOf(Voices.edge.firstOrNull { it.name == settings.edgeVoice }?.locale ?: "en-US") }
         var engine by remember { mutableStateOf(settings.systemEngine) }
+        var settingsTab by remember { mutableStateOf(false) }
+        var infoPage by remember { mutableStateOf("") }
         var rate by remember { mutableFloatStateOf(settings.rate) }
         var pitch by remember { mutableFloatStateOf(settings.pitch) }
         var volume by remember { mutableFloatStateOf(settings.volume) }
@@ -92,15 +94,22 @@ class MainActivity : ComponentActivity() {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Nexus TTS", style = MaterialTheme.typography.headlineMedium)
-
-            Button(
-                onClick = { startActivity(Intent("com.android.settings.TTS_SETTINGS")) },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Open text-to-speech settings")
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Nexus TTS", style = MaterialTheme.typography.headlineMedium)
+                TextButton(onClick = { settingsTab = !settingsTab }) {
+                    Text(if (settingsTab) "Speech" else "Settings")
+                }
             }
-
+            if (settingsTab) {
+                Text("App Information", style = MaterialTheme.typography.titleLarge)
+                Text("Nexus TTS")
+                Text("Version 1.0")
+                listOf("About Us", "Privacy Policy", "Terms and Conditions").forEach { page ->
+                    OutlinedButton(onClick = { infoPage = page }, modifier = Modifier.fillMaxWidth()) { Text(page) }
+                }
+                Text("Developed by Kuldeep Kumar Yadav")
+                Text("Operated by Kuldeep Digital Services")
+            } else {
             Text("1. TTS", style = MaterialTheme.typography.titleMedium)
             Box {
                 OutlinedButton(onClick = { ttsMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
@@ -114,9 +123,15 @@ class MainActivity : ComponentActivity() {
                     DropdownMenuItem(text = { Text("Piper — Offline") }, onClick = {
                         provider = "piper"; settings.provider = "piper"; ttsMenuExpanded = false
                     })
-                    DropdownMenuItem(text = { Text("Installed phone engine (Microsoft, if officially installed)") }, onClick = {
-                        provider = "system"; settings.provider = "system"; ttsMenuExpanded = false
-                    })
+                    installedEngines.forEach { (packageName, label) ->
+                        DropdownMenuItem(text = { Text(label) }, onClick = {
+                            engine = packageName
+                            settings.systemEngine = packageName
+                            provider = "system"
+                            settings.provider = "system"
+                            ttsMenuExpanded = false
+                        })
+                    }
                     DropdownMenuItem(text = { Text("Online voices — unofficial service") }, onClick = {
                         provider = "edge"; settings.provider = "edge"; ttsMenuExpanded = false
                     })
@@ -273,6 +288,22 @@ class MainActivity : ComponentActivity() {
                 Text("Test voice")
                 }
             }
+            }
+        }
+
+        if (infoPage.isNotBlank()) {
+            AlertDialog(
+                onDismissRequest = { infoPage = "" },
+                title = { Text(infoPage) },
+                text = {
+                    Text(when (infoPage) {
+                        "About Us" -> "Nexus TTS is an accessible text-to-speech app with supported phone engines, downloadable offline voices and online speech choices. Developed by Kuldeep Kumar Yadav. Operated by Kuldeep Digital Services."
+                        "Privacy Policy" -> "Your selected engine, language, voice and preferences are stored on this device. Downloaded offline voice files are stored in app-private storage. If you choose an online voice, the text you ask to speak is sent to that online service for speech generation. Do not send confidential information through online voices."
+                        else -> "Use only voice engines and voice models that you are permitted to use. Voice availability and quality depend on the selected provider. Online speech requires internet access and is subject to that provider's terms and privacy policy. Offline voice packages may have separate licenses."
+                    })
+                },
+                confirmButton = { TextButton(onClick = { infoPage = "" }) { Text("Close") } }
+            )
         }
 
         DisposableEffect(Unit) {
