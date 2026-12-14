@@ -188,6 +188,18 @@ class MainActivity : ComponentActivity() {
         val systemLanguages = (systemVoices.map { it.locale.toLanguageTag() } + systemLanguage + java.util.Locale.getDefault().toLanguageTag()).distinct().sorted()
         val selectedSystemVoices = systemVoices.filter { it.locale.toLanguageTag() == systemLanguage }
         val languageVoices = piperVoices.filter { it.locale == piperLanguage && piperStore.isInstalled(it) }
+        val sampleTextForLanguage: (String) -> String = { language ->
+            when (language.substringBefore('-').lowercase()) {
+                "hi" -> "नमस्ते। यह चुनी हुई आवाज़ का नमूना है।"
+                "es" -> "Hola. Esta es una muestra de la voz seleccionada."
+                "fr" -> "Bonjour. Voici un exemple de la voix sélectionnée."
+                "it" -> "Ciao. Questo è un esempio della voce selezionata."
+                "pt" -> "Olá. Esta é uma amostra da voz selecionada."
+                "zh" -> "你好。这是所选语音的试听。"
+                "ja" -> "こんにちは。選択した音声のサンプルです。"
+                else -> "Hello. This is a sample of the selected voice."
+            }
+        }
         val playLocalVoiceSample: (String, String) -> Unit = { voiceName, languageTag ->
             val savedProvider = settings.provider
             val savedPiper = settings.piperVoiceId
@@ -234,7 +246,7 @@ class MainActivity : ComponentActivity() {
                             override fun onError(id: String?) { restoreSelection() }
                         })
                         testEngine?.voice = android.speech.tts.Voice(voiceName, locale, android.speech.tts.Voice.QUALITY_HIGH, android.speech.tts.Voice.LATENCY_NORMAL, false, emptySet())
-                        val sampleText = if (locale.language.equals("hi", true)) "नमस्ते। यह चुनी हुई आवाज़ का नमूना है।" else "Hello! This is a sample of this voice."
+                        val sampleText = sampleTextForLanguage(locale.toLanguageTag())
                         testEngine?.speak(sampleText, TextToSpeech.QUEUE_FLUSH, null, "nexus-voice-preview")
                     }
                 }, packageName)
@@ -994,11 +1006,7 @@ class MainActivity : ComponentActivity() {
                             "kitten" -> "kitten:$kittenVoiceSid"
                             else -> "system:default"
                         }
-                        val sample = if (selectedLocale.startsWith("hi", true)) {
-                            "नमस्ते। यह चुनी हुई आवाज़ का छोटा नमूना है।"
-                        } else {
-                            "Hello. This is a short voice test."
-                        }
+                        val sample = sampleTextForLanguage(selectedLocale)
                         testEngine = TextToSpeech(this@MainActivity, { status ->
                             if (status == TextToSpeech.SUCCESS) {
                                 testEngine?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
