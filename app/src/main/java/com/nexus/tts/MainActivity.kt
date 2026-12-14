@@ -74,7 +74,7 @@ class MainActivity : ComponentActivity() {
         var supertonicVoiceSid by remember { mutableIntStateOf(settings.supertonicVoiceSid) }
         var supertonicLanguage by remember { mutableStateOf(settings.supertonicLanguage) }
         var supertonicBusy by remember { mutableStateOf(false) }
-        var supertonicMessage by remember { mutableStateOf(if (supertonicStore.isInstalled()) "Multilingual voices are ready on this phone." else "The voice pack downloads automatically the first time you generate speech.") }
+        var supertonicMessage by remember { mutableStateOf(if (supertonicStore.isInstalled()) "Multilingual voices are ready on this phone." else "Choose Download beside a speaker in the Voice Library.") }
         var voiceProfileName by remember { mutableStateOf(settings.pocketVoiceName) }
         var voiceSampleReady by remember { mutableStateOf(voiceSamples.hasSample()) }
         var voiceSampleConsent by remember { mutableStateOf(false) }
@@ -352,7 +352,7 @@ class MainActivity : ComponentActivity() {
                 OutlinedTextField(value = replacements, onValueChange = { replacements = it; settings.replacements = it },
                     label = { Text("Pronunciation replacements") }, supportingText = { Text("One rule per line: word=replacement") },
                     modifier = Modifier.fillMaxWidth(), minLines = 3)
-                Text("Custom speed and pitch settings apply to supported downloaded voices. Other phone voices use their own settings.")
+                Text("The speed and pitch sliders on the Voice screen are saved separately for each selected voice.")
                 Text("Phone performance", style = MaterialTheme.typography.titleMedium)
                 var performanceMenuExpanded by remember { mutableStateOf(false) }
                 Box {
@@ -812,7 +812,7 @@ class MainActivity : ComponentActivity() {
                         } else {
                             settingsTab = false
                             generateVoiceTab = true
-                            pocketMessage = "First add a permitted voice recording. The offline model downloads the first time you use the voice."
+                            pocketMessage = "First add a permitted voice recording. Then press Generate your voice to prepare it."
                         }
                     })
                     installedEngines.forEach { (packageName, label) ->
@@ -1025,7 +1025,7 @@ class MainActivity : ComponentActivity() {
                 Text("Your personal voice is generated on this phone. The recording is not sent to an online service.")
             }
             if (provider == "supertonic") {
-                Text("Supertonic 3 supports 31 languages and 10 built-in speakers. Download once, then use the voices offline.")
+                Text("Supertonic 3 supports 31 languages and 10 built-in speakers. Download a speaker pack from the Voice Library, then choose Use voice.")
                 if (!supertonicStore.isInstalled()) {
                     OutlinedButton(onClick = { downloadsTab = true }, modifier = Modifier.fillMaxWidth()) {
                         Text("View voice pack and previews")
@@ -1102,7 +1102,7 @@ class MainActivity : ComponentActivity() {
                 settings.setPitchForVoice(activeVoiceKey, it)
             }
             if (!customRateEnabled) Text("Speech rate follows the speed requested by TalkBack.")
-            if (provider == "piper" || provider == "kokoro") Text("You can save different speed and pitch settings for each downloaded voice in the Downloads tab.")
+            Text("Speech rate and pitch are saved separately for the selected voice.")
                 }
             }
             }
