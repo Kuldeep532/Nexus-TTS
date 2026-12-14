@@ -98,6 +98,8 @@ class MainActivity : ComponentActivity() {
         var ttsMenuExpanded by remember { mutableStateOf(false) }
         var piperBusy by remember { mutableStateOf(false) }
         var piperMessage by remember { mutableStateOf("Loading offline voice list...") }
+        var pendingPiperVoice by remember { mutableStateOf<SherpaPiperVoice?>(null) }
+        var pendingKokoroVoiceId by remember { mutableStateOf("") }
 
         val voiceSamplePicker = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.OpenDocument()
@@ -544,32 +546,14 @@ class MainActivity : ComponentActivity() {
                                     provider = "kokoro"; settings.provider = "kokoro"
                                     kokoroMessage = "Kokoro is ready for offline speech."
                                 } else {
-                                    kokoroBusy = true
-                                    kokoroMessage = "Downloading the Kokoro voice model. This is about 295 MB."
-                                    scope.launch {
-                                        val result = withContext(Dispatchers.IO) { runCatching { kokoroStore.download() } }
-                                        result.onSuccess {
-                                            settings.kokoroVoiceId = item.id
-                                            provider = "kokoro"; settings.provider = "kokoro"
-                                            kokoroMessage = "Kokoro model downloaded. Speech is available offline."
-                                        }.onFailure { kokoroMessage = it.message ?: "The Kokoro model could not be downloaded." }
-                                        kokoroBusy = false
-                                    }
+                                    pendingKokoroVoiceId = item.id
                                 }
                             })
                         }
                         "piper" -> languageVoices.forEach { item ->
                             DropdownMenuItem(text = { Text("${item.name}, ${item.quality} quality, ${item.sizeLabel}") }, onClick = {
-                                voiceMenuExpanded = false; piperBusy = true; piperMessage = "Preparing ${item.name}..."
-                                scope.launch {
-                                    val result = withContext(Dispatchers.IO) { runCatching { piperStore.download(item) } }
-                                    result.onSuccess {
-                                        piperVoiceId = item.id; settings.piperVoiceId = item.id
-                                        provider = "piper"; settings.provider = "piper"
-                                        piperMessage = "${item.name} is downloaded and selected."
-                                    }.onFailure { piperMessage = it.message ?: "This voice could not be downloaded." }
-                                    piperBusy = false
-                                }
+                                voiceMenuExpanded = false
+                                pendingPiperVoice = item
                             })
                         }
                         "edge" -> Voices.edge.filter { it.locale == edgeLanguage }.forEach { item ->
@@ -679,6 +663,115 @@ class MainActivity : ComponentActivity() {
                 dismissButton = { TextButton(onClick = { selectedDownloadedVoice = null }) { Text("Cancel") } }
             )
         }
+        if (pendingPiperVoice != null) {
+            val candidate = pendingPiperVoice!!
+            AlertDialog(
+                onDismissRequest = { if (!piperBusy) pendingPiperVoice = null },
+                title = { Text("Preview before downloading") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(candidate.name)
+                        Text("${candidate.languageName} · ${candidate.quality} quality · ${candidate.sizeLabel}")
+                        Text("The preview uses an installed phone voice in this language. It is only a sample; the downloaded offline voice may sound different.")
+                        if (piperBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        Text(piperMessage)
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = !piperBusy,
+                        onClick = {
+                            piperBusy = true
+                            piperMessage = "Downloading ${candidate.name}..."
+                            scope.launch {
+                                val result = withContext(Dispatchers.IO) { runCatching { piperStore.download(candidate) } }
+                                result.onSuccess {
+                                    piperVoiceId = candidate.id
+                                    settings.piperVoiceId = candidate.id
+                                    provider = "piper"
+                                    settings.provider = "piper"
+                                    piperMessage = "${candidate.name} is downloaded and selected."
+                                    pendingPiperVoice = null
+                                }.onFailure {
+                                    piperMessage = it.message ?: "This voice could not be downloaded."
+                                }
+                                piperBusy = false
+                            }
+                        }
+                    ) { Text("Download voice") }
+                },
+                dismissButton = {
+                    Row {
+                        TextButton(
+                            enabled = !piperBusy,
+                            onClick = {
+                                testEngine?.stop()
+                                testEngine?.shutdown()
+                                testEngine = TextToSpeech(this@MainActivity, { status ->
+                                    if (status == TextToSpeech.SUCCESS) {
+                                        testEngine?.language = java.util.Locale.forLanguageTag(candidate.locale)
+                                        testEngine?.speak("This is a sample voice preview.", TextToSpeech.QUEUE_FLUSH, null, "nexus-piper-preview")
+                                    }
+                                })
+                            }
+                        ) { Text("Test preview") }
+                        TextButton(onClick = { pendingPiperVoice = null }, enabled = !piperBusy) { Text("Cancel") }
+                    }
+                }
+            )
+        }
+        if (pendingKokoroVoiceId.isNotBlank()) {
+            val candidate = KokoroVoices.all.first { it.id == pendingKokoroVoiceId }
+            AlertDialog(
+                onDismissRequest = { if (!kokoroBusy) pendingKokoroVoiceId = "" },
+                title = { Text("Preview before downloading") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(candidate.label)
+                        Text(java.util.Locale.forLanguageTag(candidate.locale).getDisplayName())
+                        Text("The preview uses an installed phone voice in this language. The downloaded Kokoro voice may sound different.")
+                        if (kokoroBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        Text(kokoroMessage)
+                    }
+                },
+                confirmButton = {
+                    TextButton(enabled = !kokoroBusy, onClick = {
+                        kokoroBusy = true
+                        kokoroMessage = "Downloading the Kokoro model (about 295 MB)..."
+                        scope.launch {
+                            val result = withContext(Dispatchers.IO) { runCatching { kokoroStore.download() } }
+                            result.onSuccess {
+                                settings.kokoroVoiceId = candidate.id
+                                kokoroVoiceId = candidate.id
+                                provider = "kokoro"
+                                settings.provider = "kokoro"
+                                kokoroMessage = "Kokoro is downloaded and ready for offline speech."
+                                pendingKokoroVoiceId = ""
+                            }.onFailure {
+                                kokoroMessage = it.message ?: "The Kokoro model could not be downloaded."
+                            }
+                            kokoroBusy = false
+                        }
+                    }) { Text("Download voice") }
+                },
+                dismissButton = {
+                    Row {
+                        TextButton(enabled = !kokoroBusy, onClick = {
+                            testEngine?.stop()
+                            testEngine?.shutdown()
+                            testEngine = TextToSpeech(this@MainActivity, { status ->
+                                if (status == TextToSpeech.SUCCESS) {
+                                    testEngine?.language = java.util.Locale.forLanguageTag(candidate.locale)
+                                    testEngine?.speak("This is a sample voice preview.", TextToSpeech.QUEUE_FLUSH, null, "nexus-kokoro-preview")
+                                }
+                            })
+                        }) { Text("Test preview") }
+                        TextButton(enabled = !kokoroBusy, onClick = { pendingKokoroVoiceId = "" }) { Text("Cancel") }
+                    }
+                }
+            )
+        }
+
         if (infoPage.isNotBlank()) {
             AlertDialog(
                 onDismissRequest = { infoPage = "" },
