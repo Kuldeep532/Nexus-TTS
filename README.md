@@ -34,15 +34,14 @@ A license check is a conservative software filter, not a legal opinion or a guar
 
 ## Simple app experience
 
-- Home shows Engine, Language and Voice selection in that order.
-- The text-entry box has been removed from the Home screen; Nexus TTS works as an Android speech engine and provides a short Test Voice action.
-- Settings include per-voice speed and pitch controls, saved for the selected voice; saving them enables the custom speech-rate setting.
-- After a voice is selected, one small **Test Voice** button plays a fixed sample.
-- Voice Library offers downloadable Piper, Kokoro and Kitten offline models. Kokoro uses one shared model bundle containing all 54 voice profiles: choose a voice, download the shared bundle once, then press Use selected voice. A separate language picker is not shown for Kokoro; the selected voice determines its language. Kokoro uses streaming PCM output, starts model warm-up when Android selects a voice, uses GPU acceleration when supported, falls back to CPU when necessary, and keeps its compiled model cache in app-private storage for faster later starts.
-- Downloaded voice models remain on the phone until the user deletes them.
-- The app uses four bottom tabs: Configure, My Voices, Generate Voice and Settings. My Voices opens downloaded voice management; Generate Voice guides the user through importing a short WAV reference and preparing the offline Pocket TTS engine.
-- Configure includes engine, language and voice selection, a working voice preview, and per-voice speech-rate and pitch sliders that save as they change.
-- Settings includes mixed Hindi/English language detection, primary-language selection, symbol and emoji handling, number reading, performance and volume controls, downloaded voice management, and app information.
+- Configure presents speech engine, language and voice selection in that order. Engine, language and voice choices open dedicated selection windows with clear loading and retry messages where a phone engine or online voice catalogue is still loading.
+- For Piper, Kokoro, Supertonic and Kitten, the selected voice can be downloaded directly below the voice selector. Once its model is installed, the same place shows **Use This Voice**. There is no separate Voice Library screen.
+- Kokoro and Supertonic use shared model packs. Downloading the pack once makes the voices in that pack available; choosing another voice in the pack does not require another download.
+- Installed Android phone engines show only languages and voices reported by that engine. If Android has not returned the list, the selection window provides a retry action.
+- My Voices is a single bottom tab for downloaded voice management, voice optimization and deletion. It is not duplicated in Settings.
+- Generate Voice guides the user through importing a short WAV reference and preparing the offline Pocket TTS personal voice.
+- Settings contains speech and reading preferences plus App Information. App Information opens the About Us, Privacy Policy and Terms and Conditions pages.
+- Configure includes a voice preview and per-voice speech-rate and pitch controls. Downloaded voice models remain on the phone until the user deletes them.
 - Voice previews do not use embedded web pages.
 
 ## Set up Nexus TTS with TalkBack and Android
