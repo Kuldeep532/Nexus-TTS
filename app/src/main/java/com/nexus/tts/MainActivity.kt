@@ -70,7 +70,6 @@ class MainActivity : ComponentActivity() {
     private fun SettingsScreen(settings: Settings, installedEngines: List<Pair<String, String>>, piperCatalog: SherpaPiperCatalog, piperStore: SherpaPiperModelStore, kokoroStore: KokoroModelStore, pocketStore: PocketTtsModelStore, supertonicStore: SupertonicModelStore, kittenStore: KittenTtsModelStore, voiceSamples: VoiceSampleStore) {
         val scope = rememberCoroutineScope()
         var provider by remember { mutableStateOf(settings.provider.takeIf { it in setOf("system", "piper", "kokoro", "kitten") } ?: "system") }
-        var voice by remember { mutableStateOf(settings.edgeVoice) }
         var engine by remember { mutableStateOf(settings.systemEngine.takeIf { saved -> installedEngines.any { it.first == saved } } ?: installedEngines.firstOrNull()?.first.orEmpty()) }
         var systemLanguage by remember { mutableStateOf(settings.systemLanguage) }
         val systemVoices = remember { mutableStateListOf<android.speech.tts.Voice>() }
@@ -224,7 +223,8 @@ class MainActivity : ComponentActivity() {
                 else -> true
             }
             if (!localReady) {
-                if (voiceName.startsWith("kokoro:")) kokoroMessage = "Download Kokoro to hear this voice."
+                if (voiceName.startsWith("piper:")) piperMessage = "Download this Piper voice to hear its sample."
+                else if (voiceName.startsWith("kokoro:")) kokoroMessage = "Download Kokoro to hear this voice."
                 else if (voiceName.startsWith("kitten:")) kittenMessage = "Download Kitten to hear this voice."
             } else {
                 testEngine?.stop()
