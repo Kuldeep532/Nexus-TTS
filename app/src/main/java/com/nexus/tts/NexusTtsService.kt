@@ -297,7 +297,7 @@ class NexusTtsService : TextToSpeechService() {
                 inputRate = sampleRate.coerceIn(8000, 96000)
                 inputChannels = channels.coerceIn(1, 2)
                 if (!outputStarted) {
-                    cb.start(24000, AudioFormat.ENCODING_PCM_16BIT, 1)
+                    cb.start(outputSampleRate, AudioFormat.ENCODING_PCM_16BIT, 1)
                     outputStarted = true
                 }
             }
