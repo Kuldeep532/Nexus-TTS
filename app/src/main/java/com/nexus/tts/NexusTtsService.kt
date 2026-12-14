@@ -143,8 +143,23 @@ class NexusTtsService : TextToSpeechService() {
             return
         }
 
-        val rate = s.rate * req.speechRate / 100f
-        val pitch = s.pitch * req.pitch / 100f
+        val talkBackRate = req.speechRate.coerceIn(50, 300) / 100f
+        val useCustomRate = s.speechRateMode == "custom" && s.customRateEnabled
+        val rate = if (s.provider == "piper" && useCustomRate) {
+            s.rateForVoice(s.piperVoiceId)
+        } else if (useCustomRate) {
+            s.rate
+        } else {
+            talkBackRate
+        }
+        val useCustomPitch = s.customPitchEnabled
+        val pitch = if (s.provider == "piper" && useCustomPitch) {
+            s.pitchForVoice(s.piperVoiceId)
+        } else if (useCustomPitch) {
+            s.pitch
+        } else {
+            req.pitch.coerceIn(50, 200) / 100f
+        }
         val tag = if (req.language.isNullOrBlank()) {
             "en-US"
         } else {
