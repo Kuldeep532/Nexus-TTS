@@ -2,18 +2,46 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <queries>
-       <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
     </queries>
-    <application android:label="Nexus TTS" android:icon="@android:drawable/ic_btn_speak_now" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+    <application
+        android:label="Nexus TTS"
+        android:icon="@android:drawable/ic_btn_speak_now"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true">
-            <intent-filter><a /></intent-filter>
-            <intent-filter><a/></intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.speech.tts.engine.CONFIGURE_ENGINE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
-        <service android:name=".NexusTtsService" android:exported="true" android:label="Nexus TTS">
-            <intent-filter><a/></intent-filter>
+        <service
+            android:name=".NexusTtsService"
+            android:exported="true"
+            android:label="Nexus TTS"
+            android:permission="android.permission.BIND_TEXT_SERVICE">
+            <intent-filter>
+                <action android:name="android.intent.action.TTS_SERVICE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
             <meta-data android:name="android.speech.tts" android:resource="@xml/tts_engine" />
         </service>
-        <activity android:name=".CheckVoiceData" android:exported="true"><intent-filter><a/></intent-filter></activity>
-        <activity android:name=".GetSampleText" android:exported="true"><intent-filter><a/></intent-filter></activity>
+        <activity android:name=".CheckVoiceData" android:exported="true">
+            <intent-filter>
+                <action android:name="android.speech.tts.engine.CHECK_TTS_DATA" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".GetSampleText" android:exported="true">
+            <intent-filter>
+                <action android:name="android.speech.tts.engine.GET_SAMPLE_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

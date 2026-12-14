@@ -2,13 +2,12 @@ package com.nexus.tts
 
 import android.content.Intent
 import android.os.Bundle
-import android.provider.Settings as Sys
 import android.speech.tts.TextToSpeech
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selectable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -19,61 +18,183 @@ import androidx.compose.ui.unit.dp
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val s = Settings(this)
-        val engines = packageManager.queryIntentServices(Intent("android.intent.action.TTS_SERVICE"), 0)
+        val settings = Settings(this)
+        val installedEngines = packageManager
+            .queryIntentServices(Intent("android.intent.action.TTS_SERVICE"), 0)
             .map { it.serviceInfo.packageName to it.loadLabel(packageManager).toString() }
             .filter { it.first != packageName }
-        setContent { MaterialTheme { Screen(3, engines) } }
+
+        setContent {
+            MaterialTheme {
+                Surface {
+                    SettingsScreen(settings, installedEngines)
+                }
+            }
+        }
     }
 
-    @Oomposable
-    fun Screen(3: Settings, engines: List<Pair<String, String>>) {
-        var provider by remember { mutableStateOf(s.provider) }
-        var voice by remember { mutableStateOf(s.edgeVoice) }
-        var engine by remember { mutableStateOf(s.systemEngine) }
-        var rate by remember { mutableFloatStateOf(s.rate) }
-        var pitch by remember { mutableFloatStateOf(s.pitch) }
-        var vol by remember { mutableFloatStateOf(s.volume) }
-        var emoji by remember { mutableStateOf(s.blockEmojis) }
-        var sym by remember { mutableStateOf(s.blockSymbols) }
-        var repl by remember { mutableStateOf(s.replacements) }
-        var tts by remember { mutableStateOf<TextToSpeech?>(null) }
+    @Composable
+    private fun SettingsScreen(settings: Settings, installedEngines: List<Pair<String, String>>) {
+        var provider by remember { mutableStateOf(settings.provider) }
+        var voice by remember { mutableStateOf(settings.edgeVoice) }
+        var engine by remember { mutableStateOf(settings.systemEngine) }
+        var rate by remember { mutableFloatStateOf(settings.rate) }
+        var pitch by remember { mutableFloatStateOf(settings.pitch) }
+        var volume by remember { mutableFloatStateOf(settings.volume) }
+        var blockEmojis by remember { mutableStateOf(settings.blockEmojis) }
+        var blockSymbols by remember { mutableStateOf(settings.blockSymbols) }
+        var replacements by remember { mutableStateOf(settings.replacements) }
+        var testEngine by remember { mutableStateOf<TextToSpeech?>(null) }
 
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp).statusBarsPadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .statusBarsPadding()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             Text("Nexus TTS", style = MaterialTheme.typography.headlineMedium)
-            Button(onClick = { startActivity(Intent("com.android.settings.TTS_SETTINGS")) }, modifier = Modifier.fillMaxWidth()) {
-                Text("Set Nexus TTS as default engine")
+
+            Button(
+                onClick = { startActivity(Intent("com.android.settings.TTS_SETTINGS")) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Open text-to-speech settings")
             }
+
             Text("Voice source", style = MaterialTheme.typography.titleMedium)
-            Radio("Microsoft neural voices (online)", provider == "edge") { provider = "edge"; s.provider = "edge" }
-            Radio("Installed engine (Samsung, Google...)", provider == "system") { provider = "system"; s.provider = "system" }
+            ChoiceRow("Microsoft neural voices (online)", provider == "edge") {
+                provider = "edge"
+                settings.provider = "edge"
+            }
+            ChoiceRow("Installed phone engine", provider == "system") {
+                provider = "system"
+                settings.provider = "system"
+            }
+
             if (provider == "edge") {
                 Text("Microsoft voice", style = MaterialTheme.typography.titleMedium)
-                Voices.edge.forEach { Radio(it.label, voice == it.name) { voice = it.name; s.edgeVoice = it.name } }
+                Voices.edge.forEach { item ->
+                    ChoiceRow(item.label, voice == item.name) {
+                        voice = item.name
+                        settings.edgeVoice = item.name
+                    }
+                }
             } else {
-                Text("Engine", style = MaterialTheme.typography.titleMedium)
-                engines.forEach { (pkg, label) -> Radio(label, engine == pkg) { engine = pkg; s.systemEngine = pkg } }
+                Text("Installed engine", style = MaterialTheme.typography.titleMedium)
+                if (installedEngines.isEmpty()) {
+                    Text("No other text-to-speech engine was found on this phone.")
+                } else {
+                    installedEngines.forEach { (packageName, label) ->
+                        ChoiceRow(label, engine == packageName) {
+                            engine = packageName
+                            settings.systemEngine = packageName
+                        }
+                    }
+                }
             }
-            Slide("Speech rate", rate, 0.5f..3f) { rate = it; s.rate = it }
-            Slide("Pitch", pitch, 0.5f..2f) { pitch = it; s.pitch = it }
-            Slide("Volume", vol, 0f..1f) { vol = it; s.volume = it }
-            Sw("Block emojis", emoji) { emoji = it; s.blockEmojis = it }
-            Sw("Skip symbols (* # _ ~ | etc.)", sym) { sym = it; s.blockSymbols = it }
-            OutlinedTextField(repl, { repl = it; s.replacements = it }, label = { Text("Pronunciations, one per line: word=replacement") }, modifier = Modifier.fillMaxWidth())
-            Button(onClick = {
-                tts?.shutdown()
-                tts = TextToSpeech(this@MainActivity, { if (it == TextToSpeech.SUCCESS) tts?.speak("This is Nexus TTS. Speech test.", TextToSpeech.QUEUE_FLUSH, null, "t") }, packageName)
-            }, modifier = Modifier.fillMaxWidth()) { Text("Test voice") }
+
+            SliderSetting("Speech rate", rate, 0.5f..3f) {
+                rate = it
+                settings.rate = it
+            }
+            SliderSetting("Pitch", pitch, 0.5f..2f) {
+                pitch = it
+                settings.pitch = it
+            }
+            SliderSetting("Volume", volume, 0f..1f) {
+                volume = it
+                settings.volume = it
+            }
+
+            SettingSwitch("Block emojis", blockEmojis) {
+                blockEmojis = it
+                settings.blockEmojis = it
+            }
+            SettingSwitch("Skip symbols", blockSymbols) {
+                blockSymbols = it
+                settings.blockSymbols = it
+            }
+
+            OutlinedTextField(
+                value = replacements,
+                onValueChange = {
+                    replacements = it
+                    settings.replacements = it
+                },
+                label = { Text("Pronunciation replacements") },
+                supportingText = {
+                    Text("Enter one rule per line in this format: word=replacement")
+                },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 3
+            )
+
+            Button(
+                onClick = {
+                    testEngine?.shutdown()
+                    testEngine = TextToSpeech(this@MainActivity, { status ->
+                        if (status == TextToSpeech.SUCCESS) {
+                            testEngine?.speak(
+                                "This is Nexus TTS. Speech test.",
+                                TextToSpeech.QUEUE_FLUSH,
+                                null,
+                                "nexus-tts-test"
+                            )
+                        }
+                    }, packageName)
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Test voice")
+            }
+        }
+
+        DisposableEffect(Unit) {
+            onDispose {
+                testEngine?.stop()
+                testEngine?.shutdown()
+            }
         }
     }
 
-    @Composable fun Radio(label: String, sel: Boolean, onClick: () -> Unit) =
-        Row(Modifier.fillMaxWidth().selectable(sel, role = Role.RadioButton, onClick = onClick).padding(vertical = 4.dp)) {
-            RadioButton(sel, null); Spacer(Modifier.width(8.dp)); Text(label)
+    @Composable
+    private fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .selectable(selected, role = Role.RadioButton, onClick = onClick)
+                .padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.Start
+        ) {
+            RadioButton(selected = selected, onClick = onClick)
+            Spacer(Modifier.width(12.dp))
+            Text(label, modifier = Modifier.weight(1f))
         }
-    @Oomposable fun Sw(label: String, v: Boolean, on: (Boolean) -> Unit) =
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(label); Switch(v, on) }
-    @Composable fun Slide(label: String, v: Float, r: ClosedFloatingPointRange<Float>, on: (Float) -> Unit) {
-        Text("$label: ${{"%.2f".format(v)}"); Slider(v, on, valueRange = r)
+    }
+
+    @Composable
+    private fun SettingSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(label, modifier = Modifier.weight(1f))
+            Switch(checked = checked, onCheckedChange = onChange)
+        }
+    }
+
+    @Composable
+    private fun SliderSetting(
+        label: String,
+        value: Float,
+        range: ClosedFloatingPointRange<Float>,
+        onChange: (Float) -> Unit
+    ) {
+        Column {
+            Text(label + ": " + "%.2f".format(value))
+            Slider(value = value, onValueChange = onChange, valueRange = range)
+        }
     }
 }

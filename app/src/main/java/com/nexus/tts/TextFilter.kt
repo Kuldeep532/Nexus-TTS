@@ -1,25 +1,46 @@
 package com.nexus.tts
 
 object TextFilter {
-    private fun isEmoji(cp: Int): Boolean =
-        cp in 0x1F000..0x1FAFF || cp in 0x2600..0x27BF || cp in 0x2B00..0x2BFF ||
-        cp == 0xFE0F || cp == 0x200D || cp in 0x1F1E6..0x1F1FF || cp in 0xE0020..0xE007F
+    private fun isEmoji(codePoint: Int): Boolean =
+        codePoint in 0x1F000..0x1FAFF ||
+            codePoint in 0x2600..0x27BF ||
+            codePoint in 0x2B00..0x2BFF ||
+            codePoint == 0xFE0F ||
+            codePoint == 0x200D ||
+            codePoint in 0x1F1E6..0x1F1FF ||
+            codePoint in 0xE0020..0xE007F
 
-    fun apply(text: String, s: Settings): String {
-        var t = text
-        s.replacements.lines().forEach { line ->
-            val i = line.indexOf('=')
-            if (i > 0) t = t.replace(line.substring(0, i).trim(), line.substring(i + 1).trim())
+    fun apply(text: String, settings: Settings): String {
+        var filtered = text
+        settings.replacements.lines().forEach { line ->
+            val separator = line.indexOf('=')
+            if (separator > 0) {
+                val original = line.substring(0, separator).trim()
+                val replacement = line.substring(separator + 1).trim()
+                if (original.isNotEmpty()) filtered = filtered.replace(original, replacement)
+            }
         }
-        val sb = StringBuilder()
-        var i = 0
-        while (i < t.length) {
-            val cp = t.codePointAt(i); i += Character.charCount(cp)
-            if (s.blockEmoji && isEmoji(cp)) continue
-            if (s.blockSymbols && (Character.getType(cp) == Character.MATH_SYMBOL.toInt() ||
-                    Character.getType(cp) == Character.OTHER_SYMBOL.toInt() || cp in "*#_~^\|<>[]{}".map { it.code })) { sb.append(' '); continue }
-            sb.appendCodePoint(cp)
+
+        val skippedSymbols = setOf(42, 35, 95, 126, 94, 124, 92, 60, 62, 91, 93, 123, 125)
+        val result = StringBuilder()
+        var index = 0
+        while (index < filtered.length) {
+            val codePoint = filtered.codePointAt(index)
+            index += Character.charCount(codePoint)
+
+            if (settings.blockEmojis && isEmoji(codePoint)) continue
+
+            val type = Character.getType(codePoint)
+            if (settings.blockSymbols &&
+                (type == Character.MATH_SYMBOL.toInt() ||
+                    type == Character.OTHER_SYMBOL.toInt() ||
+                    codePoint in skippedSymbols)
+            ) {
+                result.append(' ')
+                continue
+            }
+            result.appendCodePoint(codePoint)
         }
-        return sb.toString().replace(Regex("\\s+"), " ").trim()
+        return result.toString().replace(Regex("\\s+"), " ").trim()
     }
 }

@@ -1,15 +1,21 @@
 package com.nexus.tts
 
-/** Receives raw 16-bit mono/stereo PCM. */
+/** Receives raw 16-bit mono or stereo PCM audio. */
 interface PcmSink {
     fun start(sampleRate: Int, channels: Int)
-    fun write(data: ByteArray, off: Int, len: Int)
+    fun write(data: ByteArray, offset: Int, length: Int)
 }
 
 interface VoiceProvider {
-    /** Blocks until finished or isCancelled() is true. Returns false on failure. */
-    fun synthesize(text: String, lang: String, rate: Float, pitch: Float, volume: Float,
-                   sink: PcmSink, isCanceled: () -> Boolean): Boolean
+    fun synthesize(
+        text: String,
+        lang: String,
+        rate: Float,
+        pitch: Float,
+        volume: Float,
+        sink: PcmSink,
+        isCancelled: () -> Boolean
+    ): Boolean
 }
 
 data class EdgeVoice(val name: String, val locale: String, val label: String)
@@ -29,6 +35,6 @@ object Voices {
         EdgeVoice("pt-BR-FranciscaNeural", "pt-BR", "Francisca (Portuguese)"),
         EdgeVoice("ru-RU-SvetlanaNeural", "ru-RU", "Svetlana (Russian)"),
         EdgeVoice("ja-JP-NanamiNeural", "ja-JP", "Nanami (Japanese)"),
-        EdgeVoice("hz-CN-XiaoxiaoNeural", "zh-CN", "Xiaoxiao (Chinese)")
+        EdgeVoice("zh-CN-XiaoxiaoNeural", "zh-CN", "Xiaoxiao (Chinese)")
     )
 }
