@@ -71,7 +71,7 @@ class MainActivity : ComponentActivity() {
     private fun SettingsScreen(settings: Settings, installedEngines: List<Pair<String, String>>, piperCatalog: SherpaPiperCatalog, piperStore: SherpaPiperModelStore, kokoroStore: KokoroModelStore, pocketStore: PocketTtsModelStore, supertonicStore: SupertonicModelStore, kittenStore: KittenTtsModelStore, voiceSamples: VoiceSampleStore) {
         val scope = rememberCoroutineScope()
         var provider by remember { mutableStateOf(settings.provider.takeIf { it in setOf("system", "piper", "kokoro", "kitten", "supertonic", "pocket") } ?: "system") }
-        var engine by remember { mutableStateOf(settings.systemEngine.takeIf { saved -> installedEngines.any { it.first == saved } } ?: installedEngines.firstOrNull()?.first.orEmpty()) }
+        var engine by remember { mutableStateOf(settings.systemEngine.takeIf { saved -> saved.isNotBlank() && saved != packageName && installedEngines.any { it.first == saved } } ?: installedEngines.firstOrNull { it.first != packageName }?.first.orEmpty()) }
         var systemLanguage by remember { mutableStateOf(settings.systemLanguage) }
         val systemVoices = remember { mutableStateListOf<android.speech.tts.Voice>() }
         var systemVoicesLoaded by remember { mutableStateOf(false) }
@@ -185,34 +185,45 @@ class MainActivity : ComponentActivity() {
         DisposableEffect(engine, voiceRefreshKey) {
             systemVoices.clear()
             systemVoicesLoaded = false
-            var probe: TextToSpeech? = null
-            val callbackHandler = android.os.Handler(mainLooper)
-            val createdProbe = TextToSpeech(this@MainActivity, { status ->
-                callbackHandler.post {
-                    val activeProbe = probe ?: return@post
-                    if (status == TextToSpeech.SUCCESS) {
-                        runCatching { activeProbe.voices?.toList().orEmpty() }.onSuccess { available ->
-                            systemVoices.clear()
-                            systemVoices.addAll(available)
-                            if (systemLanguage.isBlank() || available.none {
-                                    it.locale.language.equals(java.util.Locale.forLanguageTag(systemLanguage).language, true)
-                                }) {
-                                systemLanguage = available.firstOrNull()?.locale?.toLanguageTag()
-                                    ?: java.util.Locale.getDefault().toLanguageTag()
-                                settings.systemLanguage = systemLanguage
-                            }
-                            systemVoicesLoaded = true
-                        }.onFailure { systemVoicesLoaded = false }
-                    } else {
-                        systemVoicesLoaded = false
+            // Never create TextToSpeech with a null or own-engine package.
+            // A null package means Android's current default engine. If Nexus
+            // is the default, this can recursively start Nexus from its own
+            // configuration screen and crash the app.
+            val safeExternalEngine = engine.takeIf {
+                it.isNotBlank() && it != packageName && installedEngines.any { entry -> entry.first == it }
+            }
+            if (safeExternalEngine == null) {
+                onDispose { }
+            } else {
+                var probe: TextToSpeech? = null
+                val callbackHandler = android.os.Handler(mainLooper)
+                val createdProbe = TextToSpeech(this@MainActivity, { status ->
+                    callbackHandler.post {
+                        val activeProbe = probe ?: return@post
+                        if (status == TextToSpeech.SUCCESS) {
+                            runCatching { activeProbe.voices?.toList().orEmpty() }.onSuccess { available ->
+                                systemVoices.clear()
+                                systemVoices.addAll(available)
+                                if (systemLanguage.isBlank() || available.none {
+                                        it.locale.language.equals(java.util.Locale.forLanguageTag(systemLanguage).language, true)
+                                    }) {
+                                    systemLanguage = available.firstOrNull()?.locale?.toLanguageTag()
+                                        ?: java.util.Locale.getDefault().toLanguageTag()
+                                    settings.systemLanguage = systemLanguage
+                                }
+                                systemVoicesLoaded = true
+                            }.onFailure { systemVoicesLoaded = false }
+                        } else {
+                            systemVoicesLoaded = false
+                        }
                     }
+                }, safeExternalEngine)
+                probe = createdProbe
+                onDispose {
+                    runCatching { createdProbe.stop() }
+                    runCatching { createdProbe.shutdown() }
+                    probe = null
                 }
-            }, engine.takeIf { it.isNotBlank() })
-            probe = createdProbe
-            onDispose {
-                runCatching { createdProbe.stop() }
-                runCatching { createdProbe.shutdown() }
-                probe = null
             }
         }
 
