@@ -114,11 +114,10 @@ class MainActivity : ComponentActivity() {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Nexus TTS", style = MaterialTheme.typography.headlineMedium)
-                TextButton(onClick = { settingsTab = !settingsTab }) {
-                    Text(if (settingsTab) "Speech" else "Settings")
-                }
+            Text("Nexus TTS", style = MaterialTheme.typography.headlineMedium)
+            TabRow(selectedTabIndex = if (settingsTab) 1 else 0) {
+                Tab(selected = !settingsTab, onClick = { settingsTab = false }, text = { Text("Speech") })
+                Tab(selected = settingsTab, onClick = { settingsTab = true }, text = { Text("Settings") })
             }
             if (settingsTab) {
                 Text("App Information", style = MaterialTheme.typography.titleLarge)
