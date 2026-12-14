@@ -31,7 +31,6 @@ class NexusTtsService : TextToSpeechService() {
         File(filesDir, "piper-voices").deleteRecursively()
         File(filesDir, "pocket-tts").deleteRecursively()
         File(filesDir, "supertonic-3").deleteRecursively()
-        VoiceSampleStore(this).deleteSample()
         s.clearVoiceSelections("piper")
         s.clearVoiceSelections("pocket")
         s.clearVoiceSelections("supertonic")
