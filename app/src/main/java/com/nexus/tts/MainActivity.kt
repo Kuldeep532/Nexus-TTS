@@ -100,6 +100,9 @@ class MainActivity : ComponentActivity() {
         var numberProcessingEnabled by remember { mutableStateOf(settings.numberProcessingEnabled) }
         var shortNumberMode by remember { mutableStateOf(settings.shortNumberMode) }
         var longNumberMode by remember { mutableStateOf(settings.longNumberMode) }
+        var otherLanguageBehavior by remember { mutableStateOf(settings.otherLanguageBehavior) }
+        var samplingRate by remember { mutableIntStateOf(settings.samplingRate) }
+        var customPitchEnabled by remember { mutableStateOf(settings.customPitchEnabled) }
         var volume by remember { mutableFloatStateOf(settings.volume) }
         var blockEmojis by remember { mutableStateOf(settings.blockEmojis) }
         var blockSymbols by remember { mutableStateOf(settings.blockSymbols) }
@@ -508,7 +511,22 @@ class MainActivity : ComponentActivity() {
                         })
                     }
                 }
-                Text("Primary language", style = MaterialTheme.typography.titleMedium)
+                Text("Other language behavior", style = MaterialTheme.typography.titleMedium)
+                var otherLanguageExpanded by remember { mutableStateOf(false) }
+                Box {
+                    OutlinedButton(onClick = { otherLanguageExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (otherLanguageBehavior == "primary") "Use preferred language" else "Use detected language")
+                    }
+                    DropdownMenu(expanded = otherLanguageExpanded, onDismissRequest = { otherLanguageExpanded = false }) {
+                        DropdownMenuItem(text = { Text("Use preferred language") }, onClick = {
+                            otherLanguageBehavior = "primary"; settings.otherLanguageBehavior = "primary"; otherLanguageExpanded = false
+                        })
+                        DropdownMenuItem(text = { Text("Use detected language") }, onClick = {
+                            otherLanguageBehavior = "detected"; settings.otherLanguageBehavior = "detected"; otherLanguageExpanded = false
+                        })
+                    }
+                }
+                Text("Preferred language", style = MaterialTheme.typography.titleMedium)
                 var primaryLanguageExpanded by remember { mutableStateOf(false) }
                 Box {
                     OutlinedButton(onClick = { primaryLanguageExpanded = true }, modifier = Modifier.fillMaxWidth()) {
@@ -582,6 +600,13 @@ class MainActivity : ComponentActivity() {
                     Text("Force speech rate")
                 }
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Checkbox(checked = customPitchEnabled, onCheckedChange = {
+                        customPitchEnabled = it
+                        settings.customPitchEnabled = it
+                    })
+                    Text("Force pitch")
+                }
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Checkbox(checked = !blockEmojis, onCheckedChange = {
                         blockEmojis = !it
                         settings.blockEmojis = !it
@@ -615,7 +640,21 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-                Text("These options apply to speech generated through Nexus TTS.")
+                Text("Sampling rate")
+                var samplingExpanded by remember { mutableStateOf(false) }
+                Box {
+                    OutlinedButton(onClick = { samplingExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text("${samplingRate / 1000.0} kHz")
+                    }
+                    DropdownMenu(expanded = samplingExpanded, onDismissRequest = { samplingExpanded = false }) {
+                        listOf(16000, 22050, 24000, 44100, 48000).forEach { hz ->
+                            DropdownMenuItem(text = { Text("${hz / 1000.0} kHz") }, onClick = {
+                                samplingRate = hz; settings.samplingRate = hz; samplingExpanded = false
+                            })
+                        }
+                    }
+                }
+                Text("These options apply to speech generated through Nexus TTS. Installed engines may manage their own pronunciation and audio format.")
                 Text("Voice speed and pitch are saved separately for each selected voice.")
                 Text("Phone performance", style = MaterialTheme.typography.titleMedium)
                 Text("Kokoro starts preparing its offline model when you select a downloaded voice. It uses GPU acceleration when supported by the phone and automatically falls back to CPU when needed. The first run can take longer while the model is prepared; later speech reuses the loaded engine.")
@@ -636,7 +675,7 @@ class MainActivity : ComponentActivity() {
                     "mix" -> "Balances speech speed with battery and memory use."
                     else -> "Automatically chooses balanced settings for your phone."
                 })
-                SliderSetting("Speech volume", volume, 0f..1f) { volume = it; settings.volume = it }
+                SliderSetting("Nexus TTS volume", volume, 0f..1f) { volume = it; settings.volume = it }
                     }
                     if (settingsPage == "voices") {
                 Text("Downloaded voices", style = MaterialTheme.typography.titleLarge)
