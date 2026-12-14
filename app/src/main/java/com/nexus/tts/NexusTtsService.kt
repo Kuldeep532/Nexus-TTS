@@ -461,7 +461,7 @@ class NexusTtsService : TextToSpeechService() {
                 ) { cancelled }
                 if (!spoken) { success = false; break }
             }
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
             success = false
         } finally {
             s.provider = originalProvider
