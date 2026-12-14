@@ -162,7 +162,6 @@ class MainActivity : ComponentActivity() {
 
         LaunchedEffect(Unit) {
             if (engine.isNotBlank()) settings.systemEngine = engine
-            if (settings.provider == "edge") settings.provider = "system"
             settings.customPitchEnabled = true
             scope.launch {
                 val result = withContext(Dispatchers.IO) { runCatching { piperCatalog.load() } }
