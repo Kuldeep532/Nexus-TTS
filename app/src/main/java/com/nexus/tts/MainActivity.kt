@@ -1,7 +1,5 @@
 package com.nexus.tts
 
-import java.io.File
-
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
@@ -35,11 +33,7 @@ class MainActivity : ComponentActivity() {
         val supertonicStore = SupertonicModelStore(this)
         val kittenStore = KittenTtsModelStore(this)
         val voiceSamples = VoiceSampleStore(this)
-        if (settings.provider !in setOf("system", "piper", "kokoro", "kitten")) settings.provider = "system"
-        File(filesDir, "pocket-tts").deleteRecursively()
-        File(filesDir, "supertonic-3").deleteRecursively()
-        settings.clearVoiceSelections("pocket")
-        settings.clearVoiceSelections("supertonic")
+        if (settings.provider !in setOf("system", "piper", "kokoro", "kitten", "supertonic", "pocket")) settings.provider = "system"
         val installedEngines = packageManager
             .queryIntentServices(Intent("android.intent.action.TTS_SERVICE"), 0)
             .map { it.serviceInfo.packageName to it.loadLabel(packageManager).toString() }
@@ -48,12 +42,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(
                 colorScheme = lightColorScheme(
-                    primary = Color(0xFF2457C5),
+                    primary = Color(0xFF6750A4),
                     onPrimary = Color.White,
-                    background = Color(0xFFF5F7FB),
-                    surface = Color.White,
-                    surfaceVariant = Color(0xFFEAF0FA),
-                    onSurface = Color(0xFF182230)
+                    background = Color(0xFFFCF8FF),
+                    surface = Color(0xFFFCF8FF),
+                    surfaceVariant = Color(0xFFE9E1EC),
+                    onSurface = Color(0xFF1D1B20)
                 )
             ) {
                 Surface(
@@ -69,7 +63,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun SettingsScreen(settings: Settings, installedEngines: List<Pair<String, String>>, piperCatalog: SherpaPiperCatalog, piperStore: SherpaPiperModelStore, kokoroStore: KokoroModelStore, pocketStore: PocketTtsModelStore, supertonicStore: SupertonicModelStore, kittenStore: KittenTtsModelStore, voiceSamples: VoiceSampleStore) {
         val scope = rememberCoroutineScope()
-        var provider by remember { mutableStateOf(settings.provider.takeIf { it in setOf("system", "piper", "kokoro", "kitten") } ?: "system") }
+        var provider by remember { mutableStateOf(settings.provider.takeIf { it in setOf("system", "piper", "kokoro", "kitten", "supertonic", "pocket") } ?: "system") }
         var engine by remember { mutableStateOf(settings.systemEngine.takeIf { saved -> installedEngines.any { it.first == saved } } ?: installedEngines.firstOrNull()?.first.orEmpty()) }
         var systemLanguage by remember { mutableStateOf(settings.systemLanguage) }
         val systemVoices = remember { mutableStateListOf<android.speech.tts.Voice>() }
@@ -406,7 +400,10 @@ class MainActivity : ComponentActivity() {
                 } else {
                 if (settingsPage == "menu") {
                     Text("Settings", style = MaterialTheme.typography.headlineSmall)
-                    Text("Choose a section. Each section opens on its own screen.")
+                    Text("Configure speech, manage downloaded voices, and personalize language behavior.")
+                    OutlinedButton(onClick = { downloadsTab = true; settingsTab = false; settingsPage = "menu" }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Voice Library and Downloads")
+                    }
                     OutlinedButton(onClick = { settingsPage = "speech" }, modifier = Modifier.fillMaxWidth()) {
                         Text("Speech and reading settings")
                     }
@@ -807,6 +804,15 @@ class MainActivity : ComponentActivity() {
                         provider = "kitten"; settings.provider = "kitten"; ttsMenuExpanded = false
                         if (!kittenStore.isInstalled()) { downloadsTab = true; settingsTab = false; generateVoiceTab = false }
                     })
+                    DropdownMenuItem(text = { Text("Supertonic — Offline (31 languages)") }, onClick = {
+                        provider = "supertonic"; settings.provider = "supertonic"; ttsMenuExpanded = false
+                        supertonicLanguage = settings.supertonicLanguage
+                        if (!supertonicStore.isInstalled()) { downloadsTab = true; settingsTab = false; generateVoiceTab = false }
+                    })
+                    DropdownMenuItem(text = { Text("My Voice — Personal voice") }, onClick = {
+                        provider = "pocket"; settings.provider = "pocket"; ttsMenuExpanded = false
+                        if (!pocketStore.isInstalled() || !voiceSamples.hasSample()) { generateVoiceTab = true; settingsTab = false; downloadsTab = false }
+                    })
                     installedEngines.forEach { (packageName, label) ->
                         DropdownMenuItem(text = { Text(label) }, onClick = {
                             engine = packageName
@@ -1011,6 +1017,22 @@ class MainActivity : ComponentActivity() {
                 else -> settings.voiceForLanguage("system", systemLanguage).ifBlank { settings.systemVoiceName.ifBlank { "Phone default voice" } }
             })
             if (activeVoiceKey.isNotBlank()) {
+                Text("Speech rate, ${(rate * 50f).toInt()}%", style = MaterialTheme.typography.titleLarge)
+                Slider(value = rate, onValueChange = {
+                    rate = it
+                    settings.setRateForVoice(activeVoiceKey, it)
+                    settings.customRateEnabled = true
+                    settings.speechRateMode = "custom"
+                    customRateEnabled = true
+                    speechRateMode = "custom"
+                }, valueRange = 0.5f..2f, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Speech rate" })
+                Text("Pitch, ${(pitch * 50f).toInt()}%", style = MaterialTheme.typography.titleLarge)
+                Slider(value = pitch, onValueChange = {
+                    pitch = it
+                    settings.setPitchForVoice(activeVoiceKey, it)
+                }, valueRange = 0.5f..2f, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Voice pitch" })
+            }
+            if (activeVoiceKey.isNotBlank()) {
                 OutlinedButton(
                     onClick = {
                         testEngine?.stop()
@@ -1074,17 +1096,17 @@ class MainActivity : ComponentActivity() {
                   selected = !settingsTab && !generateVoiceTab && !downloadsTab,
                   onClick = { settingsTab = false; generateVoiceTab = false; downloadsTab = false },
                   icon = { Text("TTS") },
-                  label = { Text("Home") }
+                  label = { Text("Configure") }
               )
               NavigationBarItem(
-                  selected = downloadsTab,
-                  onClick = { settingsTab = false; generateVoiceTab = false; downloadsTab = true },
-                  icon = { Text("DL") },
-                  label = { Text("Voice Library") }
-              )
-              NavigationBarItem(
-                  selected = settingsTab,
-                  onClick = { settingsTab = true; settingsPage = "menu"; managedVoiceId = ""; generateVoiceTab = false; downloadsTab = false },
+                  selected = settingsTab || downloadsTab || generateVoiceTab,
+                  onClick = {
+                      settingsTab = true
+                      settingsPage = "menu"
+                      managedVoiceId = ""
+                      generateVoiceTab = false
+                      downloadsTab = false
+                  },
                   icon = { Text("SET") },
                   label = { Text("Settings") }
               )
