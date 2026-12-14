@@ -266,7 +266,7 @@ class NexusTtsService : TextToSpeechService() {
         cancelled = false
         val text = TextFilter.apply(req.charSequenceText.toString(), s)
         if (text.isBlank()) {
-            cb.start(outputSampleRate, AudioFormat.ENCODING_PCM_16BIT, 1)
+            cb.start(s.samplingRate, AudioFormat.ENCODING_PCM_16BIT, 1)
             cb.done()
             return
         }
