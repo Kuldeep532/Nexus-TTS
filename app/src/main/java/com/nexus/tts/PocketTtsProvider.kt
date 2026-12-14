@@ -32,7 +32,7 @@ class PocketTtsProvider(
         isCancelled: () -> Boolean
     ): Boolean {
         if (isCancelled() || !modelStore.isInstalled()) return false
-        if (!lang.startsWith("en", true)) return false
+        if (!lang.startsWith("en", true) && !lang.startsWith("eng", true)) return false
         val reference = sampleFile()
         if (!reference.isFile) return false
 
