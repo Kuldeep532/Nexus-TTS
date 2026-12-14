@@ -56,6 +56,14 @@ class MainActivity : ComponentActivity() {
         var volume by remember { mutableFloatStateOf(settings.volume) }
         var blockEmojis by remember { mutableStateOf(settings.blockEmojis) }
         var blockSymbols by remember { mutableStateOf(settings.blockSymbols) }
+        var numberMode by remember { mutableStateOf(settings.numberMode) }
+        var speechRateMode by remember { mutableStateOf(settings.speechRateMode) }
+        var performanceMode by remember { mutableStateOf(settings.performanceMode) }
+        var customRateEnabled by remember { mutableStateOf(settings.customRateEnabled) }
+        var customPitchEnabled by remember { mutableStateOf(settings.customPitchEnabled) }
+        var selectedDownloadedVoice by remember { mutableStateOf<SherpaPiperVoice?>(null) }
+        var voiceRateEdit by remember { mutableFloatStateOf(1f) }
+        var voicePitchEdit by remember { mutableFloatStateOf(1f) }
         var replacements by remember { mutableStateOf(settings.replacements) }
         var testEngine by remember { mutableStateOf<TextToSpeech?>(null) }
         var piperVoices by remember { mutableStateOf(emptyList<SherpaPiperVoice>()) }
@@ -116,10 +124,66 @@ class MainActivity : ComponentActivity() {
         ) {
             Text("Nexus TTS", style = MaterialTheme.typography.headlineMedium)
             TabRow(selectedTabIndex = if (settingsTab) 1 else 0) {
-                Tab(selected = !settingsTab, onClick = { settingsTab = false }, text = { Text("Speech") })
+                Tab(selected = !settingsTab, onClick = { settingsTab = false }, text = { Text("Voice") })
                 Tab(selected = settingsTab, onClick = { settingsTab = true }, text = { Text("Settings") })
             }
             if (settingsTab) {
+                Text("Speech and Number Controls", style = MaterialTheme.typography.titleLarge)
+                Text("Number reading style", style = MaterialTheme.typography.titleMedium)
+                var numberMenuExpanded by remember { mutableStateOf(false) }
+                Box {
+                    OutlinedButton(onClick = { numberMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(when (numberMode) { "whole" -> "Read numbers as whole numbers"; "digits" -> "Read every digit separately"; "groups" -> "Read digits in groups"; else -> "Automatic (language-aware)" })
+                    }
+                    DropdownMenu(expanded = numberMenuExpanded, onDismissRequest = { numberMenuExpanded = false }) {
+                        listOf("automatic" to "Automatic (language-aware)", "whole" to "Read numbers as whole numbers", "digits" to "Read every digit separately", "groups" to "Read digits in groups").forEach { (value, label) ->
+                            DropdownMenuItem(text = { Text(label) }, onClick = { numberMode = value; settings.numberMode = value; numberMenuExpanded = false })
+                        }
+                    }
+                }
+                Text("Speech rate behavior", style = MaterialTheme.typography.titleMedium)
+                listOf("talkback" to "Follow TalkBack speech rate", "custom" to "Use custom rate for each voice and language").forEach { (value, label) ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(label, modifier = Modifier.weight(1f))
+                        RadioButton(selected = speechRateMode == value, onClick = { speechRateMode = value; settings.speechRateMode = value })
+                    }
+                }
+                SettingSwitch("Allow custom speech rate", customRateEnabled) { customRateEnabled = it; settings.customRateEnabled = it }
+                SettingSwitch("Allow custom pitch", customPitchEnabled) { customPitchEnabled = it; settings.customPitchEnabled = it }
+                Text("Symbol controls", style = MaterialTheme.typography.titleMedium)
+                SettingSwitch("Block emojis", blockEmojis) { blockEmojis = it; settings.blockEmojis = it }
+                SettingSwitch("Skip symbols", blockSymbols) { blockSymbols = it; settings.blockSymbols = it }
+                OutlinedTextField(value = replacements, onValueChange = { replacements = it; settings.replacements = it },
+                    label = { Text("Pronunciation replacements") }, supportingText = { Text("One rule per line: word=replacement") },
+                    modifier = Modifier.fillMaxWidth(), minLines = 3)
+                Text("Performance mode", style = MaterialTheme.typography.titleMedium)
+                var performanceMenuExpanded by remember { mutableStateOf(false) }
+                Box {
+                    OutlinedButton(onClick = { performanceMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(when (performanceMode) { "mix" -> "Mix"; "all" -> "All"; "optimize" -> "Optimize"; else -> "Auto" })
+                    }
+                    DropdownMenu(expanded = performanceMenuExpanded, onDismissRequest = { performanceMenuExpanded = false }) {
+                        listOf("auto" to "Auto", "mix" to "Mix", "all" to "All", "optimize" to "Optimize").forEach { (value, label) ->
+                            DropdownMenuItem(text = { Text(label) }, onClick = { performanceMode = value; settings.performanceMode = value; performanceMenuExpanded = false })
+                        }
+                    }
+                }
+                Text(when (performanceMode) {
+                    "optimize" -> "Optimize prioritizes stable audio processing and controlled memory use. It cannot guarantee that Android or a voice model will never lag or close."
+                    "all" -> "All enables every available enhancement. It may use more memory and battery."
+                    "mix" -> "Mix balances voice processing and device resources."
+                    else -> "Auto selects balanced behavior based on the active voice source."
+                })
+                Text("Downloaded Voice Models", style = MaterialTheme.typography.titleMedium)
+                val downloadedVoices = piperVoices.filter { piperStore.isInstalled(it) }
+                if (downloadedVoices.isEmpty()) Text("No downloaded voice models yet.")
+                downloadedVoices.forEach { model ->
+                    OutlinedButton(onClick = {
+                        selectedDownloadedVoice = model
+                        voiceRateEdit = settings.rateForVoice(model.id)
+                        voicePitchEdit = settings.pitchForVoice(model.id)
+                    }, modifier = Modifier.fillMaxWidth()) { Text("${model.name}, ${model.languageName}, ${model.quality}") }
+                }
                 Text("App Information", style = MaterialTheme.typography.titleLarge)
                 Text("Nexus TTS")
                 Text("Version 1.0")
@@ -255,50 +319,12 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxWidth()) { Text("Open phone voice settings") }
             }
 
-            Text("Speech controls", style = MaterialTheme.typography.titleMedium)
-            SliderSetting("Speech rate", rate, 0.5f..3f) {
-                rate = it
-                settings.rate = it
-            }
-            SliderSetting("Pitch", pitch, 0.5f..2f) {
-                pitch = it
-                settings.pitch = it
-            }
-            if (provider == "piper") {
-                Text("Piper voices currently use their natural pitch. This pitch control applies to the other voice sources.")
-            }
-            TextButton(onClick = { advancedExpanded = !advancedExpanded }) {
-                Text(if (advancedExpanded) "Hide advanced settings" else "Advanced settings")
-            }
-            if (advancedExpanded) {
-                SliderSetting("Volume", volume, 0f..1f) {
-                    volume = it
-                    settings.volume = it
-                }
-                SettingSwitch("Block emojis", blockEmojis) {
-                blockEmojis = it
-                settings.blockEmojis = it
-            }
-                SettingSwitch("Skip symbols", blockSymbols) {
-                    blockSymbols = it
-                    settings.blockSymbols = it
-                }
-
-                OutlinedTextField(
-                value = replacements,
-                onValueChange = {
-                    replacements = it
-                    settings.replacements = it
-                },
-                label = { Text("Pronunciation replacements") },
-                supportingText = {
-                    Text("Enter one rule per line in this format: word=replacement")
-                },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 3
-            )
-
-                Button(
+            Text("Voice controls", style = MaterialTheme.typography.titleMedium)
+            SliderSetting("Speech rate", rate, 0.5f..3f, enabled = speechRateMode == "custom" && customRateEnabled) { rate = it; settings.rate = it }
+            SliderSetting("Pitch", pitch, 0.5f..2f, enabled = customPitchEnabled) { pitch = it; settings.pitch = it }
+            if (speechRateMode == "talkback") Text("Speech rate follows the rate requested by TalkBack. Change this in Settings to enable custom voice speed.")
+            if (provider == "piper") Text("For downloaded Piper voices, use Settings > Downloaded Voice Models to set an individual rate and pitch.")
+            Button(
                 onClick = {
                     testEngine?.shutdown()
                     testEngine = TextToSpeech(this@MainActivity, { status ->
@@ -320,6 +346,30 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        if (selectedDownloadedVoice != null) {
+            AlertDialog(
+                onDismissRequest = { selectedDownloadedVoice = null },
+                title = { Text("${selectedDownloadedVoice?.name} voice settings") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Language: ${selectedDownloadedVoice?.languageName}")
+                        Text("These settings apply only to this downloaded voice.")
+                        SliderSetting("Speech rate", voiceRateEdit, 0.5f..2f) { voiceRateEdit = it }
+                        SliderSetting("Pitch", voicePitchEdit, 0.7f..1.4f) { voicePitchEdit = it }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        selectedDownloadedVoice?.let { model ->
+                            settings.setRateForVoice(model.id, voiceRateEdit)
+                            settings.setPitchForVoice(model.id, voicePitchEdit)
+                        }
+                        selectedDownloadedVoice = null
+                    }) { Text("Save") }
+                },
+                dismissButton = { TextButton(onClick = { selectedDownloadedVoice = null }) { Text("Cancel") } }
+            )
+        }
         if (infoPage.isNotBlank()) {
             AlertDialog(
                 onDismissRequest = { infoPage = "" },
