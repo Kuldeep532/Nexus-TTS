@@ -23,7 +23,7 @@ class NexusTtsService : TextToSpeechService() {
         system = SystemProvider(this, { s.systemEngine }, { s.systemVoiceName })
         piper = SherpaPiperProvider(this) { s.piperVoiceId }
         kokoroStore = KokoroModelStore(this)
-        kokoro = KokoroProvider(this, kokoroStore) { s.kokoroVoiceId }
+        kokoro = KokoroProvider(this, kokoroStore, { s.kokoroVoiceId }, { s.performanceMode })
     }
 
     private fun installedPiperVoiceIds(): List<String> {
