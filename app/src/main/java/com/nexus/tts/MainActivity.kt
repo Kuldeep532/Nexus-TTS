@@ -966,96 +966,9 @@ class MainActivity : ComponentActivity() {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text("Try the selected voice", style = MaterialTheme.typography.titleLarge)
-                    Text("यहाँ टेक्स्ट लिखकर चुनी हुई TTS आवाज़ जाँचें।")
-                    OutlinedTextField(
-                        value = speechText,
-                        onValueChange = { speechText = it },
-                        label = { Text("Text to speak") },
-                        modifier = Modifier.fillMaxWidth(),
-                        minLines = 3,
-                        maxLines = 7
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        Button(
-                            onClick = {
-                                val sample = speechText.trim()
-                                if (sample.isBlank()) {
-                                    speechStatus = "पहले बोलने के लिए टेक्स्ट लिखें।"
-                                } else {
-                                    testEngine?.stop()
-                                    testEngine?.shutdown()
-                                    speechPlaying = false
-                                    testEngine = TextToSpeech(this@MainActivity, { status ->
-                                        if (status == TextToSpeech.SUCCESS) {
-                                            testEngine?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
-                                                override fun onStart(id: String?) {
-                                                    speechPlaying = true
-                                                    speechStatus = "आवाज़ चल रही है।"
-                                                }
-                                                override fun onDone(id: String?) {
-                                                    speechPlaying = false
-                                                    speechStatus = "परीक्षण पूरा हुआ।"
-                                                }
-                                                override fun onError(id: String?) {
-                                                    speechPlaying = false
-                                                    speechStatus = "आवाज़ नहीं चल सकी। चुनी हुई आवाज़ और डाउनलोड स्थिति जाँचें।"
-                                                }
-                                            })
-                                            val selectedLocale = when (provider) {
-                                                "piper" -> piperLanguage
-                                                "kokoro" -> kokoroLanguage
-                                                "pocket" -> "en-US"
-                                                "supertonic" -> supertonicLanguage
-                                                "kitten" -> "en-US"
-                                                else -> systemLanguage
-                                            }
-                                            testEngine?.setLanguage(java.util.Locale.forLanguageTag(selectedLocale))
-                                            val selectedVoiceName = when (provider) {
-                                                "piper" -> "piper:$piperVoiceId"
-                                                "kokoro" -> "kokoro:$kokoroVoiceId"
-                                                "pocket" -> "pocket:custom"
-                                                "supertonic" -> "supertonic:$supertonicVoiceSid"
-                                                "kitten" -> "kitten:$kittenVoiceSid"
-                                                else -> "system:default"
-                                            }
-                                            val selectedLocaleObject = java.util.Locale.forLanguageTag(selectedLocale)
-                                            testEngine?.voice = android.speech.tts.Voice(selectedVoiceName, selectedLocaleObject, android.speech.tts.Voice.QUALITY_HIGH, android.speech.tts.Voice.LATENCY_NORMAL, false, emptySet())
-                                            val result = testEngine?.speak(sample, TextToSpeech.QUEUE_FLUSH, null, "nexus-screen-test")
-                                            if (result == TextToSpeech.ERROR) {
-                                                speechStatus = "आवाज़ शुरू नहीं हो सकी।"
-                                            } else {
-                                                speechStatus = "आवाज़ शुरू की जा रही है।"
-                                            }
-                                        } else {
-                                            speechPlaying = false
-                                            speechStatus = "फोन का TTS इंजन शुरू नहीं हो सका।"
-                                        }
-                                    }, packageName)
-                                }
-                            },
-                            modifier = Modifier.weight(1f)
-                        ) { Text("Test speech") }
-                        OutlinedButton(
-                            onClick = {
-                                testEngine?.stop()
-                                speechPlaying = false
-                                speechStatus = "आवाज़ रोक दी गई।"
-                            },
-                            modifier = Modifier.weight(1f)
-                        ) { Text("Stop") }
-                    }
-                    Text(speechStatus, style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-            Text("Choose your voice", style = MaterialTheme.typography.titleLarge)
+            Text("Voice Setup", style = MaterialTheme.typography.titleLarge)
             Text("Select a voice engine, language and speaker.")
             Text("Select Engine", style = MaterialTheme.typography.titleMedium)
             Box {
@@ -1414,6 +1327,94 @@ class MainActivity : ComponentActivity() {
             Text("Speech rate and pitch are saved separately for the selected voice.")
                 }
             }
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("Try the selected voice", style = MaterialTheme.typography.titleLarge)
+                    Text("यहाँ टेक्स्ट लिखकर चुनी हुई TTS आवाज़ जाँचें।")
+                    OutlinedTextField(
+                        value = speechText,
+                        onValueChange = { speechText = it },
+                        label = { Text("Text to speak") },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 3,
+                        maxLines = 7
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        Button(
+                            onClick = {
+                                val sample = speechText.trim()
+                                if (sample.isBlank()) {
+                                    speechStatus = "पहले बोलने के लिए टेक्स्ट लिखें।"
+                                } else {
+                                    testEngine?.stop()
+                                    testEngine?.shutdown()
+                                    speechPlaying = false
+                                    testEngine = TextToSpeech(this@MainActivity, { status ->
+                                        if (status == TextToSpeech.SUCCESS) {
+                                            testEngine?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                                                override fun onStart(id: String?) {
+                                                    speechPlaying = true
+                                                    speechStatus = "आवाज़ चल रही है।"
+                                                }
+                                                override fun onDone(id: String?) {
+                                                    speechPlaying = false
+                                                    speechStatus = "परीक्षण पूरा हुआ।"
+                                                }
+                                                override fun onError(id: String?) {
+                                                    speechPlaying = false
+                                                    speechStatus = "आवाज़ नहीं चल सकी। चुनी हुई आवाज़ और डाउनलोड स्थिति जाँचें।"
+                                                }
+                                            })
+                                            val selectedLocale = when (provider) {
+                                                "piper" -> piperLanguage
+                                                "kokoro" -> kokoroLanguage
+                                                "pocket" -> "en-US"
+                                                "supertonic" -> supertonicLanguage
+                                                "kitten" -> "en-US"
+                                                else -> systemLanguage
+                                            }
+                                            testEngine?.setLanguage(java.util.Locale.forLanguageTag(selectedLocale))
+                                            val selectedVoiceName = when (provider) {
+                                                "piper" -> "piper:$piperVoiceId"
+                                                "kokoro" -> "kokoro:$kokoroVoiceId"
+                                                "pocket" -> "pocket:custom"
+                                                "supertonic" -> "supertonic:$supertonicVoiceSid"
+                                                "kitten" -> "kitten:$kittenVoiceSid"
+                                                else -> "system:default"
+                                            }
+                                            val selectedLocaleObject = java.util.Locale.forLanguageTag(selectedLocale)
+                                            testEngine?.voice = android.speech.tts.Voice(selectedVoiceName, selectedLocaleObject, android.speech.tts.Voice.QUALITY_HIGH, android.speech.tts.Voice.LATENCY_NORMAL, false, emptySet())
+                                            val result = testEngine?.speak(sample, TextToSpeech.QUEUE_FLUSH, null, "nexus-screen-test")
+                                            if (result == TextToSpeech.ERROR) {
+                                                speechStatus = "आवाज़ शुरू नहीं हो सकी।"
+                                            } else {
+                                                speechStatus = "आवाज़ शुरू की जा रही है।"
+                                            }
+                                        } else {
+                                            speechPlaying = false
+                                            speechStatus = "फोन का TTS इंजन शुरू नहीं हो सका।"
+                                        }
+                                    }, packageName)
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Test speech") }
+                        OutlinedButton(
+                            onClick = {
+                                testEngine?.stop()
+                                speechPlaying = false
+                                speechStatus = "आवाज़ रोक दी गई।"
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Stop") }
+                    }
+                    Text(speechStatus, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+
             }
           }
           NavigationBar {
