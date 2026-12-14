@@ -18,8 +18,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.KeyboardType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
@@ -81,7 +79,7 @@ class MainActivity : ComponentActivity() {
         var pocketBusy by remember { mutableStateOf(false) }
         var pocketMessage by remember { mutableStateOf(
             if (voiceSamples.hasSample() && pocketStore.isInstalled()) "Your voice sample and offline model are ready."
-            else if (voiceSamples.hasSample()) "Your voice sample is saved on this phone. The model downloads automatically the first time you generate speech."
+            else if (voiceSamples.hasSample()) "Your voice sample is saved on this phone. Press Generate your voice to prepare it."
             else "Choose a clean WAV recording to begin."
         ) }
         var infoPage by remember { mutableStateOf("") }
@@ -375,6 +373,9 @@ class MainActivity : ComponentActivity() {
                 Text("Downloaded voices", style = MaterialTheme.typography.titleLarge)
                 Text("Manage voices saved on this phone. A voice currently selected for speech cannot be deleted until you choose another voice.")
                 val savedPiper = piperVoices.filter { piperStore.isInstalled(it) }
+                if (savedPiper.isEmpty() && !kokoroStore.isInstalled() && !supertonicStore.isInstalled() && !pocketStore.isInstalled()) {
+                    Text("No voices have been downloaded yet.")
+                }
                 savedPiper.forEach { model ->
                     val active = settings.provider == "piper" && ((piperVoiceId == model.id) || settings.isVoiceSelected("piper", model.id))
                     Card(modifier = Modifier.fillMaxWidth()) {
@@ -1154,23 +1155,6 @@ class MainActivity : ComponentActivity() {
             onDispose {
                 testEngine?.stop()
                 testEngine?.shutdown()
-            }
-        }
-    }
-
-    @Composable
-    private fun SettingSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-        var expanded by remember { mutableStateOf(false) }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(label, style = MaterialTheme.typography.bodyMedium)
-            Box {
-                OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (checked) "On" else "Off")
-                }
-                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                    DropdownMenuItem(text = { Text("On") }, onClick = { onChange(true); expanded = false })
-                    DropdownMenuItem(text = { Text("Off") }, onClick = { onChange(false); expanded = false })
-                }
             }
         }
     }
