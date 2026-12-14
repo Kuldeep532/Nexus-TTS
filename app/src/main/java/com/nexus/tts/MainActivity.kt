@@ -39,7 +39,6 @@ class MainActivity : ComponentActivity() {
         File(filesDir, "piper-voices").deleteRecursively()
         File(filesDir, "pocket-tts").deleteRecursively()
         File(filesDir, "supertonic-3").deleteRecursively()
-        voiceSamples.deleteSample()
         settings.clearVoiceSelections("piper")
         settings.clearVoiceSelections("pocket")
         settings.clearVoiceSelections("supertonic")
