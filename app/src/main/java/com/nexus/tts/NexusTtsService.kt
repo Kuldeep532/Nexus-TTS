@@ -27,11 +27,7 @@ class NexusTtsService : TextToSpeechService() {
     override fun onCreate() {
         super.onCreate()
         s = Settings(this)
-        if (s.provider !in setOf("system", "piper", "kokoro", "kitten")) s.provider = "system"
-        File(filesDir, "pocket-tts").deleteRecursively()
-        File(filesDir, "supertonic-3").deleteRecursively()
-        s.clearVoiceSelections("pocket")
-        s.clearVoiceSelections("supertonic")
+        if (s.provider !in setOf("system", "piper", "kokoro", "kitten", "supertonic", "pocket")) s.provider = "system"
         system = SystemProvider(this, { s.systemEngine }, { s.systemVoiceName })
         piper = SherpaPiperProvider(this, { s.piperVoiceId }, { s.performanceMode })
         piperStore = SherpaPiperModelStore(this)
@@ -406,7 +402,7 @@ class NexusTtsService : TextToSpeechService() {
         fun scriptSegments(source: String): List<Pair<String, String>> {
             val result = ArrayList<Pair<String, String>>()
             val current = StringBuilder()
-            val primaryLanguage = s.systemLanguage.substringBefore('-').ifBlank { Locale.getDefault().language }
+            val primaryLanguage = s.preferredLanguage.ifBlank { Locale.getDefault().language }
             var currentLanguage = if (primaryLanguage.equals("hi", true)) "hi" else primaryLanguage
             fun flush() {
                 if (current.isNotEmpty()) {
@@ -431,7 +427,14 @@ class NexusTtsService : TextToSpeechService() {
 
         val useCustomRate = s.speechRateMode == "custom" && s.customRateEnabled
         val requestedMode = s.languageMode
-        val segments = if (requestedMode == "auto") scriptSegments(text) else {
+        val detectionEnabled = s.languageDetectionEnabled
+        val segments = if (detectionEnabled && requestedMode == "mixed") {
+            scriptSegments(text)
+        } else if (detectionEnabled && detectionEnabled && requestedMode in setOf("auto", "mixed")) {
+            val hindiCount = text.count { Character.UnicodeBlock.of(it) == Character.UnicodeBlock.DEVANAGARI }
+            val englishCount = text.count { it.isLetter() && Character.UnicodeBlock.of(it) == Character.UnicodeBlock.BASIC_LATIN }
+            listOf(text to if (hindiCount > englishCount) "hi" else "en")
+        } else {
             val selectedLanguage = when (originalProvider) {
                 "piper" -> originalPiperVoice.substringBefore('-').substringBefore('_')
                 "kokoro" -> KokoroVoices.all.firstOrNull { it.id == originalKokoroVoice }?.locale?.substringBefore('-')
@@ -451,8 +454,8 @@ class NexusTtsService : TextToSpeechService() {
                 s.piperVoiceId = originalPiperVoice
                 s.kokoroVoiceId = originalKokoroVoice
                 s.supertonicLanguage = originalSupertonicLanguage
-                if (requestedMode == "auto") chooseLanguageVoice(language)
-                val tag = if (requestedMode == "auto") {
+                if (detectionEnabled && requestedMode in setOf("auto", "mixed")) chooseLanguageVoice(language)
+                val tag = if (detectionEnabled && requestedMode in setOf("auto", "mixed")) {
                     Locale.forLanguageTag(language).toLanguageTag()
                 } else {
                     when (originalProvider) {
