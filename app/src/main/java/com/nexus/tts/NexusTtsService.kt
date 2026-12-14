@@ -331,7 +331,7 @@ class NexusTtsService : TextToSpeechService() {
             when (s.provider) {
                 "piper" -> {
                     val candidates = piperCatalog.load().filter {
-                        Locale.forLanguageTag(it.locale).language.equals(language, true) && piperStore.isInstalled(it)
+                        localeForPiper(it.id).language.equals(language, true) && piperStore.isInstalled(it)
                     }
                     val saved = s.voiceForLanguage("piper", language).ifBlank { s.piperVoiceId }
                     val chosen = candidates.firstOrNull { it.id == saved }
