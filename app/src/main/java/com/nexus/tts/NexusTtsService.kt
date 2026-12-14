@@ -98,6 +98,9 @@ class NexusTtsService : TextToSpeechService() {
     override fun onGetLanguage(): Array<String> = arrayOf(lang, country, "")
 
     override fun onGetVoices(): List<Voice> {
+        if (s.provider == "kokoro" && kokoroStore.isInstalled()) {
+            kokoro.warmUp(s.rateForVoice(s.kokoroVoiceId))
+        }
         val offlineVoices = installedPiperVoiceIds().map { id ->
             Voice(
                 "piper:$id",
@@ -226,7 +229,7 @@ class NexusTtsService : TextToSpeechService() {
             name == "system:default" ||
                 (name.startsWith("piper:") && name.removePrefix("piper:").matches(Regex("[A-Za-z0-9._-]+")) && name.removePrefix("piper:") in installedPiperVoiceIds()) ||
                 (name.startsWith("kitten:") && (name.removePrefix("kitten:").toIntOrNull() ?: -1) in 0..7 && kittenStore.isInstalled()) ||
-                (name.startsWith("kokoro:") && KokoroVoices.all.any { it.id == name.removePrefix("kokoro:") })
+                (name.startsWith("kokoro:") && kokoroStore.isInstalled() && KokoroVoices.all.any { it.id == name.removePrefix("kokoro:") })
             )
         ) TextToSpeech.SUCCESS else TextToSpeech.ERROR
 
