@@ -105,7 +105,13 @@ class NexusTtsService : TextToSpeechService() {
     }
 
     override fun onGetDefaultVoiceNameFor(l: String, c: String?, v: String?): String {
-        val locale = Locale(l, c ?: "")
+        val languageCode = Locale.getAvailableLocales()
+            .firstOrNull { runCatching { it.isO3Language.equals(l, true) }.getOrDefault(false) }
+            ?.language ?: l
+        val countryCode = Locale.getAvailableLocales()
+            .firstOrNull { runCatching { it.isO3Country.equals(c.orEmpty(), true) }.getOrDefault(false) }
+            ?.country ?: c.orEmpty()
+        val locale = Locale(languageCode, countryCode)
         if (s.provider == "system") return "system:default"
         if (s.provider == "piper") {
             val installed = installedPiperVoiceIds()
