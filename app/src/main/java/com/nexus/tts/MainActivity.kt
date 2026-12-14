@@ -830,7 +830,7 @@ class MainActivity : ComponentActivity() {
                                     supertonicMessage = "Downloading the Supertonic voice pack..."
                                     scope.launch {
                                         val result = withContext(Dispatchers.IO) { runCatching { supertonicStore.download() } }
-                                        supertonicMessage = if (result.isSuccess) "Supertonic is downloaded. Choose Use voice for your speaker." else "The voice pack could not be downloaded. Check storage and connection."
+                                        supertonicMessage = if (result.isSuccess) "Supertonic is downloaded. Choose Use voice for your speaker." else result.exceptionOrNull()?.message?.take(180) ?: "The voice pack could not be downloaded. Check storage and connection."
                                         supertonicBusy = false
                                     }
                                 }) { Text(if (supertonicBusy) "Downloading" else "Download") }
@@ -887,7 +887,7 @@ class MainActivity : ComponentActivity() {
                                     kokoroMessage = "Downloading the Kokoro voice pack..."
                                     scope.launch {
                                         val result = withContext(Dispatchers.IO) { runCatching { kokoroStore.download() } }
-                                        kokoroMessage = if (result.isSuccess) "Kokoro is downloaded. Choose Use voice for this voice." else "Kokoro could not be downloaded. Check storage and connection."
+                                        kokoroMessage = if (result.isSuccess) "Kokoro is downloaded. Choose Use voice for this voice." else result.exceptionOrNull()?.message?.take(180) ?: "Kokoro could not be downloaded. Check storage and connection."
                                         kokoroBusy = false
                                     }
                                 }) { Text(if (kokoroBusy) "Downloading" else "Download") }
@@ -906,6 +906,18 @@ class MainActivity : ComponentActivity() {
                 Text(kokoroMessage)
 
                 Text("Piper · Individual voice downloads", style = MaterialTheme.typography.titleMedium)
+                OutlinedButton(enabled = !piperBusy, onClick = {
+                    piperMessage = "Refreshing the voice list..."
+                    scope.launch {
+                        val result = withContext(Dispatchers.IO) { runCatching { piperCatalog.load(refresh = true) } }
+                        result.onSuccess { voices ->
+                            piperVoices = voices
+                            if (voices.none { it.locale == piperLanguage }) piperLanguage = voices.firstOrNull()?.locale.orEmpty()
+                            piperMessage = "The voice list has been refreshed."
+                        }
+                        result.onFailure { error -> piperMessage = error.message?.take(180) ?: "The voice list could not be refreshed. Try again later." }
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text("Refresh available voices") }
                 var piperBrowseLanguageExpanded by remember { mutableStateOf(false) }
                 Box {
                     OutlinedButton(onClick = { piperBrowseLanguageExpanded = true }, modifier = Modifier.fillMaxWidth()) {
@@ -944,7 +956,7 @@ class MainActivity : ComponentActivity() {
                                     piperMessage = "Downloading ${model.name}..."
                                     scope.launch {
                                         val result = withContext(Dispatchers.IO) { runCatching { piperStore.download(model) } }
-                                        piperMessage = if (result.isSuccess) "${model.name} is downloaded. Choose Use voice to activate it." else "This voice could not be downloaded. Check storage and connection."
+                                        piperMessage = if (result.isSuccess) "${model.name} is downloaded. Choose Use voice to activate it." else result.exceptionOrNull()?.message?.take(180) ?: "This voice could not be downloaded. Check storage and connection."
                                         piperBusy = false
                                     }
                                 }) { Text(if (piperBusy) "Downloading" else "Download") }
