@@ -448,13 +448,13 @@ class NexusTtsService : TextToSpeechService() {
                 s.piperVoiceId = originalPiperVoice
                 s.kokoroVoiceId = originalKokoroVoice
                 s.supertonicLanguage = originalSupertonicLanguage
+                val synthesisLanguage = if (language in setOf("hi", "en")) language
+                    else if (s.otherLanguageBehavior == "primary") s.preferredLanguage else language
                 if (detectionEnabled && requestedMode in setOf("auto", "mixed")) {
-                    val resolvedLanguage = if (language in setOf("hi", "en")) language
-                        else if (s.otherLanguageBehavior == "primary") s.preferredLanguage else language
-                    chooseLanguageVoice(resolvedLanguage)
+                    chooseLanguageVoice(synthesisLanguage)
                 }
                 val tag = if (detectionEnabled && requestedMode in setOf("auto", "mixed")) {
-                    Locale.forLanguageTag(if (language in setOf("hi", "en")) language else if (s.otherLanguageBehavior == "primary") s.preferredLanguage else language).toLanguageTag()
+                    Locale.forLanguageTag(synthesisLanguage).toLanguageTag()
                 } else {
                     when (originalProvider) {
                         "piper" -> Locale.forLanguageTag(originalPiperVoice.substringBefore('-').replace('_', '-')).toLanguageTag()
@@ -462,14 +462,14 @@ class NexusTtsService : TextToSpeechService() {
                         "pocket" -> "en-US"
                         "supertonic" -> originalSupertonicLanguage
                         "kitten" -> "en-US"
-                        else -> s.systemLanguage.ifBlank { requestTag }
+                        else -> s.preferredLanguage.ifBlank { requestTag }
                     }
                 }
                 val currentVoiceKey = voiceKey()
                 val rate = if (useCustomRate) s.rateForVoice(currentVoiceKey) else talkBackRate
                 val pitch = if (s.customPitchEnabled) s.pitchForVoice(currentVoiceKey)
                     else req.pitch.coerceIn(50, 200) / 100f
-                ensureModel(language)
+                ensureModel(synthesisLanguage)
                 val selectedProvider = when (s.provider) {
                     "piper" -> piper
                     "kokoro" -> kokoro
