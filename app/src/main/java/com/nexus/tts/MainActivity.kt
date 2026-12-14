@@ -246,6 +246,14 @@ class MainActivity : ComponentActivity() {
                 }, packageName)
             }
         }
+        val storageVoiceKey: (String) -> String = { id ->
+            when {
+                id.startsWith("piper:") -> id.removePrefix("piper:")
+                id.startsWith("kokoro:") -> id.removePrefix("kokoro:")
+                id.startsWith("pocket:") -> settings.pocketVoiceName
+                else -> id
+            }
+        }
         val activeVoiceKey = when (provider) {
             "piper" -> piperVoiceId
             "kokoro" -> kokoroVoiceId
@@ -343,17 +351,19 @@ class MainActivity : ComponentActivity() {
                     Text(managedVoiceTitle, style = MaterialTheme.typography.titleLarge)
                     Text(java.util.Locale.forLanguageTag(managedVoiceLanguage.replace('_', '-')).getDisplayName())
                     Text("Adjust the settings for this voice. Changes are saved when you press Save.")
-                    SliderSetting("Voice speed", managedVoiceRate, 0.5f..3f) { managedVoiceRate = it }
-                    SliderSetting("Voice pitch", managedVoicePitch, 0.5f..2f) { managedVoicePitch = it }
-                    Button(onClick = {
-                        settings.setRateForVoice(managedVoiceId, managedVoiceRate)
-                        settings.setPitchForVoice(managedVoiceId, managedVoicePitch)
+                    SliderSetting("Voice speed", managedVoiceRate, 0.5f..3f) {
+                        managedVoiceRate = it
+                        settings.setRateForVoice(storageVoiceKey(managedVoiceId), it)
                         settings.customRateEnabled = true
                         settings.speechRateMode = "custom"
                         customRateEnabled = true
                         speechRateMode = "custom"
-                        managedVoiceId = ""
-                    }, modifier = Modifier.fillMaxWidth()) { Text("Save voice settings") }
+                    }
+                    SliderSetting("Voice pitch", managedVoicePitch, 0.5f..2f) {
+                        managedVoicePitch = it
+                        settings.setPitchForVoice(storageVoiceKey(managedVoiceId), it)
+                    }
+                    Text("Changes are saved automatically.")
                     OutlinedButton(onClick = {
                         playLocalVoiceSample(managedVoiceId, managedVoiceLanguage)
                     }, modifier = Modifier.fillMaxWidth()) { Text("Play voice sample") }
@@ -578,8 +588,8 @@ class MainActivity : ComponentActivity() {
                                     managedVoiceId = "piper:${model.id}"
                                     managedVoiceTitle = model.name
                                     managedVoiceLanguage = model.locale
-                                    managedVoiceRate = settings.rateForVoice(managedVoiceId)
-                                    managedVoicePitch = settings.pitchForVoice(managedVoiceId)
+                                    managedVoiceRate = settings.rateForVoice(storageVoiceKey(managedVoiceId))
+                                    managedVoicePitch = settings.pitchForVoice(storageVoiceKey(managedVoiceId))
                                 }) { Text(model.name, style = MaterialTheme.typography.titleMedium) }
                                 Text(model.languageName)
                                 if (active) Text("Currently in use")
@@ -625,8 +635,8 @@ class MainActivity : ComponentActivity() {
                                         managedVoiceId = "supertonic:${sid}"
                                         managedVoiceTitle = "Speaker ${sid + 1}"
                                         managedVoiceLanguage = supertonicLanguage
-                                        managedVoiceRate = settings.rateForVoice(managedVoiceId)
-                                        managedVoicePitch = settings.pitchForVoice(managedVoiceId)
+                                        managedVoiceRate = settings.rateForVoice(storageVoiceKey(managedVoiceId))
+                                        managedVoicePitch = settings.pitchForVoice(storageVoiceKey(managedVoiceId))
                                     }) { Text("Speaker ${sid + 1}", style = MaterialTheme.typography.bodyLarge) }
                                     Text("Supertonic 3 · 31 languages")
                                     if (active && settings.voiceForLanguage("supertonic", supertonicLanguage) == sid.toString()) Text("Currently in use")
