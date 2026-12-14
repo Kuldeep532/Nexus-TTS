@@ -10,6 +10,33 @@ object TextFilter {
             codePoint in 0x1F1E6..0x1F1FF ||
             codePoint in 0xE0020..0xE007F
 
+    private fun emojiName(codePoint: Int): String? = when (codePoint) {
+        0x1F600, 0x1F603, 0x1F604, 0x1F601 -> "smiling face"
+        0x1F602, 0x1F923 -> "laughing face"
+        0x1F609 -> "winking face"
+        0x1F60D -> "smiling face with hearts"
+        0x1F622, 0x1F625 -> "sad face"
+        0x1F62D -> "crying face"
+        0x1F621, 0x1F620 -> "angry face"
+        0x1F44D -> "thumbs up"
+        0x1F44E -> "thumbs down"
+        0x1F64F -> "folded hands"
+        0x2764, 0x1F9E1, 0x1F49B, 0x1F49A, 0x1F499 -> "heart"
+        0x1F389 -> "party popper"
+        0x1F525 -> "fire"
+        0x1F680 -> "rocket"
+        0x2705 -> "check mark"
+        0x274C -> "cross mark"
+        0x26A0 -> "warning"
+        0x1F4A1 -> "light bulb"
+        0x1F4AF -> "hundred points"
+        0x1F440 -> "eyes"
+        0x1F4A4 -> "sleeping"
+        0x1F31E, 0x2600 -> "sun"
+        0x1F319 -> "moon"
+        else -> null
+    }
+
     fun apply(text: String, settings: Settings): String {
         var filtered = text
         if (settings.numberProcessingEnabled) {
@@ -39,9 +66,10 @@ object TextFilter {
             val codePoint = filtered.codePointAt(index)
             index += Character.charCount(codePoint)
             val emoji = isEmoji(codePoint)
-            if (emoji && settings.blockEmojis) continue
-            if (emoji && !settings.blockEmojis) {
-                result.appendCodePoint(codePoint)
+            if (emoji) {
+                if (!settings.blockEmojis) {
+                    emojiName(codePoint)?.let { result.append(' ').append(it).append(' ') }
+                }
                 continue
             }
 
