@@ -117,7 +117,9 @@ class KokoroProvider(
             val safeRate = rate.coerceIn(0.5f, 2f)
             val bucket = when (performanceMode()) {
                 "mix" -> 128
-                "all" -> 256
+                // Shorter target buckets reduce first-audio latency. Keep the
+                // normal and speed-focused profiles on the smallest bucket.
+                "all" -> 64
                 else -> 64
             }
             if (task != null && loadedRate == safeRate && loadedBucket == bucket) return task!!
