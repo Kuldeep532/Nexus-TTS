@@ -1024,7 +1024,6 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            if (provider != "kokoro") {
             Text("Select Language", style = MaterialTheme.typography.titleMedium)
             Box {
                 OutlinedButton(onClick = { languageMenuExpanded = true }, modifier = Modifier.fillMaxWidth(),
@@ -1033,7 +1032,7 @@ class MainActivity : ComponentActivity() {
                         "pocket" -> "English (United States)"
                         "kitten" -> "English (United States)"
                         "supertonic" -> java.util.Locale.forLanguageTag(supertonicLanguage).getDisplayName()
-                        "kokoro" -> "Language follows the selected voice"
+                        "kokoro" -> java.util.Locale.forLanguageTag(kokoroLanguage).getDisplayName()
                         "piper" -> piperLanguages.firstOrNull { it == piperLanguage }
                             ?.let { java.util.Locale.forLanguageTag(it).getDisplayName() } ?: "Loading available languages"
                         else -> java.util.Locale.forLanguageTag(systemLanguage).getDisplayName()
@@ -1042,6 +1041,18 @@ class MainActivity : ComponentActivity() {
                 DropdownMenu(expanded = languageMenuExpanded, onDismissRequest = { languageMenuExpanded = false }) {
                     when (provider) {
                         "pocket", "kitten" -> DropdownMenuItem(text = { Text("English (United States)") }, onClick = { languageMenuExpanded = false })
+                        "kokoro" -> KokoroVoices.all.map { java.util.Locale.forLanguageTag(it.locale).language }.distinct().forEach { code ->
+                            DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
+                                kokoroLanguage = code
+                                val selected = KokoroVoices.all.firstOrNull { java.util.Locale.forLanguageTag(it.locale).language == code }
+                                if (selected != null) {
+                                    kokoroVoiceId = selected.id
+                                    settings.kokoroVoiceId = selected.id
+                                    settings.setVoiceForLanguage("kokoro", selected.locale, selected.id)
+                                }
+                                languageMenuExpanded = false
+                            })
+                        }
                         "supertonic" -> supertonicLanguages.forEach { code ->
                             DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
                                 supertonicLanguage = code
@@ -1055,7 +1066,7 @@ class MainActivity : ComponentActivity() {
                             DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
                                 piperLanguage = code
                                 val saved = settings.voiceForLanguage("piper", code)
-                                val choices = piperVoices.filter { it.locale == code && piperStore.isInstalled(it) }
+                                val choices = piperVoices.filter { it.locale == code }
                                 piperVoiceId = saved.takeIf { id -> choices.any { it.id == id } }
                                     ?: settings.piperVoiceId.takeIf { id -> choices.any { it.id == id } }.orEmpty()
                                 languageMenuExpanded = false
@@ -1075,7 +1086,6 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            }
 
             Text("Select Voice", style = MaterialTheme.typography.titleMedium)
             Box {
@@ -1142,7 +1152,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
                         }
-                        "kokoro" -> kokoroLanguageVoices.forEach { item ->
+                        "kokoro" -> kokoroLanguageVoices.filter { java.util.Locale.forLanguageTag(it.locale).language == java.util.Locale.forLanguageTag(kokoroLanguage).language }.forEach { item ->
                             val sid = KokoroVoices.all.indexOfFirst { it.id == item.id }
                             DropdownMenuItem(
                                 text = { Text(item.label) },
