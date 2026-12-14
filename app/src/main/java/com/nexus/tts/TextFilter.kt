@@ -43,9 +43,11 @@ object TextFilter {
             filtered = Regex("\\d+").replace(filtered) { match ->
                 val value = match.value
                 val mode = if (value.length <= 5) settings.shortNumberMode else settings.longNumberMode
-                when (mode) {
-                    "individual" -> value.toList().joinToString(" ")
-                    "pairs" -> value.chunked(2).joinToString(" ")
+                val separator = if (settings.pauseBetweenDigits) ", " else " "
+                when {
+                    settings.phoneNumbersDigitByDigit && value.length in 10..15 -> value.toList().joinToString(", ")
+                    mode == "individual" -> value.toList().joinToString(separator)
+                    mode == "pairs" -> value.chunked(2).joinToString(separator)
                     else -> value
                 }
             }
