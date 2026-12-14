@@ -354,6 +354,10 @@ class MainActivity : ComponentActivity() {
                     Button(onClick = {
                         settings.setRateForVoice(managedVoiceId, managedVoiceRate)
                         settings.setPitchForVoice(managedVoiceId, managedVoicePitch)
+                        settings.customRateEnabled = true
+                        settings.speechRateMode = "custom"
+                        customRateEnabled = true
+                        speechRateMode = "custom"
                         managedVoiceId = ""
                     }, modifier = Modifier.fillMaxWidth()) { Text("Save voice settings") }
                     OutlinedButton(onClick = {
