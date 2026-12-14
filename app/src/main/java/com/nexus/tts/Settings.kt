@@ -12,7 +12,7 @@ class Settings(ctx: Context) {
     var supertonicLanguage: String get() = sp.getString("supertonicLanguage", "hi")!!; set(v) = sp.edit().putString("supertonicLanguage", v).apply()
     var systemEngine: String get() = sp.getString("systemEngine", "com.google.android.tts")!!; set(v) = sp.edit().putString("systemEngine", v).apply()
     var systemVoiceName: String get() = sp.getString("systemVoiceName", "")!!; set(v) = sp.edit().putString("systemVoiceName", v).apply()
-    var systemLanguage: String get() = sp.getString("systemLanguage", "en-US")!!; set(v) = sp.edit().putString("systemLanguage", v).apply()
+    var systemLanguage: String get() = sp.getString("systemLanguage", java.util.Locale.getDefault().toLanguageTag())!!; set(v) = sp.edit().putString("systemLanguage", v).apply()
     var rate: Float get() = sp.getFloat("rate", 1f); set(v) = sp.edit().putFloat("rate", v).apply()
     var pitch: Float get() = sp.getFloat("pitch", 1f); set(v) = sp.edit().putFloat("pitch", v).apply()
     var volume: Float get() = sp.getFloat("volume", 1f); set(v) = sp.edit().putFloat("volume", v).apply()
@@ -24,6 +24,7 @@ class Settings(ctx: Context) {
     var customRateEnabled: Boolean get() = sp.getBoolean("customRateEnabled", false); set(v) = sp.edit().putBoolean("customRateEnabled", v).apply()
     var customPitchEnabled: Boolean get() = sp.getBoolean("customPitchEnabled", false); set(v) = sp.edit().putBoolean("customPitchEnabled", v).apply()
     var performanceMode: String get() = sp.getString("performanceMode", "auto")!!; set(v) = sp.edit().putString("performanceMode", v).apply()
+    var languageMode: String get() = sp.getString("languageMode", "optimize")!!; set(v) = sp.edit().putString("languageMode", v).apply()
     var downloadedVoiceRate: Float
         get() = sp.getFloat("voiceRate:${piperVoiceId}", 1f)
         set(v) = sp.edit().putFloat("voiceRate:${piperVoiceId}", v).apply()
