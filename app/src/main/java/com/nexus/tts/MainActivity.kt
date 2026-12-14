@@ -35,11 +35,9 @@ class MainActivity : ComponentActivity() {
         val supertonicStore = SupertonicModelStore(this)
         val kittenStore = KittenTtsModelStore(this)
         val voiceSamples = VoiceSampleStore(this)
-        if (settings.provider !in setOf("system", "kokoro", "kitten")) settings.provider = "system"
-        File(filesDir, "piper-voices").deleteRecursively()
+        if (settings.provider !in setOf("system", "piper", "kokoro", "kitten")) settings.provider = "system"
         File(filesDir, "pocket-tts").deleteRecursively()
         File(filesDir, "supertonic-3").deleteRecursively()
-        settings.clearVoiceSelections("piper")
         settings.clearVoiceSelections("pocket")
         settings.clearVoiceSelections("supertonic")
         val installedEngines = packageManager
@@ -71,7 +69,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun SettingsScreen(settings: Settings, installedEngines: List<Pair<String, String>>, piperCatalog: SherpaPiperCatalog, piperStore: SherpaPiperModelStore, kokoroStore: KokoroModelStore, pocketStore: PocketTtsModelStore, supertonicStore: SupertonicModelStore, kittenStore: KittenTtsModelStore, voiceSamples: VoiceSampleStore) {
         val scope = rememberCoroutineScope()
-        var provider by remember { mutableStateOf(settings.provider.takeIf { it in setOf("system", "kokoro", "kitten") } ?: "system") }
+        var provider by remember { mutableStateOf(settings.provider.takeIf { it in setOf("system", "piper", "kokoro", "kitten") } ?: "system") }
         var voice by remember { mutableStateOf(settings.edgeVoice) }
         var engine by remember { mutableStateOf(settings.systemEngine.takeIf { saved -> installedEngines.any { it.first == saved } } ?: installedEngines.firstOrNull()?.first.orEmpty()) }
         var systemLanguage by remember { mutableStateOf(settings.systemLanguage) }
@@ -167,8 +165,20 @@ class MainActivity : ComponentActivity() {
             if (engine.isNotBlank()) settings.systemEngine = engine
             if (settings.provider == "edge") settings.provider = "system"
             settings.customPitchEnabled = true
-            piperVoices = emptyList()
-            piperMessage = "More voice choices are not currently available."
+            scope.launch {
+                val result = withContext(Dispatchers.IO) { runCatching { piperCatalog.load() } }
+                result.onSuccess { catalog ->
+                    piperVoices = catalog
+                    val savedVoice = catalog.firstOrNull { it.id == settings.piperVoiceId }
+                    piperLanguage = savedVoice?.locale
+                        ?: catalog.firstOrNull { it.locale.substringBefore("-").equals(java.util.Locale.getDefault().language, true) }?.locale
+                        ?: catalog.firstOrNull()?.locale.orEmpty()
+                    piperVoiceId = settings.piperVoiceId
+                    piperMessage = if (catalog.isEmpty()) "No compatible Piper voices are currently listed." else "Piper offline voices are available. Each download is checked against its official voice license."
+                }.onFailure {
+                    piperMessage = "Piper voice list could not be loaded. Check your internet connection and try again."
+                }
+            }
         }
 
         DisposableEffect(engine) {
@@ -601,6 +611,64 @@ class MainActivity : ComponentActivity() {
             } else if (downloadsTab) {
                 Text("Voice Library", style = MaterialTheme.typography.headlineSmall)
                 Text("Choose a voice and download its model once.")
+                Text("Piper · Offline voices", style = MaterialTheme.typography.titleMedium)
+                Text("Official Piper voice packages are checked against their included voice license before they are kept. Voices with missing, unclear or restricted terms are not activated.")
+                var piperBrowseLanguageExpanded by remember { mutableStateOf(false) }
+                var piperBrowseVoiceExpanded by remember { mutableStateOf(false) }
+                val piperBrowseVoices = piperVoices.filter { it.locale == piperLanguage }
+                Box {
+                    OutlinedButton(onClick = { piperBrowseLanguageExpanded = true }, modifier = Modifier.fillMaxWidth(), enabled = piperLanguages.isNotEmpty()) {
+                        Text(piperLanguages.firstOrNull { it == piperLanguage }?.let { java.util.Locale.forLanguageTag(it).getDisplayName() } ?: "Choose Piper language")
+                    }
+                    DropdownMenu(expanded = piperBrowseLanguageExpanded, onDismissRequest = { piperBrowseLanguageExpanded = false }) {
+                        piperLanguages.forEach { code ->
+                            DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
+                                piperLanguage = code
+                                val saved = settings.voiceForLanguage("piper", code)
+                                piperVoiceId = saved.takeIf { id -> piperVoices.any { it.id == id && it.locale == code } }
+                                    ?: piperVoices.firstOrNull { it.locale == code }?.id.orEmpty()
+                                piperBrowseLanguageExpanded = false
+                            })
+                        }
+                    }
+                }
+                Box {
+                    OutlinedButton(onClick = { piperBrowseVoiceExpanded = true }, modifier = Modifier.fillMaxWidth(), enabled = piperBrowseVoices.isNotEmpty()) {
+                        Text(piperBrowseVoices.firstOrNull { it.id == piperVoiceId }?.let { "${it.name} — ${it.quality}, ${it.sizeLabel}" } ?: "Choose a Piper voice")
+                    }
+                    DropdownMenu(expanded = piperBrowseVoiceExpanded, onDismissRequest = { piperBrowseVoiceExpanded = false }) {
+                        piperBrowseVoices.forEach { item ->
+                            DropdownMenuItem(text = { Text("${item.name}, ${item.quality} quality, ${item.sizeLabel}") }, onClick = {
+                                piperVoiceId = item.id
+                                piperBrowseVoiceExpanded = false
+                                if (piperStore.isInstalled(item)) playLocalVoiceSample("piper:${item.id}", item.locale)
+                            })
+                        }
+                    }
+                }
+                val selectedPiper = piperBrowseVoices.firstOrNull { it.id == piperVoiceId }
+                if (selectedPiper != null && !piperStore.isInstalled(selectedPiper)) {
+                    OutlinedButton(enabled = !piperBusy, onClick = {
+                        piperBusy = true
+                        scope.launch {
+                            val result = withContext(Dispatchers.IO) { runCatching { piperStore.download(selectedPiper) } }
+                            piperMessage = if (result.isSuccess) "Piper voice is ready to use offline." else result.exceptionOrNull()?.message ?: "This voice could not be installed."
+                            piperBusy = false
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(if (piperBusy) "Downloading…" else "Download selected Piper voice") }
+                } else if (selectedPiper != null) {
+                    OutlinedButton(onClick = {
+                        piperVoiceId = selectedPiper.id
+                        settings.piperVoiceId = selectedPiper.id
+                        settings.setVoiceForLanguage("piper", selectedPiper.locale, selectedPiper.id)
+                        settings.provider = "piper"
+                        provider = "piper"
+                        downloadsTab = false
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Use selected Piper voice") }
+                }
+                if (piperBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                Text(piperMessage)
+                Divider()
                 Text("Kitten Nano · English", style = MaterialTheme.typography.titleMedium)
                 val kittenSpeakerNames = listOf("Expr Voice 2 Male", "Expr Voice 2 Female", "Expr Voice 3 Male", "Expr Voice 3 Female", "Expr Voice 4 Male", "Expr Voice 4 Female", "Expr Voice 5 Male", "Expr Voice 5 Female")
                 var kittenBrowseExpanded by remember { mutableStateOf(false) }
@@ -716,6 +784,7 @@ class MainActivity : ComponentActivity() {
             Box {
                 OutlinedButton(onClick = { ttsMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(when (provider) {
+                        "piper" -> "Piper — Offline"
                         "kokoro" -> "Kokoro — Offline"
                         "kitten" -> "Kitten Nano 0.2 — English offline"
                         "system" -> installedEngines.firstOrNull { it.first == engine }?.second ?: "Installed phone engine"
@@ -723,6 +792,9 @@ class MainActivity : ComponentActivity() {
                     })
                 }
                 DropdownMenu(expanded = ttsMenuExpanded, onDismissRequest = { ttsMenuExpanded = false }) {
+                    DropdownMenuItem(text = { Text("Piper — Offline voices") }, onClick = {
+                        provider = "piper"; settings.provider = "piper"; ttsMenuExpanded = false
+                    })
                     DropdownMenuItem(text = { Text("Kokoro — Offline (54 voices)") }, onClick = {
                         provider = "kokoro"; settings.provider = "kokoro"; ttsMenuExpanded = false
                     })
@@ -950,11 +1022,13 @@ class MainActivity : ComponentActivity() {
                         testEngine?.shutdown()
                         speechPlaying = false
                         val selectedLocale = when (provider) {
+                            "piper" -> piperLanguage
                             "kokoro" -> kokoroLanguage
                             "kitten" -> "en-US"
                             else -> systemLanguage
                         }
                         val selectedVoiceName = when (provider) {
+                            "piper" -> "piper:$piperVoiceId"
                             "kokoro" -> "kokoro:$kokoroVoiceId"
                             "kitten" -> "kitten:$kittenVoiceSid"
                             else -> "system:default"
