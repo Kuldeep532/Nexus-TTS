@@ -26,6 +26,7 @@ class MainActivity : ComponentActivity() {
         val settings = Settings(this)
         val piperCatalog = SherpaPiperCatalog(this)
         val piperStore = SherpaPiperModelStore(this)
+        val kokoroStore = KokoroModelStore(this)
         val installedEngines = packageManager
             .queryIntentServices(Intent("android.intent.action.TTS_SERVICE"), 0)
             .map { it.serviceInfo.packageName to it.loadLabel(packageManager).toString() }
@@ -34,14 +35,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 Surface {
-                    SettingsScreen(settings, installedEngines, piperCatalog, piperStore)
+                    SettingsScreen(settings, installedEngines, piperCatalog, piperStore, kokoroStore)
                 }
             }
         }
     }
 
     @Composable
-    private fun SettingsScreen(settings: Settings, installedEngines: List<Pair<String, String>>, piperCatalog: SherpaPiperCatalog, piperStore: SherpaPiperModelStore) {
+    private fun SettingsScreen(settings: Settings, installedEngines: List<Pair<String, String>>, piperCatalog: SherpaPiperCatalog, piperStore: SherpaPiperModelStore, kokoroStore: KokoroModelStore) {
         val scope = rememberCoroutineScope()
         var provider by remember { mutableStateOf(settings.provider) }
         var voice by remember { mutableStateOf(settings.edgeVoice) }
@@ -69,6 +70,10 @@ class MainActivity : ComponentActivity() {
         var piperVoices by remember { mutableStateOf(emptyList<SherpaPiperVoice>()) }
         var piperLanguage by remember { mutableStateOf("") }
         var piperVoiceId by remember { mutableStateOf(settings.piperVoiceId) }
+        var kokoroVoiceId by remember { mutableStateOf(settings.kokoroVoiceId) }
+        var kokoroLanguage by remember { mutableStateOf(KokoroVoices.all.firstOrNull { it.id == settings.kokoroVoiceId }?.locale ?: "en-US") }
+        var kokoroBusy by remember { mutableStateOf(false) }
+        var kokoroMessage by remember { mutableStateOf(if (kokoroStore.isInstalled()) "Kokoro voice model is ready." else "Kokoro voice model is not downloaded.") }
         var languageMenuExpanded by remember { mutableStateOf(false) }
         var voiceMenuExpanded by remember { mutableStateOf(false) }
         var ttsMenuExpanded by remember { mutableStateOf(false) }
@@ -110,6 +115,8 @@ class MainActivity : ComponentActivity() {
         }
 
         val piperLanguages = piperVoices.map { it.locale }.distinct().sorted()
+        val kokoroLanguages = KokoroVoices.all.map { it.locale }.distinct().sorted()
+        val kokoroLanguageVoices = KokoroVoices.all.filter { it.locale == kokoroLanguage }
         val systemLanguages = systemVoices.map { it.locale.toLanguageTag() }.distinct().sorted()
         val selectedSystemVoices = systemVoices.filter { it.locale.toLanguageTag() == systemLanguage }
         val languageVoices = piperVoices.filter { it.locale == piperLanguage }
@@ -198,6 +205,7 @@ class MainActivity : ComponentActivity() {
                 OutlinedButton(onClick = { ttsMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(when (provider) {
                         "piper" -> "Piper — Offline"
+                        "kokoro" -> "Kokoro — Offline"
                         "system" -> installedEngines.firstOrNull { it.first == engine }?.second ?: "Installed phone engine"
                         else -> "Online voices — unofficial service"
                     })
@@ -205,6 +213,9 @@ class MainActivity : ComponentActivity() {
                 DropdownMenu(expanded = ttsMenuExpanded, onDismissRequest = { ttsMenuExpanded = false }) {
                     DropdownMenuItem(text = { Text("Piper — Offline") }, onClick = {
                         provider = "piper"; settings.provider = "piper"; ttsMenuExpanded = false
+                    })
+                    DropdownMenuItem(text = { Text("Kokoro — Offline (54 voices)") }, onClick = {
+                        provider = "kokoro"; settings.provider = "kokoro"; ttsMenuExpanded = false
                     })
                     installedEngines.forEach { (packageName, label) ->
                         DropdownMenuItem(text = { Text(label) }, onClick = {
@@ -227,6 +238,9 @@ class MainActivity : ComponentActivity() {
                 OutlinedButton(onClick = { languageMenuExpanded = true }, modifier = Modifier.fillMaxWidth(),
                     enabled = provider != "piper" || piperLanguages.isNotEmpty()) {
                     Text(when (provider) {
+                        "kokoro" -> kokoroLanguages.firstOrNull { it == kokoroLanguage }?.let {
+                            java.util.Locale.forLanguageTag(it).getDisplayName()
+                        } ?: "Choose Kokoro language"
                         "piper" -> piperLanguages.firstOrNull { it == piperLanguage }
                             ?.let { java.util.Locale.forLanguageTag(it).getDisplayName() } ?: "Loading offline languages"
                         "edge" -> Voices.edge.firstOrNull { it.name == voice }?.let {
@@ -238,6 +252,13 @@ class MainActivity : ComponentActivity() {
                 }
                 DropdownMenu(expanded = languageMenuExpanded, onDismissRequest = { languageMenuExpanded = false }) {
                     when (provider) {
+                        "kokoro" -> kokoroLanguages.forEach { code ->
+                            DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
+                                kokoroLanguage = code
+                                kokoroVoiceId = kokoroLanguageVoices.firstOrNull()?.id ?: kokoroVoiceId
+                                languageMenuExpanded = false
+                            })
+                        }
                         "piper" -> piperLanguages.forEach { code ->
                             DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
                                 piperLanguage = code; languageMenuExpanded = false
@@ -271,6 +292,7 @@ class MainActivity : ComponentActivity() {
                 OutlinedButton(onClick = { voiceMenuExpanded = true }, modifier = Modifier.fillMaxWidth(),
                     enabled = provider != "piper" || (languageVoices.isNotEmpty() && !piperBusy)) {
                     Text(when (provider) {
+                        "kokoro" -> KokoroVoices.all.firstOrNull { it.id == kokoroVoiceId }?.label ?: "Choose Kokoro voice"
                         "piper" -> languageVoices.firstOrNull { it.id == piperVoiceId }?.let {
                             "${it.name} — ${it.quality}, ${it.sizeLabel}"
                         } ?: "Choose offline voice"
@@ -281,6 +303,29 @@ class MainActivity : ComponentActivity() {
                 }
                 DropdownMenu(expanded = voiceMenuExpanded, onDismissRequest = { voiceMenuExpanded = false }) {
                     when (provider) {
+                        "kokoro" -> kokoroLanguageVoices.forEach { item ->
+                            DropdownMenuItem(text = { Text(item.label) }, onClick = {
+                                voiceMenuExpanded = false
+                                kokoroVoiceId = item.id
+                                if (kokoroStore.isInstalled()) {
+                                    settings.kokoroVoiceId = item.id
+                                    provider = "kokoro"; settings.provider = "kokoro"
+                                    kokoroMessage = "Kokoro is ready for offline speech."
+                                } else {
+                                    kokoroBusy = true
+                                    kokoroMessage = "Downloading the Kokoro voice model. This is about 295 MB."
+                                    scope.launch {
+                                        val result = withContext(Dispatchers.IO) { runCatching { kokoroStore.download() } }
+                                        result.onSuccess {
+                                            settings.kokoroVoiceId = item.id
+                                            provider = "kokoro"; settings.provider = "kokoro"
+                                            kokoroMessage = "Kokoro model downloaded. Speech is available offline."
+                                        }.onFailure { kokoroMessage = it.message ?: "The Kokoro model could not be downloaded." }
+                                        kokoroBusy = false
+                                    }
+                                }
+                            })
+                        }
                         "piper" -> languageVoices.forEach { item ->
                             DropdownMenuItem(text = { Text("${item.name}, ${item.quality} quality, ${item.sizeLabel}") }, onClick = {
                                 voiceMenuExpanded = false; piperBusy = true; piperMessage = "Preparing ${item.name}..."
@@ -309,6 +354,10 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+            if (provider == "kokoro") {
+                Text(kokoroMessage)
+                if (kokoroBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
             if (provider == "piper") {
                 Text(piperMessage)
                 if (piperBusy) CircularProgressIndicator()
@@ -323,7 +372,7 @@ class MainActivity : ComponentActivity() {
             SliderSetting("Speech rate", rate, 0.5f..3f, enabled = speechRateMode == "custom" && customRateEnabled) { rate = it; settings.rate = it }
             SliderSetting("Pitch", pitch, 0.5f..2f, enabled = customPitchEnabled) { pitch = it; settings.pitch = it }
             if (speechRateMode == "talkback") Text("Speech rate follows the rate requested by TalkBack. Change this in Settings to enable custom voice speed.")
-            if (provider == "piper") Text("For downloaded Piper voices, use Settings > Downloaded Voice Models to set an individual rate and pitch.")
+            if (provider == "piper" || provider == "kokoro") Text("For downloaded offline voices, use Settings > Downloaded Voice Models to set an individual rate and pitch.")
             Button(
                 onClick = {
                     testEngine?.shutdown()
