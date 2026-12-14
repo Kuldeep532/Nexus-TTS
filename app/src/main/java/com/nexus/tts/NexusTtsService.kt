@@ -58,24 +58,29 @@ class NexusTtsService : TextToSpeechService() {
     }
 
     private fun supportsLanguage(requested: String): Boolean {
-        if (s.provider == "kitten") return kittenStore.isInstalled() && (requested.equals("en", true) || requested.equals("eng", true))
-        if (requested.isNotBlank() && s.provider != "system") return true
-        if (s.provider == "system" && requested.isNotBlank()) return true
+        if (requested.isBlank()) return false
         val normalizedRequested = Locale.getAvailableLocales()
             .firstOrNull { runCatching { it.isO3Language.equals(requested, true) }.getOrDefault(false) }
             ?.language ?: requested.lowercase()
-        if (supertonicStore.isInstalled() && normalizedRequested in SupertonicProvider.SUPPORTED_LANGUAGES) return true
-        if (kittenStore.isInstalled() && normalizedRequested in setOf("en", "eng")) return true
-        if (voiceSamples.hasSample() && (requested.equals("eng", true) || requested.equals("en", true))) return true
-        if (kokoroStore.isInstalled() && KokoroVoices.all.any {
-            val locale = Locale.forLanguageTag(it.locale)
-            locale.isO3Language.equals(requested, true) || locale.language.equals(requested, true)
-        }) return true
 
-        return installedPiperVoiceIds().any { id ->
-            val locale = localeForPiper(id)
-            locale.isO3Language.equals(requested, true) ||
-                locale.language.equals(requested, true)
+        return when (s.provider) {
+            "system" -> true
+            "piper" -> installedPiperVoiceIds().any { id ->
+                val locale = localeForPiper(id)
+                locale.language.equals(normalizedRequested, true) ||
+                    locale.isO3Language.equals(requested, true)
+            }
+            "kokoro" -> kokoroStore.isInstalled() && KokoroVoices.all.any {
+                val locale = Locale.forLanguageTag(it.locale)
+                locale.language.equals(normalizedRequested, true) ||
+                    locale.isO3Language.equals(requested, true)
+            }
+            "supertonic" -> supertonicStore.isInstalled() &&
+                normalizedRequested in SupertonicProvider.SUPPORTED_LANGUAGES
+            "kitten" -> kittenStore.isInstalled() && normalizedRequested == "en"
+            "pocket" -> pocketStore.isInstalled() && voiceSamples.hasSample() &&
+                normalizedRequested == "en"
+            else -> false
         }
     }
 
