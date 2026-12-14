@@ -13,6 +13,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 class MainActivity : ComponentActivity() {
@@ -168,7 +170,7 @@ class MainActivity : ComponentActivity() {
                 .padding(vertical = 8.dp),
             horizontalArrangement = Arrangement.Start
         ) {
-            RadioButton(selected = selected, onClick = onClick)
+            RadioButton(selected = selected, onClick = null)
             Spacer(Modifier.width(12.dp))
             Text(label, modifier = Modifier.weight(1f))
         }
@@ -181,7 +183,11 @@ class MainActivity : ComponentActivity() {
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(label, modifier = Modifier.weight(1f))
-            Switch(checked = checked, onCheckedChange = onChange)
+            Switch(
+                checked = checked,
+                onCheckedChange = onChange,
+                modifier = Modifier.semantics { contentDescription = label }
+            )
         }
     }
 
@@ -194,7 +200,12 @@ class MainActivity : ComponentActivity() {
     ) {
         Column {
             Text(label + ": " + "%.2f".format(value))
-            Slider(value = value, onValueChange = onChange, valueRange = range)
+            Slider(
+                value = value,
+                onValueChange = onChange,
+                valueRange = range,
+                modifier = Modifier.semantics { contentDescription = label }
+            )
         }
     }
 }
