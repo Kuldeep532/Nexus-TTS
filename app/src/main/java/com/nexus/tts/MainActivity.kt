@@ -385,8 +385,8 @@ class MainActivity : ComponentActivity() {
                     },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = voiceSampleReady && voiceSampleConsent && !pocketBusy && !pocketStore.isInstalled()
-                ) { Text(if (pocketBusy) "Preparing voice..." else if (pocketStore.isInstalled()) "Personal voice ready" else "Generate my voice") }
-                if (pocketStore.isInstalled()) {
+                ) { Text(if (pocketBusy) "Preparing voice..." else if (pocketStore.isInstalled()) "Offline voice engine ready" else "Prepare offline voice") }
+                if (pocketStore.isInstalled() && voiceSampleReady) {
                     Button(onClick = {
                         provider = "pocket"; settings.provider = "pocket"
                         generateVoiceTab = false
@@ -394,6 +394,10 @@ class MainActivity : ComponentActivity() {
                 }
                 OutlinedButton(
                     onClick = {
+                        if (settings.provider == "pocket") {
+                            provider = "system"
+                            settings.provider = "system"
+                        }
                         voiceSamples.deleteSample()
                         pocketStore.delete()
                         voiceSampleReady = false
@@ -470,7 +474,7 @@ class MainActivity : ComponentActivity() {
                     Text("Settings", style = MaterialTheme.typography.headlineSmall)
                     Text("Configure speech, manage downloaded voices, and personalize language behavior.")
                     OutlinedButton(onClick = { downloadsTab = true; settingsTab = false; settingsPage = "menu" }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Voice Library and Downloads")
+                        Text("Open My Voices")
                     }
                     OutlinedButton(onClick = { settingsPage = "speech" }, modifier = Modifier.fillMaxWidth()) {
                         Text("Speech and reading settings")
