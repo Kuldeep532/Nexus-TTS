@@ -27,7 +27,13 @@ class Settings(ctx: Context) {
     var customRateEnabled: Boolean get() = sp.getBoolean("customRateEnabled", false); set(v) = sp.edit().putBoolean("customRateEnabled", v).apply()
     var customPitchEnabled: Boolean get() = sp.getBoolean("customPitchEnabled", true); set(v) = sp.edit().putBoolean("customPitchEnabled", v).apply()
     var performanceMode: String get() = sp.getString("performanceMode", "auto")!!; set(v) = sp.edit().putString("performanceMode", v).apply()
-    var languageMode: String get() = sp.getString("languageMode", "optimize")!!; set(v) = sp.edit().putString("languageMode", v).apply()
+    var languageDetectionEnabled: Boolean get() = sp.getBoolean("languageDetectionEnabled", true); set(v) = sp.edit().putBoolean("languageDetectionEnabled", v).apply()
+    var languageMode: String get() = sp.getString("languageMode", "mixed")!!; set(v) = sp.edit().putString("languageMode", v).apply()
+    var preferredLanguage: String get() = sp.getString("preferredLanguage", "en")!!; set(v) = sp.edit().putString("preferredLanguage", v).apply()
+    var numberProcessingEnabled: Boolean get() = sp.getBoolean("numberProcessingEnabled", true); set(v) = sp.edit().putBoolean("numberProcessingEnabled", v).apply()
+    var shortNumberMode: String get() = sp.getString("shortNumberMode", "full")!!; set(v) = sp.edit().putString("shortNumberMode", v).apply()
+    var longNumberMode: String get() = sp.getString("longNumberMode", "individual")!!; set(v) = sp.edit().putString("longNumberMode", v).apply()
+
     var downloadedVoiceRate: Float
         get() = sp.getFloat("voiceRate:${piperVoiceId}", 1f)
         set(v) = sp.edit().putFloat("voiceRate:${piperVoiceId}", v).apply()
