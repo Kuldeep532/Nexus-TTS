@@ -135,7 +135,7 @@ class MainActivity : ComponentActivity() {
                 OutlinedButton(onClick = { ttsMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(when (provider) {
                         "piper" -> "Piper — Offline"
-                        "system" -> "Installed phone engine"
+                        "system" -> installedEngines.firstOrNull { it.first == engine }?.second ?: "Installed phone engine"
                         else -> "Online voices — unofficial service"
                     })
                 }
@@ -192,7 +192,7 @@ class MainActivity : ComponentActivity() {
                             DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
                                 systemLanguage = code
                                 settings.systemLanguage = code
-                                selectedSystemVoices.firstOrNull { it.locale.toLanguageTag() == code }?.let {
+                                systemVoices.firstOrNull { it.locale.toLanguageTag() == code }?.let {
                                     settings.systemVoiceName = it.name
                                 }
                                 languageMenuExpanded = false
