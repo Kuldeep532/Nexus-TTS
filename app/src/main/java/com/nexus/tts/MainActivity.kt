@@ -978,6 +978,8 @@ class MainActivity : ComponentActivity() {
                 if (piperBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 Text(piperMessage)
             } else {
+            Text("Nexus TTS", style = MaterialTheme.typography.headlineMedium)
+            Text("Choose your speech engine, language and voice.")
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -1437,13 +1439,13 @@ class MainActivity : ComponentActivity() {
                   selected = !settingsTab && !generateVoiceTab && !downloadsTab,
                   onClick = { settingsTab = false; generateVoiceTab = false; downloadsTab = false },
                   icon = { Text("TTS") },
-                  label = { Text("Voice") }
+                  label = { Text("Home") }
               )
               NavigationBarItem(
                   selected = generateVoiceTab,
                   onClick = { settingsTab = false; generateVoiceTab = true; downloadsTab = false },
                   icon = { Text("VOICE") },
-                  label = { Text("My Voice") }
+                  label = { Text("Create Voice") }
               )
               NavigationBarItem(
                   selected = downloadsTab,
