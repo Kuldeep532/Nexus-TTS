@@ -299,7 +299,7 @@ class MainActivity : ComponentActivity() {
                     Text("Offline model not downloaded yet.")
                 }
                 if (pocketBusy) {
-                    LinearProgressIndicator(progress = { pocketProgress }, modifier = Modifier.fillMaxWidth())
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
                 Button(
                     onClick = {
