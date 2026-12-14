@@ -754,8 +754,7 @@ class MainActivity : ComponentActivity() {
                         } ?: "Choose Kokoro language"
                         "piper" -> piperLanguages.firstOrNull { it == piperLanguage }
                             ?.let { java.util.Locale.forLanguageTag(it).getDisplayName() } ?: "Loading available languages"
-                        else -> systemLanguages.firstOrNull { it == systemLanguage }
-                            ?.let { java.util.Locale.forLanguageTag(it).getDisplayName() } ?: "Choose language"
+                        else -> java.util.Locale.forLanguageTag(systemLanguage).getDisplayName()
                     })
                 }
                 DropdownMenu(expanded = languageMenuExpanded, onDismissRequest = { languageMenuExpanded = false }) {
