@@ -19,8 +19,8 @@ object TextFilter {
             "groups" -> filtered = Regex("\\d{4,}").replace(filtered) { match ->
                 match.value.chunked(2).joinToString(" ")
             }
-            // Automatic and whole-number modes preserve the number so the selected
-            // language voice can apply its own number normalization.
+            "whole" -> filtered = Regex("(?<=\\d),(?=\\d)").replace(filtered, "")
+            // Automatic mode preserves formatting for the selected language voice.
         }
         settings.replacements.lines().forEach { line ->
             val separator = line.indexOf('=')
