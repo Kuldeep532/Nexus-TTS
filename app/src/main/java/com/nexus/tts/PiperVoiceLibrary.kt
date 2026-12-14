@@ -191,7 +191,8 @@ class PiperVoiceLibrary(context: Context) {
         val iterator = files.keys()
         while (iterator.hasNext()) {
             val path = iterator.next()
-            if ((suffix == ".onnx" && path.endsWith(".onnx")) ||\n                (suffix != ".onnx" && path.endsWith(suffix))) {
+            if ((suffix == ".onnx" && path.endsWith(".onnx")) ||
+                (suffix != ".onnx" && path.endsWith(suffix))) {
                 return path to (files.optJSONObject(path) ?: JSONObject())
             }
         }
