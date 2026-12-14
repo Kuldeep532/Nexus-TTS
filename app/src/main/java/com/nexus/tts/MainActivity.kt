@@ -416,6 +416,24 @@ class MainActivity : ComponentActivity() {
                     TextButton(onClick = { settingsPage = "menu" }) { Text("Back to Settings") }
                     if (settingsPage == "speech") {
                 Text("Speech and Number Controls", style = MaterialTheme.typography.titleLarge)
+                Text("Current voice adjustments", style = MaterialTheme.typography.titleMedium)
+                Text("Set a separate speed and pitch for the voice currently selected on the Home screen.")
+                if (activeVoiceKey.isNotBlank()) {
+                    SliderSetting("Voice speed", rate, 0.5f..3f) { rate = it }
+                    SliderSetting("Voice pitch", pitch, 0.5f..2f) { pitch = it }
+                    Button(onClick = {
+                        settings.setRateForVoice(activeVoiceKey, rate)
+                        settings.setPitchForVoice(activeVoiceKey, pitch)
+                        customRateEnabled = true
+                        settings.customRateEnabled = true
+                        speechRateMode = "custom"
+                        settings.speechRateMode = "custom"
+                    }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Save current voice settings")
+                    }
+                } else {
+                    Text("Choose a voice on the Home screen to adjust its speed and pitch.")
+                }
                 Text("Number reading style", style = MaterialTheme.typography.titleMedium)
                 var numberMenuExpanded by remember { mutableStateOf(false) }
                 Box {
