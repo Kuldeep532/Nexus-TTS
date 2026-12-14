@@ -1,6 +1,7 @@
 package com.nexus.tts
 
 import android.content.Context
+import android.app.ActivityManager
 import com.google.mediapipe.tasks.audio.texttospeech.SynthesisOptions
 import com.google.mediapipe.tasks.audio.texttospeech.TextToSpeechOptions
 import com.google.mediapipe.tasks.core.BaseOptions
@@ -33,31 +34,37 @@ class KokoroProvider(
         isCancelled: () -> Boolean
     ): Boolean {
         if (isCancelled() || !modelStore.isInstalled()) return false
+        val activityManager = appContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val memoryInfo = ActivityManager.MemoryInfo()
+        activityManager.getMemoryInfo(memoryInfo)
+        if (memoryInfo.availMem < 1024L * 1024L * 1024L) return false
         val voiceId = selectedVoiceId()
         if (KokoroVoices.all.none { it.id == voiceId }) return false
 
         return try {
-            val engine = getEngine(rate)
-            var audioStarted = false
-            var audioWritten = false
-            runBlocking {
-                engine.synthesizeStream(text, SynthesisOptions(voiceId, null)).collect { chunk ->
-                    if (isCancelled()) {
-                        engine.cancel()
-                    } else {
-                        if (!audioStarted) {
-                            sink.start((chunk.sampleRateHz * pitch.coerceIn(0.7f, 1.4f)).toInt(), 1)
-                            audioStarted = true
-                        }
-                        val pcm = toPcm16(chunk.samples, volume.coerceIn(0f, 2f))
-                        if (pcm.isNotEmpty()) {
-                            sink.write(pcm, 0, pcm.size)
-                            audioWritten = true
+            synchronized(lock) {
+                val engine = getEngine(rate)
+                var audioStarted = false
+                var audioWritten = false
+                runBlocking {
+                    engine.synthesizeStream(text, SynthesisOptions(voiceId, null)).collect { chunk ->
+                        if (isCancelled()) {
+                            engine.cancel()
+                        } else {
+                            if (!audioStarted) {
+                                sink.start((chunk.sampleRateHz * pitch.coerceIn(0.7f, 1.4f)).toInt(), 1)
+                                audioStarted = true
+                            }
+                            val pcm = toPcm16(chunk.samples, volume.coerceIn(0f, 2f))
+                            if (pcm.isNotEmpty()) {
+                                sink.write(pcm, 0, pcm.size)
+                                audioWritten = true
+                            }
                         }
                     }
                 }
+                !isCancelled() && audioWritten
             }
-            !isCancelled() && audioWritten
         } catch (_: Exception) {
             false
         }
