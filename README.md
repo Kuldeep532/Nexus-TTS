@@ -26,6 +26,17 @@ The workflow runs only when started manually. It does not run for every code cha
 ## Android project
 - Application ID: `com.nexus.tts`
 - Minimum Android version: Android 7.0 (API 24)
+## Piper voice package downloads
+
+- Added an on-demand downloader for the official sherpa-onnx Piper release packages (`.tar.bz2`).
+- Downloads are stored in app-private storage and are not included in the APK.
+- The downloader checks the secure download address, available storage, package size, archive paths, and extracted size.
+- Extraction occurs in a temporary folder. The voice is moved into its final location only after a compatible ONNX model and token data are found.
+- A failed download or extraction is cleaned up rather than being shown as an installed voice.
+- The download manager exposes progress updates for a future accessible download screen.
+
+**Current limitation:** this adds model-package download and storage only. The sherpa-onnx native runtime, Piper phonemizer, model initialization, speech output, and screen-reader voice selection are not yet connected.
+
 ## Official Sherpa Piper catalog
 
 - Added discovery of the official sherpa-onnx `tts-models` release catalog.
