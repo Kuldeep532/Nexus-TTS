@@ -5,8 +5,8 @@ Nexus TTS is an Android text-to-speech engine focused on accessible screen-reade
 ## Speech sources
 
 - **Piper offline:** Sherpa-ONNX Piper voice packages are listed from the official Sherpa-ONNX model release. A selected voice is downloaded on demand into app-private storage and can then speak offline.
-- **Kokoro-82M offline:** Google's official MediaPipe Tasks Audio Text-to-Speech API runs the Apache-2.0 Kokoro-82M LiteRT-LM model on the device. The 295 MB CPU-friendly model is downloaded on first voice selection; its 54 voice IDs cover eight languages across nine locales. Kokoro speech is streamed in chunks to reduce latency. The model uses CPU execution in this app to avoid depending on GPU-driver support.
-- **Pocket TTS voice cloning:** The official sherpa-onnx Android Kotlin API runs the INT8 PocketTTS model fully offline. Users can import a mono WAV reference sample, confirm they own it or have permission, and create a local personal voice profile. The model is downloaded on demand; reference audio stays in app-private storage. PocketTTS uses a short reference clip and does not require a transcript. Model weights are CC-BY-4.0; include the model attribution and license when redistributing.
+- **Kokoro-82M offline:** Google's official MediaPipe Tasks Audio Text-to-Speech API runs the Apache-2.0 Kokoro-82M LiteRT-LM model on the device. The shared model is downloaded only when the user presses Download in the Voice Library; after it is ready, each language voice has a separate Use voice action. Its 54 voice IDs cover multiple languages and locales. Kokoro speech is streamed in chunks to reduce latency. The model uses CPU execution in this app to avoid depending on GPU-driver support.
+- **Pocket TTS voice cloning:** The official sherpa-onnx Android Kotlin API runs the INT8 PocketTTS model fully offline. Users can import a mono WAV reference sample, confirm they own it or have permission, and create a local personal voice profile. The Generate your voice button downloads the model the first time it is pressed; reference audio stays in app-private storage. PocketTTS uses a short reference clip and does not require a transcript. Model weights are CC-BY-4.0; include the model attribution and license when redistributing.
 - **Supertonic 3 offline:** The official Sherpa-ONNX Kotlin API runs the INT8 Supertonic 3 model locally. It provides 10 built-in speakers across 31 languages, including Hindi. The published model package is about 145 MB and uses the OpenRAIL-M license, which includes use restrictions. Review the model license before redistribution or commercial use.
 - **Installed Android engine:** Forwards speech to an installed Android TTS engine. This is the supported route for Microsoft voices when an official Microsoft Android TTS engine is installed and provides those voices on the device.
 - **Microsoft voices:** Nexus TTS uses Microsoft voices only when they are provided by an officially installed and authorized Android TTS engine on the device. The unofficial Edge Read Aloud connection has been removed from the app. No private endpoint, token workaround, or restricted Microsoft model access is used.
@@ -18,7 +18,7 @@ Microsoft Embedded Speech SDK access and model packages are subject to Microsoft
 ## Piper offline voice notes
 
 - The catalog and model archives are obtained from the official sherpa-onnx release.
-- Models are downloaded only after a user selects a voice; they are not bundled into the APK.
+- Models are downloaded only after the user presses Download for a specific voice in the Voice Library; selecting or previewing a voice does not download its model.
 - Model packages are stored privately inside the app and can be removed by clearing app data or uninstalling the app.
 - The downloader checks package size, available storage, archive paths, and required model/token files before marking a voice installed.
 - Each voice model has its own license. Review the individual model license before using or redistributing a model.
@@ -47,7 +47,7 @@ APK builds are manual only. Pushing changes to the main branch does not start a 
 3. Choose Run workflow on the main branch.
 4. When the run finishes, download the Nexus-TTS-debug-apk artifact.
 
-The workflow is manual-only and downloads the official Sherpa-ONNX Android library during the build. The library is not committed into this repository. The app provides bottom navigation for Voice, My Voice, Downloads, and Settings. The Voice screen includes a text-to-speech test field with Speak and Stop controls. The Downloads screen links to published samples for individual Piper, Kokoro, and Supertonic voices, allowing users to listen before downloading. After a voice is downloaded, its Test button uses that exact local voice. The installed-engine output is streamed from temporary WAV files in smaller sections to improve long-text playback. The APK currently targets Android 9.0 (API 28) and newer because the current MediaPipe Android text-to-speech runtime requires a newer Android baseline. The APK targets 64-bit and 32-bit ARM devices where the selected native runtime supports them.
+The workflow is manual-only and downloads the official Sherpa-ONNX Android library during the build. The library is not committed into this repository. The app provides bottom navigation for Voice, My Voice, Downloads, and Settings. The Voice screen includes a text-to-speech test field with Speak and Stop controls. The Voice Library separates sample playback, Download, and Use voice actions. Downloaded voices are managed from Settings; a voice that is currently selected cannot be deleted until the user changes the active TTS voice. The installed-engine output is streamed from temporary WAV files in smaller sections to improve long-text playback. The APK currently targets Android 9.0 (API 28) and newer because the current MediaPipe Android text-to-speech runtime requires a newer Android baseline. The APK targets 64-bit and 32-bit ARM devices where the selected native runtime supports them.
 
 ## Verification status
 
@@ -64,13 +64,15 @@ See [MICROSOFT_OFFLINE.md](MICROSOFT_OFFLINE.md) for the official Microsoft Embe
 
 ## Voice selection and mixed-language reading
 
-- Speech rate and pitch are editable numeric fields. Rate remains linked to the TalkBack-requested speed unless custom speed is enabled; custom pitch can be enabled separately.
-- The language mode has two choices:
-  - **Optimize**: reads the complete passage using one selected language and voice.
-  - **Auto**: separates Devanagari Hindi and Latin-script English sections, then selects a matching voice for each section. Unsupported offline languages fall back to the selected phone speech engine.
-- The initial phone language comes from the Android device locale. Users can select another language in Nexus TTS without opening Android speech settings.
-- Offline voice packs are downloaded on first actual speech generation. Piper downloads only the selected individual voice; Kokoro and Supertonic download their shared model pack; Pocket TTS downloads its model when a saved personal recording is used.
-- Download management offers playback on voice-card tap and delete actions. Kokoro and Supertonic voices share one model pack, so deleting from one of those voice rows removes the shared pack and all voices in that pack.
-- The Voice screen includes a direct phone-engine test and lists installed phone TTS engines and the selected engine's available voice names. The ordinary speech test uses Nexus TTS, so the two tests help distinguish app-engine problems from phone-engine problems.
+- **Optimize** reads the complete passage using one selected language and voice.
+- **Auto** separates Devanagari Hindi and Latin-script English sections. It uses the voice explicitly selected for each language; if no voice is selected for a language, it falls back to the installed phone TTS engine rather than silently choosing a random downloaded voice.
+- Each language stores one active voice choice per TTS engine. Returning to a language restores its saved voice.
+- Voice names in the library play a sample. If the voice is already downloaded, the sample uses that exact local voice; otherwise the official sample page opens without downloading the model.
+- Each library row has a separate **Download** action. After download, **Use voice** appears and activates that voice for its language. Piper downloads one voice at a time; Kokoro and Supertonic share one model pack across their speakers.
+- Downloaded voices are managed from **Settings**. Delete is disabled for a model currently in use and displays a reminder to change the TTS engine or voice first. Deleting a shared Kokoro or Supertonic model removes the entire shared pack.
+- Speech rate and pitch use sliders. The **Force speech rate** checkbox enables a custom rate; otherwise the app follows the rate requested by TalkBack. The **Speak emojis** checkbox and four symbol-reading levels control text cleanup.
+- The **Generate your own voice** page saves a permitted recording locally. The first press of **Generate your voice** downloads and prepares the Pocket TTS model; there is no separate model-download button on that page.
+- The Android system language is the initial language choice. Selecting a different language in Nexus TTS does not require opening Android speech settings.
+- The Voice screen lists installed phone TTS engines and available voice names, and includes a direct phone-engine test to help distinguish phone TTS problems from Nexus TTS problems.
 
 These changes have not been APK-build verified or tested on a physical device. APK builds remain manual-only through the GitHub Actions **Run workflow** action.
