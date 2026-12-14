@@ -67,10 +67,15 @@ class MainActivity : ComponentActivity() {
         val scope = rememberCoroutineScope()
         var provider by remember { mutableStateOf(if (settings.provider == "edge") "system" else settings.provider) }
         var voice by remember { mutableStateOf(settings.edgeVoice) }
-        var engine by remember { mutableStateOf(settings.systemEngine) }
+        var engine by remember { mutableStateOf(settings.systemEngine.takeIf { saved -> installedEngines.any { it.first == saved } } ?: installedEngines.firstOrNull()?.first.orEmpty()) }
         var systemLanguage by remember { mutableStateOf(settings.systemLanguage) }
         val systemVoices = remember { mutableStateListOf<android.speech.tts.Voice>() }
         var settingsTab by remember { mutableStateOf(false) }
+        var managedVoiceId by remember { mutableStateOf("") }
+        var managedVoiceTitle by remember { mutableStateOf("") }
+        var managedVoiceLanguage by remember { mutableStateOf("") }
+        var managedVoiceRate by remember { mutableFloatStateOf(1f) }
+        var managedVoicePitch by remember { mutableFloatStateOf(1f) }
         var generateVoiceTab by remember { mutableStateOf(false) }
         var downloadsTab by remember { mutableStateOf(false) }
         var supertonicVoiceSid by remember { mutableIntStateOf(settings.supertonicVoiceSid) }
@@ -315,6 +320,57 @@ class MainActivity : ComponentActivity() {
           ) {
             Text("Nexus TTS", style = MaterialTheme.typography.headlineMedium)
             if (settingsTab) {
+                if (managedVoiceId.isNotBlank()) {
+                    Text("Voice settings", style = MaterialTheme.typography.headlineSmall)
+                    Text(managedVoiceTitle, style = MaterialTheme.typography.titleLarge)
+                    Text(managedVoiceLanguage)
+                    Text("Adjust the settings for this voice. Changes are saved when you press Save.")
+                    SliderSetting("Voice speed", managedVoiceRate, 0.5f..3f) { managedVoiceRate = it }
+                    SliderSetting("Voice pitch", managedVoicePitch, 0.5f..2f) { managedVoicePitch = it }
+                    Button(onClick = {
+                        settings.setRateForVoice(managedVoiceId, managedVoiceRate)
+                        settings.setPitchForVoice(managedVoiceId, managedVoicePitch)
+                        managedVoiceId = ""
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Save voice settings") }
+                    OutlinedButton(onClick = {
+                        playLocalVoiceSample(managedVoiceId, managedVoiceLanguage)
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Play voice sample") }
+                    val managedVoiceActive = when {
+                        managedVoiceId.startsWith("piper:") -> settings.provider == "piper" && settings.isVoiceSelected("piper", managedVoiceId.removePrefix("piper:"))
+                        managedVoiceId.startsWith("kokoro:") -> settings.provider == "kokoro" && settings.isVoiceSelected("kokoro", managedVoiceId.removePrefix("kokoro:"))
+                        managedVoiceId.startsWith("supertonic:") -> settings.provider == "supertonic" && settings.isVoiceSelected("supertonic", managedVoiceId.removePrefix("supertonic:"))
+                        managedVoiceId.startsWith("pocket:") -> settings.provider == "pocket"
+                        else -> false
+                    }
+                    OutlinedButton(
+                        enabled = !managedVoiceActive,
+                        onClick = {
+                            when {
+                                managedVoiceId.startsWith("piper:") -> {
+                                    val id = managedVoiceId.removePrefix("piper:")
+                                    piperVoices.firstOrNull { it.id == id }?.let { piperStore.delete(it) }
+                                    settings.clearVoiceSelection("piper", id)
+                                }
+                                managedVoiceId.startsWith("kokoro:") -> {
+                                    kokoroStore.delete()
+                                    settings.clearVoiceSelections("kokoro")
+                                }
+                                managedVoiceId.startsWith("supertonic:") -> {
+                                    supertonicStore.delete()
+                                    settings.clearVoiceSelections("supertonic")
+                                }
+                                managedVoiceId.startsWith("pocket:") -> {
+                                    pocketStore.delete()
+                                    settings.clearVoiceSelections("pocket")
+                                }
+                            }
+                            managedVoiceId = ""
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Delete downloaded voice") }
+                    if (managedVoiceActive) Text("Choose another voice before deleting the voice currently in use.")
+                    TextButton(onClick = { managedVoiceId = "" }) { Text("Back to Settings") }
+                } else {
                 Text("Speech and Number Controls", style = MaterialTheme.typography.titleLarge)
                 Text("Number reading style", style = MaterialTheme.typography.titleMedium)
                 var numberMenuExpanded by remember { mutableStateOf(false) }
@@ -407,7 +463,13 @@ class MainActivity : ComponentActivity() {
                         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(model.name, style = MaterialTheme.typography.titleMedium)
+                                TextButton(onClick = {
+                                    managedVoiceId = "piper:${model.id}"
+                                    managedVoiceTitle = model.name
+                                    managedVoiceLanguage = model.languageName
+                                    managedVoiceRate = settings.rateForVoice(managedVoiceId)
+                                    managedVoicePitch = settings.pitchForVoice(managedVoiceId)
+                                }) { Text(model.name, style = MaterialTheme.typography.titleMedium) }
                                 Text(model.languageName)
                                 if (active) Text("Currently in use")
                             }
@@ -429,7 +491,13 @@ class MainActivity : ComponentActivity() {
                             Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text(item.label, style = MaterialTheme.typography.bodyLarge)
+                                    TextButton(onClick = {
+                                        managedVoiceId = "kokoro:${item.id}"
+                                        managedVoiceTitle = item.label
+                                        managedVoiceLanguage = java.util.Locale.forLanguageTag(item.locale).getDisplayName()
+                                        managedVoiceRate = settings.rateForVoice(managedVoiceId)
+                                        managedVoicePitch = settings.pitchForVoice(managedVoiceId)
+                                    }) { Text(item.label, style = MaterialTheme.typography.bodyLarge) }
                                     Text(java.util.Locale.forLanguageTag(item.locale).getDisplayName())
                                     if (active && settings.voiceForLanguage("kokoro", item.locale) == item.id) Text("Currently in use")
                                 }
@@ -452,7 +520,13 @@ class MainActivity : ComponentActivity() {
                             Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text("Speaker ${sid + 1}", style = MaterialTheme.typography.bodyLarge)
+                                    TextButton(onClick = {
+                                        managedVoiceId = "supertonic:${sid}"
+                                        managedVoiceTitle = "Speaker ${sid + 1}"
+                                        managedVoiceLanguage = "Supertonic 3 · 31 languages"
+                                        managedVoiceRate = settings.rateForVoice(managedVoiceId)
+                                        managedVoicePitch = settings.pitchForVoice(managedVoiceId)
+                                    }) { Text("Speaker ${sid + 1}", style = MaterialTheme.typography.bodyLarge) }
                                     Text("Supertonic 3 · 31 languages")
                                     if (active && settings.voiceForLanguage("supertonic", supertonicLanguage) == sid.toString()) Text("Currently in use")
                                 }
@@ -472,7 +546,13 @@ class MainActivity : ComponentActivity() {
                         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text("Pocket TTS personal voice model", style = MaterialTheme.typography.titleMedium)
+                                TextButton(onClick = {
+                                    managedVoiceId = "pocket:custom"
+                                    managedVoiceTitle = "Pocket TTS personal voice model"
+                                    managedVoiceLanguage = "English"
+                                    managedVoiceRate = settings.rateForVoice(managedVoiceId)
+                                    managedVoicePitch = settings.pitchForVoice(managedVoiceId)
+                                }) { Text("Pocket TTS personal voice model", style = MaterialTheme.typography.titleMedium) }
                                 if (active) Text("Currently in use")
                             }
                             TextButton(enabled = !active, onClick = {
@@ -492,6 +572,7 @@ class MainActivity : ComponentActivity() {
                 }
                 Text("Developed by Kuldeep Kumar Yadav")
                 Text("Operated by Kuldeep Digital Services")
+                }
             } else if (generateVoiceTab) {
                 Text("Generate your own voice", style = MaterialTheme.typography.headlineSmall)
                 Text("Create a personal offline voice using a recording that belongs to you or that you have permission to use.")
@@ -1079,9 +1160,22 @@ class MainActivity : ComponentActivity() {
                 if (piperBusy) CircularProgressIndicator()
             }
             if (provider == "system" && systemVoices.isEmpty()) {
-                Text("No voices are available from this phone service yet. You can add voices in your phone's speech settings.")
-                OutlinedButton(onClick = { startActivity(Intent("com.android.settings.TTS_SETTINGS")) },
-                    modifier = Modifier.fillMaxWidth()) { Text("Open phone speech settings") }
+                Text("Phone voices are still loading, or the selected phone speech engine has no available voices.")
+                if (installedEngines.isNotEmpty()) {
+                    Text("Choose an installed phone speech engine here:")
+                    installedEngines.forEach { (enginePackage, engineLabel) ->
+                        OutlinedButton(
+                            onClick = {
+                                engine = enginePackage
+                                settings.systemEngine = enginePackage
+                                settings.systemVoiceName = ""
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(engineLabel) }
+                    }
+                } else {
+                    Text("No additional phone speech engine was found on this device.")
+                }
             }
 
             Text("Language reading mode", style = MaterialTheme.typography.titleMedium)
