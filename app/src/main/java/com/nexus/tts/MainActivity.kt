@@ -24,6 +24,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val settings = Settings(this)
+        val piperCatalog = SherpaPiperCatalog(this)
+        val piperStore = SherpaPiperModelStore(this)
         val installedEngines = packageManager
             .queryIntentServices(Intent("android.intent.action.TTS_SERVICE"), 0)
             .map { it.serviceInfo.packageName to it.loadLabel(packageManager).toString() }
@@ -32,7 +34,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 Surface {
-                    SettingsScreen(settings, installedEngines, SherpaPiperCatalog(this@MainActivity), SherpaPiperModelStore(this@MainActivity))
+                    SettingsScreen(settings, installedEngines, piperCatalog, piperStore)
                 }
             }
         }
@@ -40,6 +42,7 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun SettingsScreen(settings: Settings, installedEngines: List<Pair<String, String>>, piperCatalog: SherpaPiperCatalog, piperStore: SherpaPiperModelStore) {
+        val scope = rememberCoroutineScope()
         var provider by remember { mutableStateOf(settings.provider) }
         var voice by remember { mutableStateOf(settings.edgeVoice) }
         var engine by remember { mutableStateOf(settings.systemEngine) }
@@ -96,7 +99,7 @@ class MainActivity : ComponentActivity() {
             }
 
             Text("Voice source", style = MaterialTheme.typography.titleMedium)
-            ChoiceRow("Microsoft neural voices (online)", provider == "edge") {
+            ChoiceRow("Edge Read Aloud voices (online; unofficial)", provider == "edge") {
                 provider = "edge"
                 settings.provider = "edge"
             }
@@ -173,7 +176,7 @@ class MainActivity : ComponentActivity() {
                                     voiceMenuExpanded = false
                                     piperBusy = true
                                     piperMessage = "Preparing ${item.name}..."
-                                    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                                    scope.launch {
                                         val result = withContext(Dispatchers.IO) {
                                             runCatching { piperStore.download(item) }
                                         }
