@@ -186,24 +186,26 @@ class MainActivity : ComponentActivity() {
             systemVoices.clear()
             systemVoicesLoaded = false
             var probe: TextToSpeech? = null
+            val callbackHandler = android.os.Handler(mainLooper)
             val createdProbe = TextToSpeech(this@MainActivity, { status ->
-                // Android may deliver onInit while Compose is leaving this screen.
-                val activeProbe = probe ?: return@TextToSpeech
-                if (status == TextToSpeech.SUCCESS) {
-                    runCatching { activeProbe.voices?.toList().orEmpty() }.onSuccess { available ->
-                        systemVoices.clear()
-                        systemVoices.addAll(available)
-                        if (systemLanguage.isBlank() || available.none {
-                                it.locale.language.equals(java.util.Locale.forLanguageTag(systemLanguage).language, true)
-                            }) {
-                            systemLanguage = available.firstOrNull()?.locale?.toLanguageTag()
-                                ?: java.util.Locale.getDefault().toLanguageTag()
-                            settings.systemLanguage = systemLanguage
-                        }
-                        systemVoicesLoaded = true
-                    }.onFailure { systemVoicesLoaded = false }
-                } else {
-                    systemVoicesLoaded = false
+                callbackHandler.post {
+                    val activeProbe = probe ?: return@post
+                    if (status == TextToSpeech.SUCCESS) {
+                        runCatching { activeProbe.voices?.toList().orEmpty() }.onSuccess { available ->
+                            systemVoices.clear()
+                            systemVoices.addAll(available)
+                            if (systemLanguage.isBlank() || available.none {
+                                    it.locale.language.equals(java.util.Locale.forLanguageTag(systemLanguage).language, true)
+                                }) {
+                                systemLanguage = available.firstOrNull()?.locale?.toLanguageTag()
+                                    ?: java.util.Locale.getDefault().toLanguageTag()
+                                settings.systemLanguage = systemLanguage
+                            }
+                            systemVoicesLoaded = true
+                        }.onFailure { systemVoicesLoaded = false }
+                    } else {
+                        systemVoicesLoaded = false
+                    }
                 }
             }, engine.takeIf { it.isNotBlank() })
             probe = createdProbe
@@ -261,7 +263,6 @@ class MainActivity : ComponentActivity() {
             } else {
                 testEngine?.stop()
                 testEngine?.shutdown()
-                val previewEnginePackage = if (provider == "system") engine.takeIf { it.isNotBlank() } else packageName
                 val sampleEnginePackage = if (voiceName.startsWith("system:")) engine.takeIf { it.isNotBlank() } else packageName
                 testEngine = TextToSpeech(this@MainActivity, { status ->
                     if (status == TextToSpeech.SUCCESS) {
@@ -1277,6 +1278,7 @@ class MainActivity : ComponentActivity() {
                             else -> "system:default"
                         }
                         val sample = sampleTextForLanguage(selectedLocale)
+                        val previewEnginePackage = if (provider == "system") engine.takeIf { it.isNotBlank() } else packageName
                         testEngine = TextToSpeech(this@MainActivity, { status ->
                             if (status == TextToSpeech.SUCCESS) {
                                 testEngine?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
