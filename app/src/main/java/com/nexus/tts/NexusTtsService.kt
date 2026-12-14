@@ -52,7 +52,7 @@ class NexusTtsService : TextToSpeechService() {
             locale.isO3Language == requested || locale.language.equals(requested, true)
         }
         if (edgeMatch) return true
-        if (pocketStore.isInstalled() && voiceSamples.hasSample() && requested.equals("eng", true)) return true
+        if (pocketStore.isInstalled() && voiceSamples.hasSample() && (requested.equals("eng", true) || requested.equals("en", true))) return true
         if (kokoroStore.isInstalled() && KokoroVoices.all.any {
             val locale = Locale.forLanguageTag(it.locale)
             locale.isO3Language.equals(requested, true) || locale.language.equals(requested, true)
