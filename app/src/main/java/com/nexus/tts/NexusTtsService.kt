@@ -219,7 +219,6 @@ class NexusTtsService : TextToSpeechService() {
     override fun onStop() {
         cancelled = true
         if (::kokoro.isInitialized) kokoro.cancel()
-        cancelled = true
     }
 
     override fun onDestroy() {
