@@ -75,12 +75,10 @@ class MainActivity : ComponentActivity() {
         var supertonicLanguage by remember { mutableStateOf(settings.supertonicLanguage) }
         var supertonicBusy by remember { mutableStateOf(false) }
         var supertonicMessage by remember { mutableStateOf(if (supertonicStore.isInstalled()) "Multilingual voices are ready on this phone." else "The voice pack downloads automatically the first time you generate speech.") }
-        var speechRateMenuExpanded by remember { mutableStateOf(false) }
         var voiceProfileName by remember { mutableStateOf(settings.pocketVoiceName) }
         var voiceSampleReady by remember { mutableStateOf(voiceSamples.hasSample()) }
         var voiceSampleConsent by remember { mutableStateOf(false) }
         var pocketBusy by remember { mutableStateOf(false) }
-        var pocketProgress by remember { mutableFloatStateOf(0f) }
         var pocketMessage by remember { mutableStateOf(
             if (voiceSamples.hasSample() && pocketStore.isInstalled()) "Your voice sample and offline model are ready."
             else if (voiceSamples.hasSample()) "Your voice sample is saved on this phone. The model downloads automatically the first time you generate speech."
@@ -100,7 +98,6 @@ class MainActivity : ComponentActivity() {
         var speechRateMode by remember { mutableStateOf(settings.speechRateMode) }
         var performanceMode by remember { mutableStateOf(settings.performanceMode) }
         var customRateEnabled by remember { mutableStateOf(settings.customRateEnabled) }
-        var customPitchEnabled by remember { mutableStateOf(settings.customPitchEnabled) }
         var replacements by remember { mutableStateOf(settings.replacements) }
         var testEngine by remember { mutableStateOf<TextToSpeech?>(null) }
         var speechText by remember { mutableStateOf("Hello! This is a sample of the selected voice.") }
@@ -109,8 +106,23 @@ class MainActivity : ComponentActivity() {
         var piperVoices by remember { mutableStateOf(emptyList<SherpaPiperVoice>()) }
         var piperLanguage by remember { mutableStateOf("") }
         var piperVoiceId by remember { mutableStateOf(settings.piperVoiceId) }
-        var kokoroVoiceId by remember { mutableStateOf(settings.kokoroVoiceId) }
-        var kokoroLanguage by remember { mutableStateOf(KokoroVoices.all.firstOrNull { it.id == settings.kokoroVoiceId }?.locale ?: "en-US") }
+        var kokoroLanguage by remember {
+            mutableStateOf(
+                settings.voiceForLanguage("kokoro", java.util.Locale.getDefault().language).let { saved ->
+                    KokoroVoices.all.firstOrNull { it.id == saved }?.locale
+                        ?: KokoroVoices.all.firstOrNull { java.util.Locale.forLanguageTag(it.locale).language == java.util.Locale.getDefault().language }?.locale
+                        ?: KokoroVoices.all.firstOrNull { it.id == settings.kokoroVoiceId }?.locale
+                        ?: "en-US"
+                }
+            )
+        }
+        var kokoroVoiceId by remember {
+            mutableStateOf(
+                settings.voiceForLanguage("kokoro", kokoroLanguage).ifBlank {
+                    KokoroVoices.all.firstOrNull { it.locale == kokoroLanguage }?.id ?: settings.kokoroVoiceId
+                }
+            )
+        }
         var kokoroBusy by remember { mutableStateOf(false) }
         var kokoroMessage by remember { mutableStateOf(if (kokoroStore.isInstalled()) "Kokoro voice model is ready." else "Kokoro voice model is not downloaded.") }
         var languageMenuExpanded by remember { mutableStateOf(false) }
@@ -146,9 +158,13 @@ class MainActivity : ComponentActivity() {
             result.onSuccess { voices ->
                 piperVoices = voices
                 if (piperLanguage.isBlank()) {
-                    piperLanguage = voices.firstOrNull { it.id == piperVoiceId }?.locale
+                    val phoneLanguage = java.util.Locale.getDefault().language
+                    piperLanguage = voices.firstOrNull { java.util.Locale.forLanguageTag(it.locale).language == phoneLanguage }?.locale
+                        ?: voices.firstOrNull { it.id == piperVoiceId }?.locale
                         ?: voices.firstOrNull()?.locale.orEmpty()
                 }
+                val savedForPhoneLanguage = settings.voiceForLanguage("piper", piperLanguage)
+                if (savedForPhoneLanguage.isNotBlank()) piperVoiceId = savedForPhoneLanguage
                 piperMessage = if (voices.isEmpty()) "No offline voices are available." else
                     "${voices.size} offline voice choices are available."
             }.onFailure {
@@ -176,7 +192,7 @@ class MainActivity : ComponentActivity() {
         val supertonicLanguages = listOf("ar","bg","hr","cs","da","nl","en","et","fi","fr","de","el","hi","hu","id","it","ja","ko","lv","lt","pl","pt","ro","ru","sk","sl","es","sv","tr","uk","vi")
         val kokoroLanguages = KokoroVoices.all.map { it.locale }.distinct().sorted()
         val kokoroLanguageVoices = KokoroVoices.all.filter { it.locale == kokoroLanguage }
-        val systemLanguages = systemVoices.map { it.locale.toLanguageTag() }.distinct().sorted()
+        val systemLanguages = (systemVoices.map { it.locale.toLanguageTag() } + systemLanguage + java.util.Locale.getDefault().toLanguageTag()).distinct().sorted()
         val selectedSystemVoices = systemVoices.filter { it.locale.toLanguageTag() == systemLanguage }
         val languageVoices = piperVoices.filter { it.locale == piperLanguage && piperStore.isInstalled(it) }
         val playLocalVoiceSample: (String, String) -> Unit = { voiceName, languageTag ->
