@@ -588,7 +588,9 @@ class MainActivity : ComponentActivity() {
                             DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
                                 kokoroLanguage = code
                                 val saved = settings.voiceForLanguage("kokoro", code)
-                                kokoroVoiceId = saved.ifBlank { KokoroVoices.all.firstOrNull { it.locale == code }?.id ?: kokoroVoiceId }
+                                kokoroVoiceId = saved.ifBlank {
+                                    settings.kokoroVoiceId.takeIf { id -> KokoroVoices.all.any { it.id == id && it.locale == code } }.orEmpty()
+                                }
                                 kokoroBrowseLanguageExpanded = false
                             })
                         }
@@ -596,7 +598,7 @@ class MainActivity : ComponentActivity() {
                 }
                 kokoroLanguageVoices.forEach { item ->
                     val selected = settings.voiceForLanguage("kokoro", item.locale) == item.id ||
-                        (provider == "kokoro" && kokoroVoiceId == item.id && kokoroLanguage == item.locale)
+                        (settings.provider == "kokoro" && kokoroVoiceId == item.id && kokoroLanguage == item.locale)
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -856,8 +858,11 @@ class MainActivity : ComponentActivity() {
                         "kokoro" -> kokoroLanguages.forEach { code ->
                             DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
                                 kokoroLanguage = code
-                                kokoroVoiceId = settings.voiceForLanguage("kokoro", code).ifBlank {
-                                    KokoroVoices.all.firstOrNull { it.locale == code }?.id ?: kokoroVoiceId
+                                val saved = settings.voiceForLanguage("kokoro", code)
+                                kokoroVoiceId = saved.ifBlank {
+                                    settings.kokoroVoiceId.takeIf { id ->
+                                        KokoroVoices.all.any { it.id == id && it.locale == code }
+                                    }.orEmpty()
                                 }
                                 languageMenuExpanded = false
                             })
