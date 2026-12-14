@@ -275,12 +275,12 @@ class MainActivity : ComponentActivity() {
                 testEngine?.stop()
                 testEngine?.shutdown()
                 val sampleEnginePackage = if (voiceName.startsWith("system:")) engine.takeIf { it.isNotBlank() } else packageName
-                testEngine = TextToSpeech(this@MainActivity, { status ->
-                    if (status == TextToSpeech.SUCCESS) {
-                        val locale = java.util.Locale.forLanguageTag(languageTag)
-                        testEngine?.setLanguage(locale)
-                        testEngine?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
-                            private fun restoreSelection() {
+                var previewEngine: TextToSpeech? = null
+                try {
+                    val created = TextToSpeech(this@MainActivity, { status ->
+                        val active = previewEngine
+                        if (status == TextToSpeech.SUCCESS && active != null) {
+                            val restoreSelection = {
                                 settings.provider = savedProvider
                                 settings.piperVoiceId = savedPiper
                                 settings.kokoroVoiceId = savedKokoro
@@ -289,19 +289,48 @@ class MainActivity : ComponentActivity() {
                                 settings.systemVoiceName = savedSystemVoice
                                 settings.supertonicLanguage = savedSupertonicLanguage
                                 settings.setVoiceForLanguage(previewEngineKey, previewLanguageKey, savedMappedVoice)
-                                runCatching { testEngine?.stop(); testEngine?.shutdown() }
-                                testEngine = null
+                                runCatching { active.stop(); active.shutdown() }
+                                if (testEngine === active) testEngine = null
                             }
-                            override fun onStart(id: String?) {}
-                            override fun onDone(id: String?) { restoreSelection() }
-                            override fun onError(id: String?) { restoreSelection() }
-                        })
-                        val matchingVoice = testEngine?.voices?.firstOrNull { it.name == voiceName }
-                        if (matchingVoice != null) testEngine?.voice = matchingVoice else testEngine?.setLanguage(locale)
-                        val sampleText = sampleTextForLanguage(locale.toLanguageTag())
-                        testEngine?.speak(sampleText, TextToSpeech.QUEUE_FLUSH, null, "nexus-voice-preview")
-                    }
-                }, sampleEnginePackage)
+                            val setup = runCatching {
+                                active.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                                    override fun onStart(id: String?) = Unit
+                                    override fun onDone(id: String?) = restoreSelection()
+                                    override fun onError(id: String?) = restoreSelection()
+                                    override fun onError(id: String?, errorCode: Int) = restoreSelection()
+                                })
+                                val locale = java.util.Locale.forLanguageTag(languageTag)
+                                val matchingVoice = active.voices?.firstOrNull { it.name == voiceName }
+                                val result = if (matchingVoice != null) {
+                                    active.voice = matchingVoice
+                                    TextToSpeech.SUCCESS
+                                } else {
+                                    active.setLanguage(locale)
+                                }
+                                check(result >= TextToSpeech.LANG_AVAILABLE) {
+                                    "This voice does not support the selected language."
+                                }
+                                check(active.speak(
+                                    sampleTextForLanguage(locale.toLanguageTag()),
+                                    TextToSpeech.QUEUE_FLUSH,
+                                    android.os.Bundle(),
+                                    "nexus-voice-preview"
+                                ) == TextToSpeech.SUCCESS) {
+                                    "This voice could not start its preview."
+                                }
+                            }
+                            if (setup.isFailure) restoreSelection()
+                        } else {
+                            runCatching { active?.shutdown() }
+                            if (testEngine === active) testEngine = null
+                        }
+                    }, sampleEnginePackage)
+                    previewEngine = created
+                    testEngine = created
+                } catch (_: Exception) {
+                    runCatching { previewEngine?.shutdown() }
+                    testEngine = null
+                }
             }
         }
         val storageVoiceKey: (String) -> String = { id ->
