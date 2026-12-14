@@ -518,7 +518,7 @@ class MainActivity : ComponentActivity() {
                 Text("Supertonic 3 · 10 built-in speakers", style = MaterialTheme.typography.titleMedium)
                 Text("31 languages · 145 MB model pack · Offline after download")
                 (0..9).forEach { sid ->
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    Card(onClick = { supertonicLanguage = "en"; settings.supertonicLanguage = "en"; supertonicVoiceSid = sid; settings.supertonicVoiceSid = sid; playLocalVoiceSample("supertonic:$sid", "en-US") }, modifier = Modifier.fillMaxWidth()) {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(12.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -563,7 +563,7 @@ class MainActivity : ComponentActivity() {
                 }
                 kokoroLanguageVoices.forEach { item ->
                     val sid = KokoroVoices.all.indexOfFirst { it.id == item.id }
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    Card(onClick = { kokoroVoiceId = item.id; settings.kokoroVoiceId = item.id; playLocalVoiceSample("kokoro:${item.id}", item.locale) }, modifier = Modifier.fillMaxWidth()) {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(12.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -606,7 +606,7 @@ class MainActivity : ComponentActivity() {
                 languageVoices.forEach { model ->
                     val installed = piperStore.isInstalled(model)
                     val languageFolder = java.util.Locale.forLanguageTag(model.locale).getDisplayLanguage(java.util.Locale.ENGLISH)
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    Card(onClick = { piperVoiceId = model.id; settings.piperVoiceId = model.id; playLocalVoiceSample("piper:${model.id}", model.locale) }, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(model.name, style = MaterialTheme.typography.titleMedium)
                             Text("${model.languageName} · ${model.quality} quality · ${model.sizeLabel}")
