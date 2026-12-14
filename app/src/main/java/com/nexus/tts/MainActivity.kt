@@ -1200,6 +1200,60 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+            when (provider) {
+                "piper" -> {
+                    val selected = piperVoices.firstOrNull { it.id == piperVoiceId && it.locale == piperLanguage }
+                    if (selected != null && !piperStore.isInstalled(selected)) {
+                        Button(enabled = !piperBusy, onClick = {
+                            piperBusy = true
+                            scope.launch {
+                                val result = withContext(Dispatchers.IO) { runCatching { piperStore.download(selected) } }
+                                piperMessage = if (result.isSuccess) "Voice downloaded and ready." else result.exceptionOrNull()?.message ?: "Voice download failed."
+                                if (result.isSuccess) settings.setVoiceForLanguage("piper", selected.locale, selected.id)
+                                piperBusy = false
+                            }
+                        }, modifier = Modifier.fillMaxWidth()) { Text(if (piperBusy) "Downloading voice…" else "Download selected voice") }
+                        if (piperBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        Text(piperMessage)
+                    }
+                }
+                "kokoro" -> if (!kokoroStore.isInstalled()) {
+                    Button(enabled = !kokoroBusy, onClick = {
+                        kokoroBusy = true
+                        scope.launch {
+                            val result = withContext(Dispatchers.IO) { runCatching { kokoroStore.download() } }
+                            kokoroMessage = if (result.isSuccess) "Kokoro voice is ready." else result.exceptionOrNull()?.message ?: "Voice download failed."
+                            kokoroBusy = false
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(if (kokoroBusy) "Downloading voice engine…" else "Download selected voice") }
+                    if (kokoroBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    Text(kokoroMessage)
+                }
+                "supertonic" -> if (!supertonicStore.isInstalled()) {
+                    Button(enabled = !supertonicBusy, onClick = {
+                        supertonicBusy = true
+                        scope.launch {
+                            val result = withContext(Dispatchers.IO) { runCatching { supertonicStore.download() } }
+                            supertonicMessage = if (result.isSuccess) "Selected language voice is ready." else result.exceptionOrNull()?.message ?: "Voice download failed."
+                            supertonicBusy = false
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(if (supertonicBusy) "Downloading voice…" else "Download selected language voice") }
+                    if (supertonicBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    Text(supertonicMessage)
+                }
+                "kitten" -> if (!kittenStore.isInstalled()) {
+                    Button(enabled = !kittenBusy, onClick = {
+                        kittenBusy = true
+                        scope.launch {
+                            val result = withContext(Dispatchers.IO) { runCatching { kittenStore.download() } }
+                            kittenMessage = if (result.isSuccess) "English voice is ready." else result.exceptionOrNull()?.message ?: "Voice download failed."
+                            kittenBusy = false
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(if (kittenBusy) "Downloading voice…" else "Download selected English voice") }
+                    if (kittenBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    Text(kittenMessage)
+                }
+            }
             Text("Currently in use: " + when (provider) {
                 "piper" -> languageVoices.firstOrNull { it.id == settings.voiceForLanguage("piper", piperLanguage) }?.name ?: "No voice selected for this language"
                 "kokoro" -> KokoroVoices.all.firstOrNull { it.id == settings.kokoroVoiceId }?.label ?: "No Kokoro voice selected"
