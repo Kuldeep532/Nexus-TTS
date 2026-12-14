@@ -161,6 +161,7 @@ class MainActivity : ComponentActivity() {
         }
 
         LaunchedEffect(Unit) {
+            if (engine.isNotBlank()) settings.systemEngine = engine
             if (settings.provider == "edge") settings.provider = "system"
             settings.customPitchEnabled = true
             val result = withContext(Dispatchers.IO) {
@@ -303,10 +304,16 @@ class MainActivity : ComponentActivity() {
         }
 
         BackHandler(enabled = settingsTab || generateVoiceTab || downloadsTab) {
-            settingsTab = false
-            generateVoiceTab = false
-            downloadsTab = false
-            infoPage = ""
+            if (settingsTab && managedVoiceId.isNotBlank()) {
+                managedVoiceId = ""
+            } else if (settingsTab && settingsPage != "menu") {
+                settingsPage = "menu"
+            } else {
+                settingsTab = false
+                generateVoiceTab = false
+                downloadsTab = false
+                infoPage = ""
+            }
         }
 
         Column(modifier = Modifier.fillMaxSize()) {
@@ -324,7 +331,7 @@ class MainActivity : ComponentActivity() {
                 if (managedVoiceId.isNotBlank()) {
                     Text("Voice settings", style = MaterialTheme.typography.headlineSmall)
                     Text(managedVoiceTitle, style = MaterialTheme.typography.titleLarge)
-                    Text(managedVoiceLanguage)
+                    Text(java.util.Locale.forLanguageTag(managedVoiceLanguage.replace('_', '-')).getDisplayName())
                     Text("Adjust the settings for this voice. Changes are saved when you press Save.")
                     SliderSetting("Voice speed", managedVoiceRate, 0.5f..3f) { managedVoiceRate = it }
                     SliderSetting("Voice pitch", managedVoicePitch, 0.5f..2f) { managedVoicePitch = it }
@@ -484,7 +491,7 @@ class MainActivity : ComponentActivity() {
                                 TextButton(onClick = {
                                     managedVoiceId = "piper:${model.id}"
                                     managedVoiceTitle = model.name
-                                    managedVoiceLanguage = model.languageName
+                                    managedVoiceLanguage = model.locale
                                     managedVoiceRate = settings.rateForVoice(managedVoiceId)
                                     managedVoicePitch = settings.pitchForVoice(managedVoiceId)
                                 }) { Text(model.name, style = MaterialTheme.typography.titleMedium) }
@@ -512,7 +519,7 @@ class MainActivity : ComponentActivity() {
                                     TextButton(onClick = {
                                         managedVoiceId = "kokoro:${item.id}"
                                         managedVoiceTitle = item.label
-                                        managedVoiceLanguage = java.util.Locale.forLanguageTag(item.locale).getDisplayName()
+                                        managedVoiceLanguage = item.locale
                                         managedVoiceRate = settings.rateForVoice(managedVoiceId)
                                         managedVoicePitch = settings.pitchForVoice(managedVoiceId)
                                     }) { Text(item.label, style = MaterialTheme.typography.bodyLarge) }
@@ -541,7 +548,7 @@ class MainActivity : ComponentActivity() {
                                     TextButton(onClick = {
                                         managedVoiceId = "supertonic:${sid}"
                                         managedVoiceTitle = "Speaker ${sid + 1}"
-                                        managedVoiceLanguage = "Supertonic 3 · 31 languages"
+                                        managedVoiceLanguage = supertonicLanguage
                                         managedVoiceRate = settings.rateForVoice(managedVoiceId)
                                         managedVoicePitch = settings.pitchForVoice(managedVoiceId)
                                     }) { Text("Speaker ${sid + 1}", style = MaterialTheme.typography.bodyLarge) }
@@ -567,7 +574,7 @@ class MainActivity : ComponentActivity() {
                                 TextButton(onClick = {
                                     managedVoiceId = "pocket:custom"
                                     managedVoiceTitle = "Pocket TTS personal voice model"
-                                    managedVoiceLanguage = "English"
+                                    managedVoiceLanguage = "en-US"
                                     managedVoiceRate = settings.rateForVoice(managedVoiceId)
                                     managedVoicePitch = settings.pitchForVoice(managedVoiceId)
                                 }) { Text("Pocket TTS personal voice model", style = MaterialTheme.typography.titleMedium) }
