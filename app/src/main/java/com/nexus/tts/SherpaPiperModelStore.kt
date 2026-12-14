@@ -82,7 +82,7 @@ class SherpaPiperModelStore(context: Context) {
                 val body = response.body ?: error("The selected voice download was empty.")
                 val total = body.contentLength().takeIf { it > 0L } ?: voice.archiveSizeBytes
                 require(total <= MAX_ARCHIVE_BYTES) { "This voice package is larger than the supported download limit." }
-                val requiredSpace = total.coerceAtLeast(1L) * 3L + MIN_FREE_SPACE_BYTES
+                val requiredSpace = total.coerceAtLeast(1L) * 2L + MIN_FREE_SPACE_BYTES
                 require(root.usableSpace > requiredSpace) {
                     "There is not enough free storage for this voice and its extracted files."
                 }
