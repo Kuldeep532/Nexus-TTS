@@ -37,9 +37,8 @@ class SherpaPiperModelStore(context: Context) {
 
     fun isInstalled(voice: SherpaPiperVoice): Boolean =
         modelDirectory(voice).let { directory ->
-            directory.isDirectory &&
-                findModelFile(directory) != null &&
-                directory.walkTopDown().any { it.isFile && it.name == "tokens.txt" }
+            val model = if (directory.isDirectory) findModelFile(directory) else null
+            model != null && File(model.parentFile, "tokens.txt").isFile
         }
 
     fun installedVoices(): Set<String> =
@@ -112,9 +111,9 @@ class SherpaPiperModelStore(context: Context) {
             onProgress(DownloadProgress(archive.length(), archive.length(), extracting = true))
             extractSafely(archive, staging)
 
-            findModelFile(staging)
+            val model = findModelFile(staging)
                 ?: error("The downloaded voice package does not contain a compatible speech model.")
-            check(staging.walkTopDown().any { it.isFile && it.name == "tokens.txt" }) {
+            check(File(model.parentFile, "tokens.txt").isFile) {
                 "The downloaded voice package is missing its speech data."
             }
 
