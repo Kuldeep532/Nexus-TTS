@@ -101,7 +101,7 @@ class MainActivity : ComponentActivity() {
         var voicePitchEdit by remember { mutableFloatStateOf(1f) }
         var replacements by remember { mutableStateOf(settings.replacements) }
         var testEngine by remember { mutableStateOf<TextToSpeech?>(null) }
-        var speechText by remember { mutableStateOf("नमस्ते। यह Nexus TTS का परीक्षण है।") }
+        var speechText by remember { mutableStateOf("Hello! This is a sample of the selected voice.") }
         var speechStatus by remember { mutableStateOf("अपना टेक्स्ट लिखें और आवाज़ जाँचें।") }
         var speechPlaying by remember { mutableStateOf(false) }
         var piperVoices by remember { mutableStateOf(emptyList<SherpaPiperVoice>()) }
@@ -681,6 +681,24 @@ class MainActivity : ComponentActivity() {
                                                     speechStatus = "आवाज़ नहीं चल सकी। चुनी हुई आवाज़ और डाउनलोड स्थिति जाँचें।"
                                                 }
                                             })
+                                            val selectedLocale = when (provider) {
+                                                "piper" -> piperVoiceId.substringAfter("vits-piper-", piperLanguage)
+                                                "kokoro" -> kokoroLanguage
+                                                "pocket" -> "en-US"
+                                                "supertonic" -> supertonicLanguage
+                                                else -> systemLanguage
+                                            }
+                                            testEngine?.setLanguage(java.util.Locale.forLanguageTag(selectedLocale))
+                                            val selectedVoiceName = when (provider) {
+                                                "piper" -> "piper:$piperVoiceId"
+                                                "kokoro" -> "kokoro:$kokoroVoiceId"
+                                                "pocket" -> "pocket:custom"
+                                                "supertonic" -> "supertonic:$supertonicVoiceSid"
+                                                else -> "system:default"
+                                            }
+                                            testEngine?.voices?.firstOrNull { it.name == selectedVoiceName }?.let {
+                                                testEngine?.voice = it
+                                            }
                                             val result = testEngine?.speak(sample, TextToSpeech.QUEUE_FLUSH, null, "nexus-screen-test")
                                             if (result == TextToSpeech.ERROR) {
                                                 speechStatus = "आवाज़ शुरू नहीं हो सकी।"
