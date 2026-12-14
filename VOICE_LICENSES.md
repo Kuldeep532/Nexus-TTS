@@ -24,6 +24,14 @@ This document records the voice sources offered by Nexus TTS and the checks appl
 
 The licence filter is intentionally conservative. A permissive dataset label is not a universal legal guarantee about model derivatives or every dependency.
 
+## Piper runtime dependency
+
+- Android phonemizer: `com.github.csukuangfj.piper-phonemize:piper-phonemize:1.6.1`.
+- Published dependency license: GPL-3.0-or-later (the project identifies eSpeak NG as the reason for this license).
+- Upstream source: https://github.com/csukuangfj/piper-phonemize
+- License text included in this repository: [licenses/PIPER-PHONEMIZE-GPL-3.0.txt](licenses/PIPER-PHONEMIZE-GPL-3.0.txt).
+- This runtime license is separate from each Piper voice MODEL_CARD. Including this dependency in a distributed Android app creates a material GPL compliance obligation. Review the complete app distribution and source-code obligations before publishing an APK. A proprietary/closed-source release may require replacing this dependency with a license-compatible phonemizer.
+
 ## Kitten Nano 0.2
 
 - Model: Kitten Nano 0.2.
