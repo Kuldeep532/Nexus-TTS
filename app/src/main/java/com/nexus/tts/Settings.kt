@@ -39,7 +39,7 @@ class Settings(ctx: Context) {
     fun setRateForVoice(voiceId: String, value: Float) = sp.edit().putFloat("voiceRate:$voiceId", value).apply()
     fun setPitchForVoice(voiceId: String, value: Float) = sp.edit().putFloat("voicePitch:$voiceId", value).apply()
     private fun languageKey(language: String): String =
-        java.util.Locale.forLanguageTag(language).language.ifBlank { language.lowercase() }
+        java.util.Locale.forLanguageTag(language.replace('_', '-')).language.ifBlank { language.lowercase() }
     fun voiceForLanguage(engine: String, language: String): String =
         sp.getString("voice:$engine:${languageKey(language)}", "").orEmpty()
     fun setVoiceForLanguage(engine: String, language: String, voiceId: String) {
