@@ -21,7 +21,7 @@ class NexusTtsService : TextToSpeechService() {
         s = Settings(this)
         edge = EdgeProvider { s.edgeVoice }
         system = SystemProvider(this, { s.systemEngine }, { s.systemVoiceName })
-        piper = SherpaPiperProvider(this) { s.piperVoiceId }
+        piper = SherpaPiperProvider(this, { s.piperVoiceId }, { s.performanceMode })
         kokoroStore = KokoroModelStore(this)
         kokoro = KokoroProvider(this, kokoroStore, { s.kokoroVoiceId }, { s.performanceMode })
     }
