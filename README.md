@@ -6,7 +6,8 @@ Nexus TTS is an Android text-to-speech engine focused on accessible screen-reade
 
 - **Piper offline:** Sherpa-ONNX Piper voice packages are listed from the official Sherpa-ONNX model release. A selected voice is downloaded on demand into app-private storage and can then speak offline.
 - **Kokoro-82M offline:** Google's official MediaPipe Tasks Audio Text-to-Speech API runs the Apache-2.0 Kokoro-82M LiteRT-LM model on the device. The 295 MB CPU-friendly model is downloaded on first voice selection; its 54 voice IDs cover eight languages across nine locales. Kokoro speech is streamed in chunks to reduce latency. The model uses CPU execution in this app to avoid depending on GPU-driver support.
-- **Pocket TTS voice cloning:** The official sherpa-onnx Android Kotlin API runs the INT8 PocketTTS model fully offline. Users can import a mono WAV reference sample, confirm they own it or have permission, and create a local personal voice profile. The 98 MB model is downloaded on demand; reference audio stays in app-private storage. PocketTTS uses a short reference clip and does not require a transcript. Model weights are CC-BY-4.0; include the model attribution and license when redistributing.
+- **Pocket TTS voice cloning:** The official sherpa-onnx Android Kotlin API runs the INT8 PocketTTS model fully offline. Users can import a mono WAV reference sample, confirm they own it or have permission, and create a local personal voice profile. The model is downloaded on demand; reference audio stays in app-private storage. PocketTTS uses a short reference clip and does not require a transcript. Model weights are CC-BY-4.0; include the model attribution and license when redistributing.
+- **Supertonic 3 offline:** The official Sherpa-ONNX Kotlin API runs the INT8 Supertonic 3 model locally. It provides 10 built-in speakers across 31 languages, including Hindi. The published model package is about 145 MB and uses the OpenRAIL-M license, which includes use restrictions. Review the model license before redistribution or commercial use.
 - **Installed Android engine:** Forwards speech to an installed Android TTS engine. This is the supported route for Microsoft voices when an official Microsoft Android TTS engine is installed and provides those voices on the device.
 - **Microsoft voices:** Nexus TTS uses Microsoft voices only when they are provided by an officially installed and authorized Android TTS engine on the device. The unofficial Edge Read Aloud connection has been removed from the app. No private endpoint, token workaround, or restricted Microsoft model access is used.
 
@@ -37,14 +38,14 @@ These services are not interchangeable: Google Cloud, Amazon Polly and ElevenLab
 
 ## Build an APK
 
-A debug APK build is also triggered when changes are pushed to the main branch.
+APK builds are manual only. Pushing changes to the main branch does not start a build.
 
 1. Open the Actions tab in this repository.
 2. Select Build Nexus TTS APK.
 3. Choose Run workflow on the main branch.
 4. When the run finishes, download the Nexus-TTS-debug-apk artifact.
 
-The workflow is manual-only and downloads the official Sherpa-ONNX Android library during the build. The library is not committed into this repository. The app provides a bottom navigation bar for Voice, My Voice, Downloads, and Settings. The Voice screen includes a text-to-speech test field with Speak and Stop controls. Downloaded offline models appear as separate management cards with voice settings, selection/testing, and removal actions. Before downloading a Piper or Kokoro model, users can preview the language through an installed phone voice; the preview is explicitly identified as an approximation rather than the actual model voice. The installed-engine output is streamed from a temporary WAV file in small blocks to reduce memory use. The APK currently targets Android 9.0 (API 28) and newer because the current MediaPipe Android text-to-speech runtime requires a newer Android baseline. The APK targets 64-bit and 32-bit ARM devices where the selected native runtime supports them.
+The workflow is manual-only and downloads the official Sherpa-ONNX Android library during the build. The library is not committed into this repository. The app provides bottom navigation for Voice, My Voice, Downloads, and Settings. The Voice screen includes a text-to-speech test field with Speak and Stop controls. The Downloads screen links to published samples for individual Piper, Kokoro, and Supertonic voices, allowing users to listen before downloading. After a voice is downloaded, its Test button uses that exact local voice. The installed-engine output is streamed from temporary WAV files in smaller sections to improve long-text playback. The APK currently targets Android 9.0 (API 28) and newer because the current MediaPipe Android text-to-speech runtime requires a newer Android baseline. The APK targets 64-bit and 32-bit ARM devices where the selected native runtime supports them.
 
 ## Verification status
 
