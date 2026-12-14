@@ -4,7 +4,6 @@ import android.content.Context
 class Settings(ctx: Context) {
     private val sp = ctx.applicationContext.getSharedPreferences("nexus", Context.MODE_PRIVATE)
     var provider: String get() = sp.getString("provider", "system")!!; set(v) = sp.edit().putString("provider", v).apply()
-    var edgeVoice: String get() = sp.getString("edgeVoice", "en-US-AriaNeural")!!; set(v) = sp.edit().putString("edgeVoice", v).apply()
     var kokoroVoiceId: String get() = sp.getString("kokoroVoiceId", "af_heart")!!; set(v) = sp.edit().putString("kokoroVoiceId", v).apply()
     var pocketVoiceName: String get() = sp.getString("pocketVoiceName", "My Voice")!!; set(v) = sp.edit().putString("pocketVoiceName", v).apply()
     var piperVoiceId: String get() = sp.getString("piperVoiceId", "")!!; set(v) = sp.edit().putString("piperVoiceId", v).apply()
