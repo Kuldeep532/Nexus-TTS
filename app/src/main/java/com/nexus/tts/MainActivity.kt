@@ -35,9 +35,16 @@ class MainActivity : ComponentActivity() {
         val voiceSamples = VoiceSampleStore(this)
         if (settings.provider !in setOf("system", "piper", "kokoro", "kitten", "supertonic", "pocket")) settings.provider = "system"
         val installedEngines = packageManager
-            .queryIntentServices(Intent("android.intent.action.TTS_SERVICE"), 0)
-            .map { it.serviceInfo.packageName to it.loadLabel(packageManager).toString() }
+            .queryIntentServices(Intent(TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE), android.content.pm.PackageManager.MATCH_ALL)
+            .mapNotNull { resolve ->
+                val service = resolve.serviceInfo ?: return@mapNotNull null
+                val label = runCatching { service.loadLabel(packageManager).toString() }
+                    .getOrDefault(service.packageName)
+                service.packageName to label
+            }
             .filter { it.first != packageName }
+            .distinctBy { it.first }
+            .sortedWith(compareBy<Pair<String, String>> { if (it.first == "com.google.android.tts") 0 else 1 }.thenBy { it.second })
 
         setContent {
             MaterialTheme(
@@ -178,10 +185,12 @@ class MainActivity : ComponentActivity() {
         DisposableEffect(engine, voiceRefreshKey) {
             systemVoices.clear()
             systemVoicesLoaded = false
-            lateinit var probe: TextToSpeech
-            probe = TextToSpeech(this@MainActivity, { status ->
+            var probe: TextToSpeech? = null
+            val createdProbe = TextToSpeech(this@MainActivity, { status ->
+                // Android may deliver onInit while Compose is leaving this screen.
+                val activeProbe = probe ?: return@TextToSpeech
                 if (status == TextToSpeech.SUCCESS) {
-                    runCatching { probe.voices?.toList().orEmpty() }.onSuccess { available ->
+                    runCatching { activeProbe.voices?.toList().orEmpty() }.onSuccess { available ->
                         systemVoices.clear()
                         systemVoices.addAll(available)
                         if (systemLanguage.isBlank() || available.none {
@@ -197,9 +206,11 @@ class MainActivity : ComponentActivity() {
                     systemVoicesLoaded = false
                 }
             }, engine.takeIf { it.isNotBlank() })
+            probe = createdProbe
             onDispose {
-                runCatching { probe.stop() }
-                runCatching { probe.shutdown() }
+                runCatching { createdProbe.stop() }
+                runCatching { createdProbe.shutdown() }
+                probe = null
             }
         }
 
@@ -250,6 +261,8 @@ class MainActivity : ComponentActivity() {
             } else {
                 testEngine?.stop()
                 testEngine?.shutdown()
+                val previewEnginePackage = if (provider == "system") engine.takeIf { it.isNotBlank() } else packageName
+                val sampleEnginePackage = if (voiceName.startsWith("system:")) engine.takeIf { it.isNotBlank() } else packageName
                 testEngine = TextToSpeech(this@MainActivity, { status ->
                     if (status == TextToSpeech.SUCCESS) {
                         val locale = java.util.Locale.forLanguageTag(languageTag)
@@ -276,7 +289,7 @@ class MainActivity : ComponentActivity() {
                         val sampleText = sampleTextForLanguage(locale.toLanguageTag())
                         testEngine?.speak(sampleText, TextToSpeech.QUEUE_FLUSH, null, "nexus-voice-preview")
                     }
-                }, packageName)
+                }, sampleEnginePackage)
             }
         }
         val storageVoiceKey: (String) -> String = { id ->
@@ -1294,7 +1307,7 @@ class MainActivity : ComponentActivity() {
                                 speechPlaying = false
                                 speechStatus = "आवाज़ शुरू नहीं हो सकी।"
                             }
-                        }, packageName)
+                        }, previewEnginePackage)
                         }.onFailure {
                             speechPlaying = false
                             speechStatus = "Preview could not start. Please select the voice again."
