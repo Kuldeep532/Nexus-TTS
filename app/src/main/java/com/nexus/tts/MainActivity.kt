@@ -242,7 +242,7 @@ class MainActivity : ComponentActivity() {
                         })
                     }
                 }
-                Text("Set Speech and Pitch by Voice", style = MaterialTheme.typography.titleMedium)
+                Text("Speed and pitch for each voice", style = MaterialTheme.typography.titleMedium)
                 Text("Each selected voice can keep its own speed and pitch. The default TalkBack-controlled rate stays locked until custom control is enabled.")
                 SettingSwitch("Allow custom speech rate", customRateEnabled) { customRateEnabled = it; settings.customRateEnabled = it }
                 SettingSwitch("Allow custom pitch", customPitchEnabled) { customPitchEnabled = it; settings.customPitchEnabled = it }
@@ -314,7 +314,7 @@ class MainActivity : ComponentActivity() {
                         })
                     }
                 }
-                Text("Offline voice model", style = MaterialTheme.typography.titleMedium)
+                Text("Personal voice pack", style = MaterialTheme.typography.titleMedium)
                 Text("Pocket TTS voice cloning model. The model download is about 98 MB. After setup, speech generation works offline.")
                 if (pocketStore.isInstalled()) {
                     Text("Offline model downloaded and ready.")
@@ -670,7 +670,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("Speech test", style = MaterialTheme.typography.titleLarge)
+                    Text("Try the selected voice", style = MaterialTheme.typography.titleLarge)
                     Text("यहाँ टेक्स्ट लिखकर चुनी हुई TTS आवाज़ जाँचें।")
                     OutlinedTextField(
                         value = speechText,
@@ -1195,7 +1195,7 @@ class MainActivity : ComponentActivity() {
                 text = {
                     Text(when (infoPage) {
                         "About Us" -> "Nexus TTS helps you listen to text with phone voices and downloadable voices that can work offline. Developed by Kuldeep Kumar Yadav. Operated by Kuldeep Digital Services."
-                        "Privacy Policy" -> "Your choices and downloaded voices stay on this phone. Your personal voice recording stays inside the app and is not uploaded. If you use a phone voice service that works online, the text may be sent to that service. Avoid using online voices for private information."
+                        "Privacy Policy" -> "Your choices and downloaded voices stay on this phone. Your personal voice recording stays inside the app and is not uploaded. Some phone voice services may use an internet connection and send the text to their provider. Avoid speaking private information through a voice service that works online."
                         else -> "Use only voices that you own or are allowed to use. Each voice may have its own usage conditions. Downloaded voices can be removed from the Downloads screen."
                     })
                 },
