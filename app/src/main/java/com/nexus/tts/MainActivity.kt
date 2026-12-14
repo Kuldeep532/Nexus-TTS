@@ -146,6 +146,7 @@ class MainActivity : ComponentActivity() {
                         DropdownMenuItem(text = { Text(label) }, onClick = {
                             engine = packageName
                             settings.systemEngine = packageName
+                            settings.systemVoiceName = ""
                             provider = "system"
                             settings.provider = "system"
                             ttsMenuExpanded = false
