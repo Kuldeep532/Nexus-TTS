@@ -416,6 +416,11 @@ class MainActivity : ComponentActivity() {
                 } else {
                     TextButton(onClick = { settingsPage = "menu" }) { Text("Back to Settings") }
                     if (settingsPage == "speech") {
+                Text("Settings", style = MaterialTheme.typography.headlineSmall)
+                OutlinedButton(
+                    onClick = { downloadsTab = true; settingsTab = false },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Voice Library and Downloads") }
                 Text("Language detection", style = MaterialTheme.typography.titleLarge)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Text("Detect mixed Hindi and English", modifier = Modifier.weight(1f))
