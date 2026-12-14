@@ -1219,7 +1219,14 @@ class MainActivity : ComponentActivity() {
                         settings.setVoiceForLanguage("supertonic", supertonicLanguage, supertonicVoiceSid.toString())
                         provider = "supertonic"; settings.provider = "supertonic"
                         speechStatus = "This voice is ready and selected."
-                    }, modifier = Modifier.fillMaxWidth()) { Text("Use This Voice") }
+                    }, modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            if (provider == "supertonic" &&
+                                settings.supertonicLanguage.equals(supertonicLanguage, true) &&
+                                settings.supertonicVoiceSid == supertonicVoiceSid
+                            ) "Currently Using" else "Use This Voice"
+                        )
+                    }
                 }
                 "kitten" -> if (!kittenStore.isInstalled()) {
                     Button(enabled = !kittenBusy, onClick = {
