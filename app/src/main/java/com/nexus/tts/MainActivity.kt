@@ -2,6 +2,7 @@ package com.nexus.tts
 
 import android.content.Intent
 import android.os.Bundle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.speech.tts.TextToSpeech
@@ -88,16 +89,13 @@ class MainActivity : ComponentActivity() {
         var infoPage by remember { mutableStateOf("") }
         var rate by remember { mutableFloatStateOf(settings.rate) }
         var pitch by remember { mutableFloatStateOf(settings.pitch) }
-        var rateInput by remember { mutableStateOf(settings.rate.toString()) }
-        var pitchInput by remember { mutableStateOf(settings.pitch.toString()) }
         var languageMode by remember { mutableStateOf(settings.languageMode) }
         var phoneTtsStatus by remember { mutableStateOf("Phone TTS has not been tested yet.") }
         var phoneTestEngine by remember { mutableStateOf<TextToSpeech?>(null) }
-        var voiceRateText by remember { mutableStateOf("1.0") }
-        var voicePitchText by remember { mutableStateOf("1.0") }
         var volume by remember { mutableFloatStateOf(settings.volume) }
         var blockEmojis by remember { mutableStateOf(settings.blockEmojis) }
         var blockSymbols by remember { mutableStateOf(settings.blockSymbols) }
+        var symbolMode by remember { mutableStateOf(settings.symbolMode) }
         var numberMode by remember { mutableStateOf(settings.numberMode) }
         var speechRateMode by remember { mutableStateOf(settings.speechRateMode) }
         var performanceMode by remember { mutableStateOf(settings.performanceMode) }
@@ -124,8 +122,6 @@ class MainActivity : ComponentActivity() {
         var ttsMenuExpanded by remember { mutableStateOf(false) }
         var piperBusy by remember { mutableStateOf(false) }
         var piperMessage by remember { mutableStateOf("Getting available voices...") }
-        var pendingPiperVoice by remember { mutableStateOf<SherpaPiperVoice?>(null) }
-        var pendingKokoroVoiceId by remember { mutableStateOf("") }
 
         val voiceSamplePicker = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.OpenDocument()
@@ -185,7 +181,7 @@ class MainActivity : ComponentActivity() {
         val kokoroLanguageVoices = KokoroVoices.all.filter { it.locale == kokoroLanguage }
         val systemLanguages = systemVoices.map { it.locale.toLanguageTag() }.distinct().sorted()
         val selectedSystemVoices = systemVoices.filter { it.locale.toLanguageTag() == systemLanguage }
-        val languageVoices = piperVoices.filter { it.locale == piperLanguage }
+        val languageVoices = piperVoices.filter { it.locale == piperLanguage && piperStore.isInstalled(it) }
         val playLocalVoiceSample: (String, String) -> Unit = { voiceName, languageTag ->
             when {
                 voiceName.startsWith("piper:") -> { settings.provider = "piper"; provider = "piper"; settings.piperVoiceId = voiceName.removePrefix("piper:"); piperVoiceId = settings.piperVoiceId }
@@ -218,9 +214,14 @@ class MainActivity : ComponentActivity() {
             if (activeVoiceKey.isNotBlank()) {
                 rate = settings.rateForVoice(activeVoiceKey)
                 pitch = settings.pitchForVoice(activeVoiceKey)
-                rateInput = rate.toString()
-                pitchInput = pitch.toString()
             }
+        }
+
+        BackHandler(enabled = settingsTab || generateVoiceTab || downloadsTab) {
+            settingsTab = false
+            generateVoiceTab = false
+            downloadsTab = false
+            infoPage = ""
         }
 
         Column(modifier = Modifier.fillMaxSize()) {
@@ -264,12 +265,50 @@ class MainActivity : ComponentActivity() {
                 }
                 Text("Speed and pitch for each voice", style = MaterialTheme.typography.titleMedium)
                 Text("Each selected voice can keep its own speed and pitch. The default TalkBack-controlled rate stays locked until custom control is enabled.")
-                SettingSwitch("Allow custom speech rate", customRateEnabled) { customRateEnabled = it; settings.customRateEnabled = it }
-                SettingSwitch("Allow custom pitch", customPitchEnabled) { customPitchEnabled = it; settings.customPitchEnabled = it }
-                Text("These number options affect text spoken through Nexus TTS. Incoming-call announcements also depend on the phone app and its caller announcement settings.")
-                Text("Symbol controls", style = MaterialTheme.typography.titleMedium)
-                SettingSwitch("Block emojis", blockEmojis) { blockEmojis = it; settings.blockEmojis = it }
-                SettingSwitch("Skip symbols", blockSymbols) { blockSymbols = it; settings.blockSymbols = it }
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Checkbox(checked = customRateEnabled, onCheckedChange = {
+                        customRateEnabled = it
+                        settings.customRateEnabled = it
+                        speechRateMode = if (it) "custom" else "talkback"
+                        settings.speechRateMode = speechRateMode
+                    })
+                    Text("Force speech rate")
+                }
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Checkbox(checked = !blockEmojis, onCheckedChange = {
+                        blockEmojis = !it
+                        settings.blockEmojis = !it
+                    })
+                    Text("Speak emojis")
+                }
+                Text("Symbol reading", style = MaterialTheme.typography.titleMedium)
+                var symbolMenuExpanded by remember { mutableStateOf(false) }
+                Box {
+                    OutlinedButton(onClick = { symbolMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(when (symbolMode) {
+                            "none" -> "None — do not speak symbols"
+                            "basic" -> "Basic — common punctuation only"
+                            "standard" -> "Standard — common symbols and punctuation"
+                            else -> "All — read every supported symbol"
+                        })
+                    }
+                    DropdownMenu(expanded = symbolMenuExpanded, onDismissRequest = { symbolMenuExpanded = false }) {
+                        listOf(
+                            "none" to "None — do not speak symbols",
+                            "basic" to "Basic — common punctuation only",
+                            "standard" to "Standard — common symbols and punctuation",
+                            "all" to "All — read every supported symbol"
+                        ).forEach { (value, label) ->
+                            DropdownMenuItem(text = { Text(label) }, onClick = {
+                                symbolMode = value
+                                settings.symbolMode = value
+                                blockSymbols = value != "all"
+                                symbolMenuExpanded = false
+                            })
+                        }
+                    }
+                }
+                Text("These options apply to speech generated through Nexus TTS.")
                 OutlinedTextField(value = replacements, onValueChange = { replacements = it; settings.replacements = it },
                     label = { Text("Pronunciation replacements") }, supportingText = { Text("One rule per line: word=replacement") },
                     modifier = Modifier.fillMaxWidth(), minLines = 3)
@@ -293,6 +332,81 @@ class MainActivity : ComponentActivity() {
                     else -> "Automatically chooses balanced settings for your phone."
                 })
                 SliderSetting("Speech volume", volume, 0f..1f) { volume = it; settings.volume = it }
+                Text("Downloaded voices", style = MaterialTheme.typography.titleLarge)
+                Text("Manage voices saved on this phone. A voice currently selected for speech cannot be deleted until you choose another voice.")
+                val savedPiper = piperVoices.filter { piperStore.isInstalled(it) }
+                savedPiper.forEach { model ->
+                    val active = (provider == "piper" && piperVoiceId == model.id) ||
+                        settings.isVoiceSelected("piper", model.id)
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(model.name, style = MaterialTheme.typography.titleMedium)
+                                Text(model.languageName)
+                                if (active) Text("Currently in use")
+                            }
+                            TextButton(enabled = !active, onClick = {
+                                piperStore.delete(model)
+                                piperMessage = "The downloaded voice was deleted."
+                            }) { Text("Delete") }
+                        }
+                    }
+                    if (active) Text("Please change TTS or voice first.")
+                }
+                if (kokoroStore.isInstalled()) {
+                    val active = provider == "kokoro" || settings.isVoiceSelected("kokoro", kokoroVoiceId)
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Kokoro-82M shared model", style = MaterialTheme.typography.titleMedium)
+                                Text("54 voices · shared download")
+                                if (active) Text("Currently in use")
+                            }
+                            TextButton(enabled = !active, onClick = {
+                                kokoroStore.delete()
+                                kokoroMessage = "The Kokoro model was deleted."
+                            }) { Text("Delete") }
+                        }
+                    }
+                    if (active) Text("Please change TTS or voice first.")
+                }
+                if (supertonicStore.isInstalled()) {
+                    val active = provider == "supertonic" || settings.isVoiceSelected("supertonic", supertonicVoiceSid.toString())
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Supertonic 3 shared model", style = MaterialTheme.typography.titleMedium)
+                                Text("31 languages · 10 speakers")
+                                if (active) Text("Currently in use")
+                            }
+                            TextButton(enabled = !active, onClick = {
+                                supertonicStore.delete()
+                                supertonicMessage = "The Supertonic model was deleted."
+                            }) { Text("Delete") }
+                        }
+                    }
+                    if (active) Text("Please change TTS or voice first.")
+                }
+                if (pocketStore.isInstalled()) {
+                    val active = provider == "pocket"
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Pocket TTS personal voice model", style = MaterialTheme.typography.titleMedium)
+                                if (active) Text("Currently in use")
+                            }
+                            TextButton(enabled = !active, onClick = {
+                                pocketStore.delete()
+                                pocketMessage = "The personal voice model was deleted. Your recording is still saved."
+                            }) { Text("Delete") }
+                        }
+                    }
+                    if (active) Text("Please change TTS or voice first.")
+                }
                 Text("App Information", style = MaterialTheme.typography.titleLarge)
                 Text("Nexus TTS")
                 Text("Version 1.0")
