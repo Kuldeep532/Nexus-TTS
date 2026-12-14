@@ -416,6 +416,49 @@ class MainActivity : ComponentActivity() {
                 } else {
                     TextButton(onClick = { settingsPage = "menu" }) { Text("Back to Settings") }
                     if (settingsPage == "speech") {
+                Text("Language detection", style = MaterialTheme.typography.titleLarge)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text("Detect mixed Hindi and English", modifier = Modifier.weight(1f))
+                    Switch(
+                        checked = languageMode == "auto",
+                        onCheckedChange = {
+                            languageMode = if (it) "auto" else "primary"
+                            settings.languageMode = languageMode
+                        },
+                        modifier = Modifier.semantics { contentDescription = "Automatic language detection" }
+                    )
+                }
+                Text("Language detection mode", style = MaterialTheme.typography.titleMedium)
+                var detectionModeExpanded by remember { mutableStateOf(false) }
+                Box {
+                    OutlinedButton(onClick = { detectionModeExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (languageMode == "auto") "Mixed languages" else "Use primary language")
+                    }
+                    DropdownMenu(expanded = detectionModeExpanded, onDismissRequest = { detectionModeExpanded = false }) {
+                        DropdownMenuItem(text = { Text("Mixed languages") }, onClick = {
+                            languageMode = "auto"; settings.languageMode = "auto"; detectionModeExpanded = false
+                        })
+                        DropdownMenuItem(text = { Text("Use primary language") }, onClick = {
+                            languageMode = "primary"; settings.languageMode = "primary"; detectionModeExpanded = false
+                        })
+                    }
+                }
+                Text("Primary language", style = MaterialTheme.typography.titleMedium)
+                var primaryLanguageExpanded by remember { mutableStateOf(false) }
+                Box {
+                    OutlinedButton(onClick = { primaryLanguageExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(java.util.Locale.forLanguageTag(systemLanguage).getDisplayName())
+                    }
+                    DropdownMenu(expanded = primaryLanguageExpanded, onDismissRequest = { primaryLanguageExpanded = false }) {
+                        systemLanguages.forEach { code ->
+                            DropdownMenuItem(text = { Text(java.util.Locale.forLanguageTag(code).getDisplayName()) }, onClick = {
+                                systemLanguage = code
+                                settings.systemLanguage = code
+                                primaryLanguageExpanded = false
+                            })
+                        }
+                    }
+                }
                 Text("Speech and Number Controls", style = MaterialTheme.typography.titleLarge)
                 Text("Current voice adjustments", style = MaterialTheme.typography.titleMedium)
                 Text("Set a separate speed and pitch for the voice currently selected on the Home screen.")
@@ -1041,13 +1084,16 @@ class MainActivity : ComponentActivity() {
                         val selectedLocale = when (provider) {
                             "piper" -> piperLanguage
                             "kokoro" -> KokoroVoices.all.firstOrNull { it.id == kokoroVoiceId }?.locale ?: "en-US"
-                            "kitten" -> "en-US"
+                            "kitten", "pocket" -> "en-US"
+                            "supertonic" -> supertonicLanguage
                             else -> systemLanguage
                         }
                         val selectedVoiceName = when (provider) {
                             "piper" -> "piper:$piperVoiceId"
                             "kokoro" -> "kokoro:$kokoroVoiceId"
                             "kitten" -> "kitten:$kittenVoiceSid"
+                            "supertonic" -> "supertonic:$supertonicVoiceSid"
+                            "pocket" -> "pocket:custom"
                             else -> "system:default"
                         }
                         val sample = sampleTextForLanguage(selectedLocale)
@@ -1102,7 +1148,7 @@ class MainActivity : ComponentActivity() {
                   selected = settingsTab || downloadsTab || generateVoiceTab,
                   onClick = {
                       settingsTab = true
-                      settingsPage = "menu"
+                      settingsPage = "speech"
                       managedVoiceId = ""
                       generateVoiceTab = false
                       downloadsTab = false
