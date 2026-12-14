@@ -49,4 +49,15 @@ class Settings(ctx: Context) {
         sp.all.any { (key, value) ->
             key.startsWith("voice:$engine:") && value == voiceId
         }
+    fun clearVoiceSelection(engine: String, voiceId: String) {
+        val editor = sp.edit()
+        sp.all.filter { (key, value) -> key.startsWith("voice:$engine:") && value == voiceId }
+            .keys.forEach { editor.remove(it) }
+        editor.apply()
+    }
+    fun clearVoiceSelections(engine: String) {
+        val editor = sp.edit()
+        sp.all.keys.filter { it.startsWith("voice:$engine:") }.forEach { editor.remove(it) }
+        editor.apply()
+    }
 }
