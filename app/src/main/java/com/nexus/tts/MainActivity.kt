@@ -731,8 +731,9 @@ class MainActivity : ComponentActivity() {
                                         settings.provider = "pocket"
                                         provider = "pocket"
                                         pocketMessage = "Your personal voice is ready. Select it on the Voice screen to use it."
-                                    }.onFailure {
-                                        pocketMessage = "Your voice could not be prepared. Check your internet connection and available phone storage, then try again."
+                                    }.onFailure { error ->
+                                        pocketMessage = error.message?.take(180)
+                                            ?: "Your voice could not be prepared. Check your internet connection and available phone storage, then try again."
                                     }
                                     pocketBusy = false
                                 }
