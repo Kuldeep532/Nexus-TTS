@@ -824,12 +824,16 @@ class MainActivity : ComponentActivity() {
                     })
                     DropdownMenuItem(text = { Text("Pocket TTS — Personal voice") }, onClick = {
                         ttsMenuExpanded = false
-                        if (voiceSamples.hasSample()) {
+                        if (voiceSamples.hasSample() && pocketStore.isInstalled()) {
                             provider = "pocket"; settings.provider = "pocket"
                         } else {
                             settingsTab = false
                             generateVoiceTab = true
-                            pocketMessage = "First add a permitted voice recording. Then press Generate your voice to prepare it."
+                            pocketMessage = if (voiceSamples.hasSample()) {
+                                "Your recording is ready. Press Generate your voice to download and prepare the model."
+                            } else {
+                                "First add a permitted voice recording. Then press Generate your voice to prepare it."
+                            }
                         }
                     })
                     installedEngines.forEach { (packageName, label) ->
