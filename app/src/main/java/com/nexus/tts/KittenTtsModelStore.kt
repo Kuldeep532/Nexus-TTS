@@ -126,7 +126,7 @@ class KittenTtsModelStore(context: Context) {
         const val MODEL_DIRECTORY = "kitten-nano-en-v0_2-fp16"
         private const val MODEL_URL =
             "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kitten-nano-en-v0_2-fp16.tar.bz2"
-        private const val MIN_FREE_SPACE_BYTES = 100L * 1024L * 1024L
+        private const val MIN_FREE_SPACE_BYTES = 160L * 1024L * 1024L
         private const val MIN_ARCHIVE_BYTES = 10L * 1024L * 1024L
         private const val MAX_ARCHIVE_BYTES = 100L * 1024L * 1024L
         private const val MAX_EXTRACTED_BYTES = 150L * 1024L * 1024L
