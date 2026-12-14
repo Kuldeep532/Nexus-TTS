@@ -2,36 +2,33 @@
 
 Nexus TTS is an Android text-to-speech app designed for clear, accessible speech.
 
-## Available voices
+## Available voice sources
 
-Only these voice sources are currently shown in the app:
+- **Kokoro:** 54 voice choices across supported languages. Download the model once and use it offline.
+- **Piper:** Official Piper voice packages from the sherpa-onnx model catalogue. Download a voice once and use it offline. Each package must include its official MODEL_CARD and pass the app's license check before it is kept or activated.
+- **Kitten Nano 0.2:** Eight built-in English voices. Download the model once and use it offline.
+- **Installed Android speech engines:** Voices supplied by an engine already installed on the phone. Availability and terms remain with that provider.
 
-- **Kokoro:** 54 built-in voice choices across its supported languages. The model is downloaded once and runs on the phone.
-- **Kitten Nano 0.2:** Eight built-in English voices. The model is downloaded once and runs on the phone.
-- **Installed Android speech engines:** Voices supplied by a speech engine already installed on the phone. Their availability and terms are controlled by that provider.
-
-The app no longer offers Piper, Supertonic 3, Pocket TTS voice cloning, or unofficial Microsoft/Edge connections. Older model downloads for those removed options are cleared when the updated app starts. Any previously saved personal voice recording remains in private app storage, but the current release no longer uses it.
+Microsoft Edge Read Aloud / unofficial online voice endpoints are not part of the app. Nexus TTS does not connect to a Microsoft online voice catalogue or use unofficial Microsoft voice endpoints. A Microsoft voice can appear only if it is supplied by an officially installed Android speech engine on the device.
 
 ## Voice licensing
 
-Kokoro and Kitten Nano 0.2 are retained because their published model repositories identify the model weights as Apache License 2.0. Android speech engines remain subject to the terms of their own providers.
+- Kokoro model: [official model card](https://huggingface.co/litert-community/Kokoro-82M) — Apache-2.0.
+- Kitten Nano 0.2 model: [official model card](https://huggingface.co/KittenML/kitten-tts-nano-0.2) — Apache-2.0.
+- Piper engine and voice licensing are separate. The Piper project states that each voice has its own MODEL_CARD and that its license comes from the voice's training data. Nexus TTS keeps only Piper packages whose included MODEL_CARD states a recognized permissive license (CC0, CC BY 3.0/4.0, MIT, Apache-2.0 or BSD-3-Clause) and does not identify the known Lessac non-commercial lineage. Missing, unclear, non-commercial or restricted voice packages are rejected.
+- Full notes: [VOICE_LICENSES.md](VOICE_LICENSES.md).
 
-- Kokoro model: [official model card](https://huggingface.co/litert-community/Kokoro-82M)
-- Kitten Nano 0.2 model: [official model card](https://huggingface.co/KittenML/kitten-tts-nano-0.2)
-- Full voice notes: [VOICE_LICENSES.md](VOICE_LICENSES.md)
-
-A model's license does not automatically cover every third-party dependency or a phone provider's voices. Review the relevant notices before redistributing model files or using them in a commercial product.
+A license check is a conservative software filter, not a legal opinion or a guarantee of zero legal risk. Keep required attribution and original notices with each voice package. Recheck upstream terms before each release.
 
 ## Simple app experience
 
 - Home shows Engine, Language and Voice selection in that order.
 - The text-entry box has been removed from the Home screen.
 - After a voice is selected, one small **Test Voice** button plays a fixed sample.
-- Voice Library uses compact voice selectors instead of displaying dozens of large voice cards at once.
-- Voice model downloads are optional and happen only when requested.
-- Downloaded Kokoro and Kitten models can be deleted from Settings.
+- Voice Library offers downloadable Piper, Kokoro and Kitten offline models.
+- Downloaded voice models remain on the phone until the user deletes them.
 - The app keeps a simple bottom navigation for Home, Voice Library and Settings.
-- The interface avoids embedded web pages for voice previews.
+- Voice previews do not use embedded web pages.
 
 ## Build an APK
 
@@ -42,7 +39,7 @@ APK builds are manual only. A push to the repository does not start a build.
 3. Choose **Run workflow** on the main branch.
 4. When the run finishes, download the APK artifact.
 
-The latest source changes have not yet been confirmed by a successful APK build or a physical-phone accessibility test. The interface should be tested with TalkBack after the manual build completes.
+The latest source changes still need a successful manual APK build and a physical-phone accessibility test. Please test with TalkBack after the build completes.
 
 ## App details
 
