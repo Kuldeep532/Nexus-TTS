@@ -178,6 +178,17 @@ class MainActivity : ComponentActivity() {
         val systemLanguages = systemVoices.map { it.locale.toLanguageTag() }.distinct().sorted()
         val selectedSystemVoices = systemVoices.filter { it.locale.toLanguageTag() == systemLanguage }
         val languageVoices = piperVoices.filter { it.locale == piperLanguage }
+        val playLocalVoiceSample: (String, String) -> Unit = { voiceName, languageTag ->
+            testEngine?.stop()
+            testEngine?.shutdown()
+            testEngine = TextToSpeech(this@MainActivity, { status ->
+                if (status == TextToSpeech.SUCCESS) {
+                    testEngine?.setLanguage(java.util.Locale.forLanguageTag(languageTag))
+                    testEngine?.voices?.firstOrNull { it.name == voiceName }?.let { testEngine?.voice = it }
+                    testEngine?.speak("Hello! This is a sample of this voice.", TextToSpeech.QUEUE_FLUSH, null, "nexus-voice-preview")
+                }
+            }, packageName)
+        }
         val activeVoiceKey = when (provider) {
             "piper" -> piperVoiceId
             "kokoro" -> kokoroVoiceId
@@ -443,6 +454,9 @@ class MainActivity : ComponentActivity() {
                                     settingsTab = false; generateVoiceTab = false; downloadsTab = false
                                 }) { Text("Use my voice") }
                                 TextButton(onClick = {
+                                    playLocalVoiceSample("pocket:custom", "en-US")
+                                }) { Text("Test") }
+                                TextButton(onClick = {
                                     generateVoiceTab = true; settingsTab = false; downloadsTab = false
                                 }) { Text("Manage recording") }
                                 TextButton(onClick = {
@@ -461,6 +475,9 @@ class MainActivity : ComponentActivity() {
                             Text("${model.languageName} · ${model.quality} quality · ${model.sizeLabel}")
                             Text("Ready to use offline")
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextButton(onClick = {
+                                    playLocalVoiceSample("piper:${model.id}", model.locale)
+                                }) { Text("Test") }
                                 TextButton(onClick = {
                                     piperVoiceId = model.id; settings.piperVoiceId = model.id
                                     provider = "piper"; settings.provider = "piper"
@@ -498,9 +515,17 @@ class MainActivity : ComponentActivity() {
                         ) {
                             Text("Speaker ${sid + 1}", modifier = Modifier.weight(1f))
                             TextButton(onClick = {
-                                startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
-                                    "https://k2-fsa.github.io/sherpa/onnx/tts/all/English/supertonic-3-en.html#speaker-$sid"
-                                )))
+                                if (supertonicStore.isInstalled()) {
+                                    supertonicLanguage = "en"
+                                    settings.supertonicLanguage = "en"
+                                    supertonicVoiceSid = sid
+                                    settings.supertonicVoiceSid = sid
+                                    playLocalVoiceSample("supertonic:$sid", "en-US")
+                                } else {
+                                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
+                                        "https://k2-fsa.github.io/sherpa/onnx/tts/all/English/supertonic-3-en.html#speaker-$sid"
+                                    )))
+                                }
                             }) { Text("Test") }
                         }
                     }
@@ -554,9 +579,15 @@ class MainActivity : ComponentActivity() {
                         ) {
                             Text(item.label, modifier = Modifier.weight(1f))
                             TextButton(onClick = {
-                                startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
-                                    "https://k2-fsa.github.io/sherpa/onnx/tts/all/Chinese-English/kokoro-multi-lang-v1_0.html#speaker-$sid"
-                                )))
+                                if (kokoroStore.isInstalled()) {
+                                    kokoroVoiceId = item.id
+                                    settings.kokoroVoiceId = item.id
+                                    playLocalVoiceSample("kokoro:${item.id}", item.locale)
+                                } else {
+                                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
+                                        "https://k2-fsa.github.io/sherpa/onnx/tts/all/Chinese-English/kokoro-multi-lang-v1_0.html#speaker-$sid"
+                                    )))
+                                }
                             }) { Text("Test") }
                         }
                     }
@@ -605,9 +636,15 @@ class MainActivity : ComponentActivity() {
                             Text("${model.languageName} · ${model.quality} quality · ${model.sizeLabel}")
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 TextButton(onClick = {
-                                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
-                                        "https://k2-fsa.github.io/sherpa/onnx/tts/all/$languageFolder/${model.id}.html"
-                                    )))
+                                    if (installed) {
+                                        piperVoiceId = model.id
+                                        settings.piperVoiceId = model.id
+                                        playLocalVoiceSample("piper:${model.id}", model.locale)
+                                    } else {
+                                        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
+                                            "https://k2-fsa.github.io/sherpa/onnx/tts/all/$languageFolder/${model.id}.html"
+                                        )))
+                                    }
                                 }) { Text("Test") }
                                 if (installed) {
                                     Text("Downloaded")
