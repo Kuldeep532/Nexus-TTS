@@ -151,7 +151,6 @@ class MainActivity : ComponentActivity() {
 
         LaunchedEffect(Unit) {
             if (engine.isNotBlank()) settings.systemEngine = engine
-            settings.customPitchEnabled = true
             scope.launch {
                 val result = withContext(Dispatchers.IO) { runCatching { piperCatalog.load() } }
                 result.onSuccess { catalog ->
