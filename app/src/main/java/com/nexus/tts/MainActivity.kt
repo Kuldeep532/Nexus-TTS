@@ -1,5 +1,7 @@
 package com.nexus.tts
 
+import java.io.File
+
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
@@ -91,21 +93,18 @@ class MainActivity : ComponentActivity() {
         var supertonicLanguage by remember { mutableStateOf(settings.supertonicLanguage) }
         var supertonicBusy by remember { mutableStateOf(false) }
         var supertonicMessage by remember { mutableStateOf(if (supertonicStore.isInstalled()) "Multilingual voices are ready on this phone." else "Choose Download beside a speaker in the Voice Library.") }
-        var voiceProfileName by remember { mutableStateOf(settings.pocketVoiceName) }
         var voiceSampleReady by remember { mutableStateOf(voiceSamples.hasSample()) }
         var voiceSampleConsent by remember { mutableStateOf(false) }
         var pocketBusy by remember { mutableStateOf(false) }
         var pocketMessage by remember { mutableStateOf(
             if (voiceSamples.hasSample() && pocketStore.isInstalled()) "Your voice sample and offline model are ready."
-            else if (voiceSamples.hasSample()) "Your voice sample is saved on this phone. Press Generate your voice to prepare it."
+            else if (voiceSamples.hasSample()) "Your voice sample is saved on this phone."
             else "Choose a clean WAV recording to begin."
         ) }
         var infoPage by remember { mutableStateOf("") }
         var rate by remember { mutableFloatStateOf(settings.rate) }
         var pitch by remember { mutableFloatStateOf(settings.pitch) }
         var languageMode by remember { mutableStateOf(settings.languageMode) }
-        var phoneTtsStatus by remember { mutableStateOf("Phone TTS has not been tested yet.") }
-        var phoneTestEngine by remember { mutableStateOf<TextToSpeech?>(null) }
         var volume by remember { mutableFloatStateOf(settings.volume) }
         var blockEmojis by remember { mutableStateOf(settings.blockEmojis) }
         var blockSymbols by remember { mutableStateOf(settings.blockSymbols) }
@@ -304,7 +303,7 @@ class MainActivity : ComponentActivity() {
                         Text("5. Sharing and advertising", style = MaterialTheme.typography.titleMedium)
                         Text("Nexus TTS currently has no account sign-in, advertising feature or analytics service. We do not sell your personal information. Do not share private text with a third-party phone speech service unless you are comfortable with that provider’s practices.")
                         Text("6. Your choices and deletion", style = MaterialTheme.typography.titleMedium)
-                        Text("You can change your selected engine and voice in the app. Downloaded models can be deleted from Settings, under Downloaded Voice Management. Your personal recording can be deleted from the Create Voice screen. Uninstalling the app removes its private app data from the device, subject to Android backup settings.")
+                        Text("You can change your selected engine and voice in the app. Downloaded models can be deleted from Settings, Uninstalling the app removes its private app data from the device, subject to Android backup settings.")
                         Text("7. Children and changes", style = MaterialTheme.typography.titleMedium)
                         Text("If a child uses the app, a parent or guardian should help review voice permissions and third-party model terms. We may update this policy when app features change. The latest version will be available in the app.")
                         Text("8. Contact", style = MaterialTheme.typography.titleMedium)
@@ -525,33 +524,23 @@ class MainActivity : ComponentActivity() {
                     if (active) Text("Please change TTS or voice first.")
                 }
                 if (kokoroStore.isInstalled()) {
-                    val active = settings.provider == "kokoro" && KokoroVoices.all.any { settings.isVoiceSelected("kokoro", it.id) }
-                    Text("Kokoro downloaded voices", style = MaterialTheme.typography.titleMedium)
-                    Text("These voices share one model pack. Deleting any one removes the entire Kokoro pack.")
-                    KokoroVoices.all.forEach { item ->
-                        Card(modifier = Modifier.fillMaxWidth()) {
-                            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    TextButton(onClick = {
-                                        managedVoiceId = "kokoro:${item.id}"
-                                        managedVoiceTitle = item.label
-                                        managedVoiceLanguage = item.locale
-                                        managedVoiceRate = settings.rateForVoice(managedVoiceId)
-                                        managedVoicePitch = settings.pitchForVoice(managedVoiceId)
-                                    }) { Text(item.label, style = MaterialTheme.typography.bodyLarge) }
-                                    Text(java.util.Locale.forLanguageTag(item.locale).getDisplayName())
-                                    if (active && settings.voiceForLanguage("kokoro", item.locale) == item.id) Text("Currently in use")
-                                }
-                                TextButton(enabled = !active, onClick = {
-                                    kokoroStore.delete()
-                                    settings.clearVoiceSelections("kokoro")
-                                    kokoroMessage = "The Kokoro voice pack was deleted."
-                                }) { Text("Delete") }
+                    val active = settings.provider == "kokoro"
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Kokoro voice pack", style = MaterialTheme.typography.titleMedium)
+                                Text("54 voices available")
+                                if (active) Text("Currently in use")
                             }
+                            TextButton(enabled = !active, onClick = {
+                                kokoroStore.delete()
+                                settings.clearVoiceSelections("kokoro")
+                                kokoroMessage = "The Kokoro voice pack was deleted."
+                            }) { Text("Delete") }
                         }
                     }
-                    if (active) Text("Please change the TTS engine first. This voice pack is shared by all Kokoro voices.")
+                    if (active) Text("Choose another speech engine before deleting this voice pack.")
                 }
                 if (supertonicStore.isInstalled()) {
                     val active = settings.provider == "supertonic" && (0..9).any { settings.isVoiceSelected("supertonic", it.toString()) }
@@ -584,57 +573,23 @@ class MainActivity : ComponentActivity() {
                 }
                 if (kittenStore.isInstalled()) {
                     val active = settings.provider == "kitten"
-                    Text("Kitten Nano downloaded voices", style = MaterialTheme.typography.titleMedium)
-                    Text("Eight English speakers share one offline model. Deleting a speaker removes the shared model pack.")
-                    val kittenSpeakerNames = listOf("Expr Voice 2 Male", "Expr Voice 2 Female", "Expr Voice 3 Male", "Expr Voice 3 Female", "Expr Voice 4 Male", "Expr Voice 4 Female", "Expr Voice 5 Male", "Expr Voice 5 Female")
-                    (0..7).forEach { sid ->
-                        Card(modifier = Modifier.fillMaxWidth()) {
-                            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    TextButton(onClick = {
-                                        managedVoiceId = "kitten:$sid"
-                                        managedVoiceTitle = kittenSpeakerNames[sid]
-                                        managedVoiceLanguage = "en-US"
-                                        managedVoiceRate = settings.rateForVoice(managedVoiceId)
-                                        managedVoicePitch = settings.pitchForVoice(managedVoiceId)
-                                    }) { Text(kittenSpeakerNames[sid]) }
-                                    if (active && settings.kittenVoiceSid == sid) Text("Currently in use")
-                                }
-                                TextButton(enabled = !active, onClick = {
-                                    kittenStore.delete()
-                                    settings.clearVoiceSelections("kitten")
-                                    kittenMessage = "The Kitten voice pack was deleted."
-                                }) { Text("Delete") }
-                            }
-                        }
-                    }
-                    if (active) Text("Choose another speech engine before deleting this shared voice pack.")
-                }
-                if (pocketStore.isInstalled()) {
-                    val active = settings.provider == "pocket"
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                TextButton(onClick = {
-                                    managedVoiceId = "pocket:custom"
-                                    managedVoiceTitle = "Pocket TTS personal voice model"
-                                    managedVoiceLanguage = "en-US"
-                                    managedVoiceRate = settings.rateForVoice(managedVoiceId)
-                                    managedVoicePitch = settings.pitchForVoice(managedVoiceId)
-                                }) { Text("Pocket TTS personal voice model", style = MaterialTheme.typography.titleMedium) }
+                                Text("Kitten Nano voice pack", style = MaterialTheme.typography.titleMedium)
+                                Text("Eight English voices available")
                                 if (active) Text("Currently in use")
                             }
                             TextButton(enabled = !active, onClick = {
-                                pocketStore.delete()
-                                settings.clearVoiceSelections("pocket")
-                                pocketMessage = "The personal voice model was deleted. Your recording is still saved."
+                                kittenStore.delete()
+                                settings.clearVoiceSelections("kitten")
+                                kittenMessage = "The Kitten voice pack was deleted."
                             }) { Text("Delete") }
                         }
                     }
-                    if (active) Text("Please change TTS or voice first.")
+                    if (active) Text("Choose another speech engine before deleting this voice pack.")
                 }
-                    }
                     if (settingsPage == "about") {
                 Text("App Information", style = MaterialTheme.typography.titleLarge)
                 Text("Nexus TTS")
@@ -647,68 +602,6 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 }
-            } else if (generateVoiceTab) {
-                Text("Generate your own voice", style = MaterialTheme.typography.headlineSmall)
-                Text("Create a personal offline voice using a recording that belongs to you or that you have permission to use.")
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Name your voice", style = MaterialTheme.typography.titleMedium)
-                        OutlinedTextField(value = voiceProfileName, onValueChange = { voiceProfileName = it.take(40) },
-                            label = { Text("Voice name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        Text("Add a recording", style = MaterialTheme.typography.titleMedium)
-                        Text("Choose a clear mono WAV recording, 3 to 30 seconds long. Record in a quiet room with one speaker.")
-                        OutlinedButton(onClick = { voiceSamplePicker.launch(arrayOf("audio/*")) }, modifier = Modifier.fillMaxWidth()) {
-                            Text(if (voiceSampleReady) "Choose another recording" else "Choose voice recording")
-                        }
-                        Text(if (voiceSampleReady) "Recording saved privately on this phone." else "No recording selected yet.")
-                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Checkbox(checked = voiceSampleConsent, onCheckedChange = { voiceSampleConsent = it })
-                            Text("This is my voice or I have permission to use it.")
-                        }
-                    }
-                }
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Generate your voice", style = MaterialTheme.typography.titleMedium)
-                        Text(if (pocketStore.isInstalled()) "The offline voice model is ready." else "The first generation downloads the required offline model. No separate model download button is needed.")
-                        if (pocketBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                        Button(
-                            onClick = {
-                                pocketBusy = true
-                                pocketMessage = if (pocketStore.isInstalled()) "Preparing your personal voice..." else "Downloading and preparing the offline voice model..."
-                                scope.launch {
-                                    val result = withContext(Dispatchers.IO) {
-                                        runCatching { if (pocketStore.isInstalled()) pocketStore.modelDir else pocketStore.download() }
-                                    }
-                                    result.onSuccess {
-                                        settings.pocketVoiceName = voiceProfileName.trim().ifBlank { "My Voice" }
-                                        settings.setVoiceForLanguage("pocket", "en", settings.pocketVoiceName)
-                                        settings.provider = "pocket"
-                                        provider = "pocket"
-                                        pocketMessage = "Your personal voice is ready. Select it on the Voice screen to use it."
-                                    }.onFailure { error ->
-                                        pocketMessage = error.message?.take(180)
-                                            ?: "Your voice could not be prepared. Check your internet connection and available phone storage, then try again."
-                                    }
-                                    pocketBusy = false
-                                }
-                            },
-                            enabled = voiceSampleReady && voiceSampleConsent && voiceProfileName.isNotBlank() && !pocketBusy,
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text("Generate your voice") }
-                        Text(pocketMessage)
-                    }
-                }
-                if (voiceSampleReady) {
-                    OutlinedButton(onClick = {
-                        voiceSamples.deleteSample()
-                        voiceSampleReady = false
-                        voiceSampleConsent = false
-                        pocketMessage = "The saved recording was deleted from this phone."
-                        if (settings.provider == "pocket") { settings.provider = "system"; provider = "system" }
-                    }, enabled = !pocketBusy, modifier = Modifier.fillMaxWidth()) { Text("Delete saved recording") }
-                }
-                Text("Pocket TTS currently creates personal voices in English. The model is stored on this phone after generation.")
             } else if (downloadsTab) {
                 Text("Voice Library", style = MaterialTheme.typography.headlineSmall)
                 Text("Choose a voice and download its model once.")
