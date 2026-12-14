@@ -860,14 +860,20 @@ class MainActivity : ComponentActivity() {
             Text("Voice", style = MaterialTheme.typography.titleMedium)
             Box {
                 OutlinedButton(onClick = { voiceMenuExpanded = true }, modifier = Modifier.fillMaxWidth(),
-                    enabled = provider != "piper" || (languageVoices.isNotEmpty() && !piperBusy)) {
+                    enabled = when (provider) {
+                        "piper" -> languageVoices.isNotEmpty() && !piperBusy
+                        "kokoro" -> kokoroStore.isInstalled() && kokoroLanguageVoices.isNotEmpty()
+                        "supertonic" -> supertonicStore.isInstalled()
+                        "pocket" -> pocketStore.isInstalled() && voiceSamples.hasSample()
+                        else -> selectedSystemVoices.isNotEmpty()
+                    }) {
                     Text(when (provider) {
-                        "pocket" -> settings.pocketVoiceName.ifBlank { "My Voice" }
-                        "supertonic" -> "Speaker ${supertonicVoiceSid + 1}"
-                        "kokoro" -> KokoroVoices.all.firstOrNull { it.id == kokoroVoiceId }?.label ?: "Choose Kokoro voice"
+                        "pocket" -> if (pocketStore.isInstalled()) settings.pocketVoiceName.ifBlank { "My Voice" } else "Generate your personal voice first"
+                        "supertonic" -> if (supertonicStore.isInstalled()) "Speaker ${supertonicVoiceSid + 1}" else "Download voices in Voice Library"
+                        "kokoro" -> if (kokoroStore.isInstalled()) KokoroVoices.all.firstOrNull { it.id == kokoroVoiceId }?.label ?: "Choose Kokoro voice" else "Download voices in Voice Library"
                         "piper" -> languageVoices.firstOrNull { it.id == piperVoiceId }?.let {
                             "${it.name} — ${it.quality}, ${it.sizeLabel}"
-                        } ?: "Choose offline voice"
+                        } ?: "Download a voice in Voice Library"
                         else -> selectedSystemVoices.firstOrNull { it.name == settings.systemVoiceName }?.name
                             ?: selectedSystemVoices.firstOrNull()?.name ?: "Choose installed voice"
                     })
@@ -885,6 +891,7 @@ class MainActivity : ComponentActivity() {
                                 onClick = {
                                     supertonicVoiceSid = sid
                                     settings.supertonicVoiceSid = sid
+                                    settings.setVoiceForLanguage("supertonic", supertonicLanguage, sid.toString())
                                     voiceMenuExpanded = false
                                 },
                                 trailingIcon = {
@@ -909,13 +916,10 @@ class MainActivity : ComponentActivity() {
                                 onClick = {
                                     voiceMenuExpanded = false
                                     kokoroVoiceId = item.id
-                                    if (kokoroStore.isInstalled()) {
-                                        settings.kokoroVoiceId = item.id
-                                        provider = "kokoro"; settings.provider = "kokoro"
-                                        kokoroMessage = "Kokoro is ready for offline speech."
-                                    } else {
-                                        kokoroVoiceId = item.id; settings.kokoroVoiceId = item.id; provider = "kokoro"; settings.provider = "kokoro"
-                                    }
+                                    settings.kokoroVoiceId = item.id
+                                    settings.setVoiceForLanguage("kokoro", item.locale, item.id)
+                                    provider = "kokoro"; settings.provider = "kokoro"
+                                    kokoroMessage = "This voice is selected for this language."
                                 },
                                 trailingIcon = {
                                     TextButton(onClick = {
@@ -938,7 +942,10 @@ class MainActivity : ComponentActivity() {
                                 text = { Text("${item.name}, ${item.quality} quality, ${item.sizeLabel}") },
                                 onClick = {
                                     voiceMenuExpanded = false
-                                    piperVoiceId = item.id; settings.piperVoiceId = item.id; provider = "piper"; settings.provider = "piper"
+                                    piperVoiceId = item.id
+                                    settings.piperVoiceId = item.id
+                                    settings.setVoiceForLanguage("piper", item.locale, item.id)
+                                    provider = "piper"; settings.provider = "piper"
                                 },
                                 trailingIcon = {
                                     TextButton(onClick = {
@@ -960,6 +967,7 @@ class MainActivity : ComponentActivity() {
                                 text = { Text(item.name) },
                                 onClick = {
                                     settings.systemVoiceName = item.name
+                                    settings.setVoiceForLanguage("system", systemLanguage, item.name)
                                     voiceMenuExpanded = false
                                 },
                                 trailingIcon = {
@@ -973,6 +981,13 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+            Text("Currently in use: " + when (provider) {
+                "piper" -> languageVoices.firstOrNull { it.id == settings.voiceForLanguage("piper", piperLanguage).ifBlank { piperVoiceId } }?.name ?: "No downloaded voice selected for this language"
+                "kokoro" -> KokoroVoices.all.firstOrNull { it.id == settings.voiceForLanguage("kokoro", kokoroLanguage).ifBlank { kokoroVoiceId } }?.label ?: "No voice selected for this language"
+                "supertonic" -> "Speaker ${(settings.voiceForLanguage("supertonic", supertonicLanguage).toIntOrNull() ?: supertonicVoiceSid) + 1}"
+                "pocket" -> settings.pocketVoiceName
+                else -> settings.voiceForLanguage("system", systemLanguage).ifBlank { settings.systemVoiceName.ifBlank { "Phone default voice" } }
+            })
             if (provider == "pocket") {
                 Text("Your personal voice is generated on this phone. The recording is not sent to an online service.")
             }
