@@ -44,7 +44,7 @@ class KittenTtsModelStore(context: Context) {
             client.newCall(request).execute().use { response ->
                 check(response.isSuccessful) { "The Kitten voice model could not be downloaded. Please try again." }
                 val body = response.body ?: error("The Kitten voice download was empty.")
-                val total = body.contentLength()
+                val total = body.contentLength().takeIf { it > 0L } ?: EXPECTED_ARCHIVE_BYTES
                 require(total in MIN_ARCHIVE_BYTES..MAX_ARCHIVE_BYTES) {
                     "The Kitten voice download has an unexpected size. Please refresh and try again."
                 }
@@ -127,6 +127,7 @@ class KittenTtsModelStore(context: Context) {
         private const val MODEL_URL =
             "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kitten-nano-en-v0_2-fp16.tar.bz2"
         private const val MIN_FREE_SPACE_BYTES = 160L * 1024L * 1024L
+        private const val EXPECTED_ARCHIVE_BYTES = 26_586_708L
         private const val MIN_ARCHIVE_BYTES = 10L * 1024L * 1024L
         private const val MAX_ARCHIVE_BYTES = 100L * 1024L * 1024L
         private const val MAX_EXTRACTED_BYTES = 150L * 1024L * 1024L
