@@ -15,4 +15,19 @@ class Settings(ctx: Context) {
     var blockEmojis: Boolean get() = sp.getBoolean("emoji", true); set(v) = sp.edit().putBoolean("emoji", v).apply()
     var blockSymbols: Boolean get() = sp.getBoolean("symbols", false); set(v) = sp.edit().putBoolean("symbols", v).apply()
     var replacements: String get() = sp.getString("repl", "")!!; set(v) = sp.edit().putString("repl", v).apply() // lines: from=to
+    var numberMode: String get() = sp.getString("numberMode", "automatic")!!; set(v) = sp.edit().putString("numberMode", v).apply()
+    var speechRateMode: String get() = sp.getString("speechRateMode", "talkback")!!; set(v) = sp.edit().putString("speechRateMode", v).apply()
+    var customRateEnabled: Boolean get() = sp.getBoolean("customRateEnabled", false); set(v) = sp.edit().putBoolean("customRateEnabled", v).apply()
+    var customPitchEnabled: Boolean get() = sp.getBoolean("customPitchEnabled", false); set(v) = sp.edit().putBoolean("customPitchEnabled", v).apply()
+    var performanceMode: String get() = sp.getString("performanceMode", "auto")!!; set(v) = sp.edit().putString("performanceMode", v).apply()
+    var downloadedVoiceRate: Float
+        get() = sp.getFloat("voiceRate:${piperVoiceId}", 1f)
+        set(v) = sp.edit().putFloat("voiceRate:${piperVoiceId}", v).apply()
+    var downloadedVoicePitch: Float
+        get() = sp.getFloat("voicePitch:${piperVoiceId}", 1f)
+        set(v) = sp.edit().putFloat("voicePitch:${piperVoiceId}", v).apply()
+    fun rateForVoice(voiceId: String): Float = sp.getFloat("voiceRate:$voiceId", 1f)
+    fun pitchForVoice(voiceId: String): Float = sp.getFloat("voicePitch:$voiceId", 1f)
+    fun setRateForVoice(voiceId: String, value: Float) = sp.edit().putFloat("voiceRate:$voiceId", value).apply()
+    fun setPitchForVoice(voiceId: String, value: Float) = sp.edit().putFloat("voicePitch:$voiceId", value).apply()
 }
