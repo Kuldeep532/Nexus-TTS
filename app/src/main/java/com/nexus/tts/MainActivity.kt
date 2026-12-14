@@ -259,7 +259,7 @@ class MainActivity : ComponentActivity() {
             "supertonic" -> "supertonic:$supertonicVoiceSid"
             "kitten" -> "kitten:$kittenVoiceSid"
             "system" -> settings.systemVoiceName.ifBlank { "system:default" }
-            else -> voice
+            else -> "system:default"
         }
         LaunchedEffect(activeVoiceKey) {
             if (activeVoiceKey.isNotBlank()) {
