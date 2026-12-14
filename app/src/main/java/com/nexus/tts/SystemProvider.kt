@@ -46,8 +46,9 @@ class SystemProvider(
 
             val requestedLocale = Locale.forLanguageTag(lang.ifBlank { "en-US" })
             val requestedVoice = voiceName()
-            val matchingVoice = tts.voices?.firstOrNull { it.name == requestedVoice }
-                ?: tts.voices?.firstOrNull {
+            val matchingVoice = tts.voices?.firstOrNull {
+                it.name == requestedVoice && it.locale.language.equals(requestedLocale.language, true)
+            } ?: tts.voices?.firstOrNull {
                     it.locale.language.equals(requestedLocale.language, true) &&
                         (requestedLocale.country.isBlank() ||
                             it.locale.country.equals(requestedLocale.country, true))
