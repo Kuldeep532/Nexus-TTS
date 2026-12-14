@@ -19,7 +19,7 @@ class Settings(ctx: Context) {
     var blockEmojis: Boolean get() = sp.getBoolean("emoji", true); set(v) = sp.edit().putBoolean("emoji", v).apply()
     var blockSymbols: Boolean get() = sp.getBoolean("symbols", false); set(v) = sp.edit().putBoolean("symbols", v).apply()
     var symbolMode: String
-        get() = sp.getString("symbolMode", if (blockSymbols) "basic" else "all") ?: "all"
+        get() = when (sp.getString("symbolMode", if (blockSymbols) "some" else "all")) { "basic" -> "some"; "standard" -> "most"; else -> sp.getString("symbolMode", "all") ?: "all" }
         set(v) { sp.edit().putString("symbolMode", v).putBoolean("symbols", v != "all").apply() }
     var replacements: String get() = sp.getString("repl", "")!!; set(v) = sp.edit().putString("repl", v).apply() // lines: from=to
     var numberMode: String get() = sp.getString("numberMode", "automatic")!!; set(v) = sp.edit().putString("numberMode", v).apply()
@@ -27,6 +27,8 @@ class Settings(ctx: Context) {
     var customRateEnabled: Boolean get() = sp.getBoolean("customRateEnabled", false); set(v) = sp.edit().putBoolean("customRateEnabled", v).apply()
     var customPitchEnabled: Boolean get() = sp.getBoolean("customPitchEnabled", true); set(v) = sp.edit().putBoolean("customPitchEnabled", v).apply()
     var performanceMode: String get() = sp.getString("performanceMode", "auto")!!; set(v) = sp.edit().putString("performanceMode", v).apply()
+    var otherLanguageBehavior: String get() = sp.getString("otherLanguageBehavior", "primary")!!; set(v) = sp.edit().putString("otherLanguageBehavior", v).apply()
+    var samplingRate: Int get() = sp.getInt("samplingRate", 24000); set(v) = sp.edit().putInt("samplingRate", v.coerceIn(16000, 48000)).apply()
     var languageDetectionEnabled: Boolean get() = sp.getBoolean("languageDetectionEnabled", true); set(v) = sp.edit().putBoolean("languageDetectionEnabled", v).apply()
     var languageMode: String get() = sp.getString("languageMode", "mixed")!!; set(v) = sp.edit().putString("languageMode", v).apply()
     var preferredLanguage: String get() = sp.getString("preferredLanguage", "en")!!; set(v) = sp.edit().putString("preferredLanguage", v).apply()
