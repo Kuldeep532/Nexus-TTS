@@ -414,7 +414,7 @@ class MainActivity : ComponentActivity() {
                                 TextButton(onClick = {
                                     provider = "supertonic"; settings.provider = "supertonic"
                                     settingsTab = false; generateVoiceTab = false; downloadsTab = false
-                                }) { Text("Use these voices") }
+                                }) { Text("Play a voice") }
                                 TextButton(onClick = {
                                     supertonicStore.delete()
                                     if (settings.provider == "supertonic") { settings.provider = "system"; provider = "system" }
@@ -446,7 +446,7 @@ class MainActivity : ComponentActivity() {
                                     kokoroStore.delete()
                                     if (settings.provider == "kokoro") { settings.provider = "system"; provider = "system" }
                                     kokoroMessage = "Kokoro voices were removed from this phone."
-                                }) { Text("Remove") }
+                                }) { Text("Delete shared model") }
                             }
                         }
                     }
@@ -491,7 +491,7 @@ class MainActivity : ComponentActivity() {
                                     piperVoiceId = model.id; settings.piperVoiceId = model.id
                                     provider = "piper"; settings.provider = "piper"
                                     settingsTab = false; generateVoiceTab = false; downloadsTab = false
-                                }) { Text("Use this voice") }
+                                }) { Text("Play this voice") }
                                 TextButton(onClick = {
                                     selectedDownloadedVoice = model
                                     voiceRateEdit = settings.rateForVoice(model.id)
