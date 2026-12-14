@@ -265,6 +265,14 @@ class MainActivity : ComponentActivity() {
                 else -> id
             }
         }
+        val canPreviewVoice = when (provider) {
+            "piper" -> piperVoices.firstOrNull { it.id == piperVoiceId && it.locale == piperLanguage }?.let { piperStore.isInstalled(it) } == true
+            "kokoro" -> kokoroStore.isInstalled()
+            "supertonic" -> supertonicStore.isInstalled()
+            "kitten" -> kittenStore.isInstalled()
+            "pocket" -> pocketStore.isInstalled() && voiceSamples.hasSample()
+            else -> true
+        }
         val activeVoiceKey = when (provider) {
             "piper" -> piperVoiceId
             "kokoro" -> kokoroVoiceId
@@ -1291,7 +1299,9 @@ class MainActivity : ComponentActivity() {
             }
             if (activeVoiceKey.isNotBlank()) {
                 OutlinedButton(
+                    enabled = canPreviewVoice,
                     onClick = {
+                        runCatching {
                         testEngine?.stop()
                         testEngine?.shutdown()
                         speechPlaying = false
@@ -1338,6 +1348,12 @@ class MainActivity : ComponentActivity() {
                                 speechStatus = "आवाज़ शुरू नहीं हो सकी।"
                             }
                         }, packageName)
+                        }.onFailure {
+                            speechPlaying = false
+                            speechStatus = "Preview could not start. Please select the voice again."
+                            runCatching { testEngine?.shutdown() }
+                            testEngine = null
+                        }
                     },
                     modifier = Modifier.wrapContentWidth()
                 ) { Text(if (speechPlaying) "Playing" else "Preview Voice") }
