@@ -7,6 +7,8 @@ import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.core.Delegate
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.collect
 
 /** On-device Kokoro synthesis using Google's official MediaPipe Tasks Audio API. */
 class KokoroProvider(
@@ -35,20 +37,26 @@ class KokoroProvider(
 
         return try {
             val engine = getEngine(rate)
-            val result = engine.synthesize(text, SynthesisOptions(voiceId, null))
-            if (isCancelled()) return false
-            val samples = result.samples
-            if (samples.isEmpty()) return false
-            sink.start((result.sampleRateHz * pitch.coerceIn(0.7f, 1.4f)).toInt(), 1)
-            val pcm = toPcm16(samples, volume.coerceIn(0f, 2f))
-            var offset = 0
-            val chunkLimit = 32 * 1024
-            while (offset < pcm.size && !isCancelled()) {
-                val count = minOf(chunkLimit, pcm.size - offset)
-                sink.write(pcm, offset, count)
-                offset += count
+            var audioStarted = false
+            var audioWritten = false
+            runBlocking {
+                engine.synthesizeStream(text, SynthesisOptions(voiceId, null)).collect { chunk ->
+                    if (isCancelled()) {
+                        engine.cancel()
+                    } else {
+                        if (!audioStarted) {
+                            sink.start((chunk.sampleRateHz * pitch.coerceIn(0.7f, 1.4f)).toInt(), 1)
+                            audioStarted = true
+                        }
+                        val pcm = toPcm16(chunk.samples, volume.coerceIn(0f, 2f))
+                        if (pcm.isNotEmpty()) {
+                            sink.write(pcm, 0, pcm.size)
+                            audioWritten = true
+                        }
+                    }
+                }
             }
-            !isCancelled() && offset == pcm.size
+            !isCancelled() && audioWritten
         } catch (_: Exception) {
             false
         }
