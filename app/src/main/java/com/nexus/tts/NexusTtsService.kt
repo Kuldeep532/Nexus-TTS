@@ -11,6 +11,8 @@ class NexusTtsService : TextToSpeechService() {
     private lateinit var edge: VoiceProvider
     private lateinit var system: VoiceProvider
     private lateinit var piper: SherpaPiperProvider
+    private lateinit var kokoro: KokoroProvider
+    private lateinit var kokoroStore: KokoroModelStore
     private var lang = "eng"
     private var country = "USA"
 
@@ -20,6 +22,8 @@ class NexusTtsService : TextToSpeechService() {
         edge = EdgeProvider { s.edgeVoice }
         system = SystemProvider(this, { s.systemEngine }, { s.systemVoiceName })
         piper = SherpaPiperProvider(this) { s.piperVoiceId }
+        kokoroStore = KokoroModelStore(this)
+        kokoro = KokoroProvider(this, kokoroStore) { s.kokoroVoiceId }
     }
 
     private fun installedPiperVoiceIds(): List<String> {
@@ -42,6 +46,9 @@ class NexusTtsService : TextToSpeechService() {
             locale.isO3Language == requested || locale.language.equals(requested, true)
         }
         if (edgeMatch) return true
+        if (kokoroStore.isInstalled() && KokoroVoices.all.any {
+            Locale.forLanguageTag(it.locale).language.equals(requested, true)
+        }) return true
 
         return installedPiperVoiceIds().any { id ->
             val locale = localeForPiper(id)
@@ -85,7 +92,10 @@ class NexusTtsService : TextToSpeechService() {
                 emptySet()
             )
         }
-        return onlineVoices + offlineVoices
+        val kokoroVoices = if (kokoroStore.isInstalled()) KokoroVoices.all.map {
+            Voice("kokoro:${it.id}", Locale.forLanguageTag(it.locale), Voice.QUALITY_HIGH, Voice.LATENCY_NORMAL, false, emptySet())
+        } else emptyList()
+        return onlineVoices + offlineVoices + kokoroVoices
     }
 
     override fun onGetDefaultVoiceNameFor(l: String, c: String?, v: String?): String {
@@ -94,6 +104,11 @@ class NexusTtsService : TextToSpeechService() {
             localeForPiper(it).language.equals(locale.language, true)
         }
         if (piperVoice != null) return "piper:$piperVoice"
+        if (kokoroStore.isInstalled()) {
+            KokoroVoices.all.firstOrNull { Locale.forLanguageTag(it.locale).language == locale.language }?.let {
+                return "kokoro:${it.id}"
+            }
+        }
         return Voices.edge.firstOrNull {
             Locale.forLanguageTag(it.locale).language.equals(locale.language, true)
         }?.name ?: s.edgeVoice
@@ -101,6 +116,15 @@ class NexusTtsService : TextToSpeechService() {
 
     override fun onLoadVoice(name: String?): Int {
         if (name.isNullOrBlank()) return TextToSpeech.ERROR
+        if (name.startsWith("kokoro:")) {
+            val id = name.removePrefix("kokoro:")
+            if (kokoroStore.isInstalled() && KokoroVoices.all.any { it.id == id }) {
+                s.kokoroVoiceId = id
+                s.provider = "kokoro"
+                return TextToSpeech.SUCCESS
+            }
+            return TextToSpeech.ERROR
+        }
         if (name.startsWith("piper:")) {
             val id = name.removePrefix("piper:")
             if (id in installedPiperVoiceIds()) {
@@ -121,16 +145,19 @@ class NexusTtsService : TextToSpeechService() {
     override fun onIsValidVoiceName(name: String?): Int =
         if (name != null && (
             Voices.edge.any { it.name == name } ||
+                (name.startsWith("kokoro:") && kokoroStore.isInstalled() && KokoroVoices.all.any { it.id == name.removePrefix("kokoro:") }) ||
                 (name.startsWith("piper:") && name.removePrefix("piper:") in installedPiperVoiceIds())
             )
         ) TextToSpeech.SUCCESS else TextToSpeech.ERROR
 
     override fun onStop() {
         cancelled = true
+        if (::kokoro.isInitialized) kokoro.cancel()
     }
 
     override fun onDestroy() {
         piper.release()
+        if (::kokoro.isInitialized) kokoro.release()
         super.onDestroy()
     }
 
@@ -186,6 +213,7 @@ class NexusTtsService : TextToSpeechService() {
 
         val selectedProvider = when (s.provider) {
             "piper" -> piper
+            "kokoro" -> kokoro
             "system" -> system
             else -> edge
         }
