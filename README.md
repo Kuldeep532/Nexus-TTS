@@ -1,47 +1,40 @@
 # Nexus TTS
 
-Nexus TTS is an Android text-to-speech engine focused on screen-reader speech.
+Nexus TTS is an Android text-to-speech engine focused on accessible screen-reader speech.
 
-## Current implementation
+## Speech sources
 
-- Piper offline voice catalog from the official sherpa-onnx model release.
-- On-demand Piper model download and safe extraction into app-private storage.
-- Piper speech synthesis through the official Sherpa-ONNX Android library and Piper phonemizer.
-- Piper voice choices are grouped by language. Selecting a voice downloads it if needed and activates it automatically.
-- Online Edge Read Aloud voices (unofficial integration; requires internet).
-- Forwarding to another installed Android text-to-speech engine.
-- Speech rate, pitch, volume, emoji/symbol filtering, and pronunciation replacements.
+- **Piper offline:** Sherpa-ONNX Piper voice packages are listed from the official Sherpa-ONNX model release. A selected voice is downloaded on demand into app-private storage and can then speak offline.
+- **Installed Android engine:** Forwards speech to an installed Android TTS engine. This is the supported route for Microsoft voices when an official Microsoft Android TTS engine is installed and provides those voices on the device.
+- **Microsoft Edge Read Aloud compatibility:** The current source contains an unofficial online Edge Read Aloud connection. It is not a Microsoft-supported SDK or product integration. It must not be described as an official Microsoft service, and it must not be used as a substitute for Microsoft Embedded Speech approval or licensed model access.
 
-## Build an APK
+## Microsoft licensing and access
 
-1. Open the **Actions** tab in this repository.
-2. Select **Build Nexus TTS APK**.
-3. Press **Run workflow** on the `main` branch.
-4. When the run finishes, open it and download the `Nexus-TTS-debug-apk` artifact.
-5. Install the APK on your Android phone.
-
-The workflow runs only when started manually. It downloads the official Sherpa-ONNX Android library during that build; the library is not committed into this repository. The APK currently packages 64-bit and 32-bit ARM native libraries.
+Microsoft Embedded Speech SDK access and model packages are subject to Microsoft's approval and licensing process. This repository does not include Microsoft Embedded Speech model files, credentials, or a bypass for restricted access. Only Microsoft SDKs and model packages obtained through Microsoft's authorized process may be added.
 
 ## Piper offline voice notes
 
-- The voice list and model packages are downloaded from the official sherpa-onnx release.
-- Voice models are downloaded only when selected; they are not bundled into the APK.
-- Model packages are stored privately inside the app and can be removed by clearing the app's data or uninstalling the app.
+- The catalog and model archives are obtained from the official sherpa-onnx release.
+- Models are downloaded only after a user selects a voice; they are not bundled into the APK.
+- Model packages are stored privately inside the app and can be removed by clearing app data or uninstalling the app.
 - The downloader checks package size, available storage, archive paths, and required model/token files before marking a voice installed.
-- Each voice model has its own license. Check the individual model license before using or redistributing a model; the Sherpa-ONNX code license does not automatically apply to every voice model.
+- Each voice model has its own license. Review the individual model license before using or redistributing a model.
 - Piper's native pitch control is not currently available. Speech rate and volume are applied by the Piper provider.
 
-## Microsoft voice compliance
+## Build an APK
 
-The Edge Read Aloud option is an unofficial online integration. It is not Microsoft's supported offline SDK and is not presented as an official Microsoft product integration.
+1. Open the Actions tab in this repository.
+2. Select Build Nexus TTS APK.
+3. Choose Run workflow on the main branch.
+4. When the run finishes, download the Nexus-TTS-debug-apk artifact.
 
-Microsoft Embedded Speech access is limited and model packages are provided through Microsoft's approval and licensing process. Nexus TTS must use the official SDK and approved model files only. No Microsoft offline model is bundled or redistributed in this project.
+The workflow is manual-only and downloads the official Sherpa-ONNX Android library during the build. The library is not committed into this repository. The APK currently targets 64-bit and 32-bit ARM devices.
 
 ## Verification status
 
-The new Piper downloader, native runtime connection, and Android service routing have been added to the source. However, an APK build and physical-device/TalkBack test have not yet been run. Do not treat the feature as verified until the manual GitHub Actions build succeeds and the installed engine is tested on an Android phone.
+Source code is present for the Piper catalog, on-demand downloader, Sherpa-ONNX runtime integration, Android TTS service, installed-engine forwarding, and settings UI. A successful APK build and physical-device/TalkBack test have not been confirmed. Do not treat the implementation as production-verified until the manual GitHub Actions build succeeds and the installed engine is tested on a phone.
 
 ## Android project
 
-- Application ID: `com.nexus.tts`
+- Application ID: com.nexus.tts
 - Minimum Android version: Android 7.0 (API 24)
