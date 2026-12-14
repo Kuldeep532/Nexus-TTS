@@ -72,7 +72,6 @@ class MainActivity : ComponentActivity() {
         var supertonicLanguage by remember { mutableStateOf(settings.supertonicLanguage) }
         var supertonicBusy by remember { mutableStateOf(false) }
         var supertonicMessage by remember { mutableStateOf(if (supertonicStore.isInstalled()) "Multilingual voices are ready on this phone." else "Download the multilingual voice pack to use these voices offline.") }
-        var permissionChoice by remember { mutableStateOf("not_confirmed") }
         var speechRateMenuExpanded by remember { mutableStateOf(false) }
         var voiceProfileName by remember { mutableStateOf(settings.pocketVoiceName) }
         var voiceSampleReady by remember { mutableStateOf(voiceSamples.hasSample()) }
@@ -255,14 +254,14 @@ class MainActivity : ComponentActivity() {
                     label = { Text("Pronunciation replacements") }, supportingText = { Text("One rule per line: word=replacement") },
                     modifier = Modifier.fillMaxWidth(), minLines = 3)
                 Text("Custom speed and pitch settings apply to supported downloaded voices. Other phone voices use their own settings.")
-                Text("Performance mode", style = MaterialTheme.typography.titleMedium)
+                Text("Phone performance", style = MaterialTheme.typography.titleMedium)
                 var performanceMenuExpanded by remember { mutableStateOf(false) }
                 Box {
                     OutlinedButton(onClick = { performanceMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(when (performanceMode) { "mix" -> "Mix"; "all" -> "All"; "optimize" -> "Optimize"; else -> "Auto" })
+                        Text(when (performanceMode) { "mix" -> "Balanced"; "all" -> "Faster speech"; "optimize" -> "Save battery and memory"; else -> "Recommended" })
                     }
                     DropdownMenu(expanded = performanceMenuExpanded, onDismissRequest = { performanceMenuExpanded = false }) {
-                        listOf("auto" to "Auto", "mix" to "Mix", "all" to "All", "optimize" to "Optimize").forEach { (value, label) ->
+                        listOf("auto" to "Recommended", "mix" to "Balanced", "all" to "Faster speech", "optimize" to "Save battery and memory").forEach { (value, label) ->
                             DropdownMenuItem(text = { Text(label) }, onClick = { performanceMode = value; settings.performanceMode = value; performanceMenuExpanded = false })
                         }
                     }
@@ -719,7 +718,7 @@ class MainActivity : ComponentActivity() {
                                                 }
                                             })
                                             val selectedLocale = when (provider) {
-                                                "piper" -> piperVoiceId.substringAfter("vits-piper-", piperLanguage)
+                                                "piper" -> piperLanguage
                                                 "kokoro" -> kokoroLanguage
                                                 "pocket" -> "en-US"
                                                 "supertonic" -> supertonicLanguage
