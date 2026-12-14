@@ -466,7 +466,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 Text("These options apply to speech generated through Nexus TTS.")
-                Text("The speed and pitch sliders on the Voice screen are saved separately for each selected voice.")
+                Text("Voice speed and pitch are saved separately for each selected voice.")
                 Text("Phone performance", style = MaterialTheme.typography.titleMedium)
                 var performanceMenuExpanded by remember { mutableStateOf(false) }
                 Box {
