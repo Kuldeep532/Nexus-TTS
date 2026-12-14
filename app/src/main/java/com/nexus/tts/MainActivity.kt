@@ -71,6 +71,7 @@ class MainActivity : ComponentActivity() {
         var systemLanguage by remember { mutableStateOf(settings.systemLanguage) }
         val systemVoices = remember { mutableStateListOf<android.speech.tts.Voice>() }
         var settingsTab by remember { mutableStateOf(false) }
+        var settingsPage by remember { mutableStateOf("menu") }
         var managedVoiceId by remember { mutableStateOf("") }
         var managedVoiceTitle by remember { mutableStateOf("") }
         var managedVoiceLanguage by remember { mutableStateOf("") }
@@ -371,6 +372,21 @@ class MainActivity : ComponentActivity() {
                     if (managedVoiceActive) Text("Choose another voice before deleting the voice currently in use.")
                     TextButton(onClick = { managedVoiceId = "" }) { Text("Back to Settings") }
                 } else {
+                if (settingsPage == "menu") {
+                    Text("Settings", style = MaterialTheme.typography.headlineSmall)
+                    Text("Choose a section. Each section opens on its own screen.")
+                    OutlinedButton(onClick = { settingsPage = "speech" }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Speech and reading settings")
+                    }
+                    OutlinedButton(onClick = { settingsPage = "voices" }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Downloaded voice management")
+                    }
+                    OutlinedButton(onClick = { settingsPage = "about" }, modifier = Modifier.fillMaxWidth()) {
+                        Text("App information")
+                    }
+                } else {
+                    TextButton(onClick = { settingsPage = "menu" }) { Text("Back to Settings") }
+                    if (settingsPage == "speech") {
                 Text("Speech and Number Controls", style = MaterialTheme.typography.titleLarge)
                 Text("Number reading style", style = MaterialTheme.typography.titleMedium)
                 var numberMenuExpanded by remember { mutableStateOf(false) }
@@ -451,6 +467,8 @@ class MainActivity : ComponentActivity() {
                     else -> "Automatically chooses balanced settings for your phone."
                 })
                 SliderSetting("Speech volume", volume, 0f..1f) { volume = it; settings.volume = it }
+                    }
+                    if (settingsPage == "voices") {
                 Text("Downloaded voices", style = MaterialTheme.typography.titleLarge)
                 Text("Manage voices saved on this phone. A voice currently selected for speech cannot be deleted until you choose another voice.")
                 val savedPiper = piperVoices.filter { piperStore.isInstalled(it) }
@@ -564,6 +582,8 @@ class MainActivity : ComponentActivity() {
                     }
                     if (active) Text("Please change TTS or voice first.")
                 }
+                    }
+                    if (settingsPage == "about") {
                 Text("App Information", style = MaterialTheme.typography.titleLarge)
                 Text("Nexus TTS")
                 Text("Version 1.0")
@@ -572,6 +592,8 @@ class MainActivity : ComponentActivity() {
                 }
                 Text("Developed by Kuldeep Kumar Yadav")
                 Text("Operated by Kuldeep Digital Services")
+                    }
+                }
                 }
             } else if (generateVoiceTab) {
                 Text("Generate your own voice", style = MaterialTheme.typography.headlineSmall)
@@ -1258,7 +1280,7 @@ class MainActivity : ComponentActivity() {
               )
               NavigationBarItem(
                   selected = settingsTab,
-                  onClick = { settingsTab = true; generateVoiceTab = false; downloadsTab = false },
+                  onClick = { settingsTab = true; settingsPage = "menu"; managedVoiceId = ""; generateVoiceTab = false; downloadsTab = false },
                   icon = { Text("SET") },
                   label = { Text("Settings") }
               )
