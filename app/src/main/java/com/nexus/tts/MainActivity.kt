@@ -877,38 +877,101 @@ class MainActivity : ComponentActivity() {
                 }
                 DropdownMenu(expanded = voiceMenuExpanded, onDismissRequest = { voiceMenuExpanded = false }) {
                     when (provider) {
-                        "pocket" -> DropdownMenuItem(text = { Text(settings.pocketVoiceName.ifBlank { "My Voice" }) }, onClick = { voiceMenuExpanded = false })
+                        "pocket" -> DropdownMenuItem(
+                            text = { Text(settings.pocketVoiceName.ifBlank { "My Voice" }) },
+                            onClick = { voiceMenuExpanded = false },
+                            trailingIcon = { TextButton(onClick = { playLocalVoiceSample("pocket:custom", "en-US") }) { Text("Test") } }
+                        )
                         "supertonic" -> (0..9).forEach { sid ->
-                            DropdownMenuItem(text = { Text("Speaker ${sid + 1}") }, onClick = {
-                                supertonicVoiceSid = sid
-                                settings.supertonicVoiceSid = sid
-                                voiceMenuExpanded = false
-                            })
+                            DropdownMenuItem(
+                                text = { Text("Speaker ${sid + 1}") },
+                                onClick = {
+                                    supertonicVoiceSid = sid
+                                    settings.supertonicVoiceSid = sid
+                                    voiceMenuExpanded = false
+                                },
+                                trailingIcon = {
+                                    TextButton(onClick = {
+                                        if (supertonicStore.isInstalled()) {
+                                            supertonicVoiceSid = sid
+                                            settings.supertonicVoiceSid = sid
+                                            playLocalVoiceSample("supertonic:$sid", supertonicLanguage)
+                                        } else {
+                                            startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
+                                                "https://k2-fsa.github.io/sherpa/onnx/tts/all/English/supertonic-3-en.html#speaker-$sid"
+                                            )))
+                                        }
+                                    }) { Text("Test") }
+                                }
+                            )
                         }
                         "kokoro" -> kokoroLanguageVoices.forEach { item ->
-                            DropdownMenuItem(text = { Text(item.label) }, onClick = {
-                                voiceMenuExpanded = false
-                                kokoroVoiceId = item.id
-                                if (kokoroStore.isInstalled()) {
-                                    settings.kokoroVoiceId = item.id
-                                    provider = "kokoro"; settings.provider = "kokoro"
-                                    kokoroMessage = "Kokoro is ready for offline speech."
-                                } else {
-                                    pendingKokoroVoiceId = item.id
+                            val sid = KokoroVoices.all.indexOfFirst { it.id == item.id }
+                            DropdownMenuItem(
+                                text = { Text(item.label) },
+                                onClick = {
+                                    voiceMenuExpanded = false
+                                    kokoroVoiceId = item.id
+                                    if (kokoroStore.isInstalled()) {
+                                        settings.kokoroVoiceId = item.id
+                                        provider = "kokoro"; settings.provider = "kokoro"
+                                        kokoroMessage = "Kokoro is ready for offline speech."
+                                    } else {
+                                        pendingKokoroVoiceId = item.id
+                                    }
+                                },
+                                trailingIcon = {
+                                    TextButton(onClick = {
+                                        if (kokoroStore.isInstalled()) {
+                                            kokoroVoiceId = item.id
+                                            settings.kokoroVoiceId = item.id
+                                            playLocalVoiceSample("kokoro:${item.id}", item.locale)
+                                        } else {
+                                            startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
+                                                "https://k2-fsa.github.io/sherpa/onnx/tts/all/Chinese-English/kokoro-multi-lang-v1_0.html#speaker-$sid"
+                                            )))
+                                        }
+                                    }) { Text("Test") }
                                 }
-                            })
+                            )
                         }
                         "piper" -> languageVoices.forEach { item ->
-                            DropdownMenuItem(text = { Text("${item.name}, ${item.quality} quality, ${item.sizeLabel}") }, onClick = {
-                                voiceMenuExpanded = false
-                                pendingPiperVoice = item
-                            })
+                            val folder = java.util.Locale.forLanguageTag(item.locale).getDisplayLanguage(java.util.Locale.ENGLISH)
+                            DropdownMenuItem(
+                                text = { Text("${item.name}, ${item.quality} quality, ${item.sizeLabel}") },
+                                onClick = {
+                                    voiceMenuExpanded = false
+                                    pendingPiperVoice = item
+                                },
+                                trailingIcon = {
+                                    TextButton(onClick = {
+                                        if (piperStore.isInstalled(item)) {
+                                            piperVoiceId = item.id
+                                            settings.piperVoiceId = item.id
+                                            playLocalVoiceSample("piper:${item.id}", item.locale)
+                                        } else {
+                                            startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
+                                                "https://k2-fsa.github.io/sherpa/onnx/tts/all/$folder/vits-piper-${item.id}.html"
+                                            )))
+                                        }
+                                    }) { Text("Test") }
+                                }
+                            )
                         }
                         else -> selectedSystemVoices.forEach { item ->
-                            DropdownMenuItem(text = { Text(item.name) }, onClick = {
-                                settings.systemVoiceName = item.name
-                                voiceMenuExpanded = false
-                            })
+                            DropdownMenuItem(
+                                text = { Text(item.name) },
+                                onClick = {
+                                    settings.systemVoiceName = item.name
+                                    voiceMenuExpanded = false
+                                },
+                                trailingIcon = {
+                                    TextButton(onClick = {
+                                        settings.systemVoiceName = item.name
+                                        playLocalVoiceSample("system:default", item.locale.toLanguageTag())
+                                    }) { Text("Test") }
+                                }
+                            )
                         }
                     }
                 }
