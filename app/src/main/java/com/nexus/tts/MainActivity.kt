@@ -428,6 +428,7 @@ class MainActivity : ComponentActivity() {
         label: String,
         value: Float,
         range: ClosedFloatingPointRange<Float>,
+        enabled: Boolean = true,
         onChange: (Float) -> Unit
     ) {
         Column {
@@ -436,6 +437,7 @@ class MainActivity : ComponentActivity() {
                 value = value,
                 onValueChange = onChange,
                 valueRange = range,
+                enabled = enabled,
                 modifier = Modifier.semantics { contentDescription = label }
             )
         }
