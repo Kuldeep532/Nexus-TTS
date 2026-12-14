@@ -39,6 +39,10 @@ class KokoroProvider(
      */
     fun warmUp(rate: Float = 1f) {
         if (!modelStore.isInstalled() || task != null || warming) return
+        val activityManager = appContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val memoryInfo = ActivityManager.MemoryInfo()
+        activityManager.getMemoryInfo(memoryInfo)
+        if (memoryInfo.lowMemory && memoryInfo.availMem < MIN_AVAILABLE_MEMORY) return
         synchronized(lock) {
             if (!modelStore.isInstalled() || task != null || warming) return
             warming = true
@@ -130,7 +134,7 @@ class KokoroProvider(
                 null,
                 safeRate,
                 bucket,
-                appContext.cacheDir.absolutePath
+                File(appContext.filesDir, "kokoro-cache").apply { mkdirs() }.absolutePath
             )
 
             // GPU accelerates Kokoro's vocoder on supported Android devices.
