@@ -737,18 +737,15 @@ class MainActivity : ComponentActivity() {
                     })
                     DropdownMenuItem(text = { Text("Supertonic 3 — Multilingual offline (31 languages)") }, onClick = {
                         provider = "supertonic"; settings.provider = "supertonic"; ttsMenuExpanded = false
-                        if (!supertonicStore.isInstalled()) {
-                            downloadsTab = true; settingsTab = false; generateVoiceTab = false
-                        }
                     })
                     DropdownMenuItem(text = { Text("Pocket TTS — Personal voice") }, onClick = {
                         ttsMenuExpanded = false
-                        if (pocketStore.isInstalled() && voiceSamples.hasSample()) {
+                        if (voiceSamples.hasSample()) {
                             provider = "pocket"; settings.provider = "pocket"
                         } else {
                             settingsTab = false
                             generateVoiceTab = true
-                            pocketMessage = "First upload a permitted voice sample and prepare the offline model here."
+                            pocketMessage = "First add a permitted voice recording. The offline model downloads the first time you use the voice."
                         }
                     })
                     installedEngines.forEach { (packageName, label) ->
