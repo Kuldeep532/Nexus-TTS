@@ -217,7 +217,7 @@ class NexusTtsService : TextToSpeechService() {
         if (name != null && (
             name == "system:default" ||
                 (name.startsWith("kitten:") && (name.removePrefix("kitten:").toIntOrNull() ?: -1) in 0..7 && kittenStore.isInstalled()) ||
-                (name.startsWith("kokoro:") && KokoroVoices.all.any { it.id == name.removePrefix("kokoro:") }) ||
+                (name.startsWith("kokoro:") && KokoroVoices.all.any { it.id == name.removePrefix("kokoro:") })
             )
         ) TextToSpeech.SUCCESS else TextToSpeech.ERROR
 
