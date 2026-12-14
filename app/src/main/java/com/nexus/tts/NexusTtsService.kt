@@ -213,6 +213,7 @@ class NexusTtsService : TextToSpeechService() {
                 s.kokoroVoiceId = id
                 KokoroVoices.all.firstOrNull { it.id == id }?.let { s.setVoiceForLanguage("kokoro", it.locale, id) }
                 s.provider = "kokoro"
+                kokoro.warmUp(s.rateForVoice(id))
                 return TextToSpeech.SUCCESS
             }
             return TextToSpeech.ERROR
