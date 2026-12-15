@@ -67,6 +67,11 @@ class EncryptedWellnessStore(file: File) {
     }
 
     @Synchronized
+    fun clearAll() {
+        writeData(PrivateWellnessData())
+    }
+
+    @Synchronized
     fun delete(date: String) {
         val data = readData()
         writeData(data.copy(wellness = data.wellness.filterNot { it.date == date }))
