@@ -5,17 +5,33 @@ plugins {
 
 android {
     namespace = "com.nexus.nivara"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.nexus.nivara"
         minSdk = 28
-        targetSdk = 34
+        targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        versionCode = (project.findProperty("VERSION_CODE")?.toString()?.toIntOrNull() ?: 1)
+        versionName = project.findProperty("VERSION_NAME")?.toString() ?: "1.0.0"
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = file(System.getenv("NIVARA_KEYSTORE_FILE") ?: "missing-nivara-upload-key.jks")
+            storePassword = System.getenv("NIVARA_KEYSTORE_PASSWORD") ?: ""
+            keyAlias = System.getenv("NIVARA_KEY_ALIAS") ?: "nivara-upload"
+            keyPassword = System.getenv("NIVARA_KEY_PASSWORD") ?: ""
+        }
+    }
+    buildTypes {
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = false
+        }
+    }
     buildFeatures { compose = true }
     composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
     compileOptions {
