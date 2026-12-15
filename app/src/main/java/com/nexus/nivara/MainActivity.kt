@@ -216,6 +216,8 @@ private fun NivaraApp() {
                             theme = theme,
                             onTheme = { theme = it; preferences.edit().putString("theme", it).apply() },
                             lockEnabled = lockManager.isEnabled(),
+                            store = store,
+                            onDataChanged = { refresh() },
                             onSetPin = { pin -> lockManager.setPin(pin); notice = "Your app lock has been enabled." },
                             onDisablePin = { pin ->
                                 val valid = lockManager.verifyPin(pin)
@@ -564,12 +566,90 @@ private fun SettingsScreen(
     theme: String,
     onTheme: (String) -> Unit,
     lockEnabled: Boolean,
+    store: EncryptedWellnessStore,
+    onDataChanged: () -> Unit,
     onSetPin: (CharArray) -> Unit,
     onDisablePin: (CharArray) -> Boolean
 ) {
     var pin by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
     var lockMessage by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var backupPassword by remember { mutableStateOf("") }
+    var pendingBackupPassword by remember { mutableStateOf("") }
+    var backupMessage by remember { mutableStateOf("") }
+    var confirmImport by remember { mutableStateOf(false) }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { uri ->
+        if (uri != null) {
+            val password = pendingBackupPassword
+            scope.launch {
+                try {
+                    val bytes = withContext(Dispatchers.IO) { store.exportEncryptedBackup(password.toCharArray()) }
+                    withContext(Dispatchers.IO) {
+                        val output = context.contentResolver.openOutputStream(uri)
+                            ?: error("The selected location could not be opened.")
+                        output.use { it.write(bytes) }
+                    }
+                    backupMessage = "Your encrypted backup has been saved."
+                } catch (_: Exception) {
+                    backupMessage = "The backup could not be saved. Check the selected location and try again."
+                } finally {
+                    pendingBackupPassword = ""; backupPassword = ""
+                }
+            }
+        } else {
+            pendingBackupPassword = ""
+            backupMessage = "Backup export was cancelled."
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val password = pendingBackupPassword
+            scope.launch {
+                try {
+                    val bytes = withContext(Dispatchers.IO) {
+                        context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                            ?: error("The selected backup could not be opened.")
+                    }
+                    withContext(Dispatchers.IO) { store.importEncryptedBackup(bytes, password.toCharArray()) }
+                    onDataChanged()
+                    backupMessage = "Your encrypted backup has been restored to this phone."
+                } catch (_: Exception) {
+                    backupMessage = "The backup could not be restored. Check the file and password. Your existing records have not been changed."
+                } finally {
+                    pendingBackupPassword = ""; backupPassword = ""
+                }
+            }
+        } else {
+            pendingBackupPassword = ""
+            backupMessage = "Backup import was cancelled."
+        }
+    }
+
+    if (confirmImport) {
+        AlertDialog(
+            onDismissRequest = { confirmImport = false },
+            title = { Text("Replace saved information?") },
+            text = { Text("Restoring a backup replaces the records currently saved in Nivara. Export a backup of your current records first if you want to keep them.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmImport = false
+                    pendingBackupPassword = backupPassword
+                    importLauncher.launch(arrayOf("*/*"))
+                }) { Text("Choose backup file") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmImport = false }) { Text("Cancel") }
+            }
+        )
+    }
+
     Section("Appearance", "Choose how the app looks. The default follows your phone setting.") {
         listOf("system" to "Use device setting", "light" to "Light theme", "dark" to "Dark theme").forEach { (value, label) ->
             OutlinedButton(onClick = { onTheme(value) }, modifier = Modifier.fillMaxWidth()) {
@@ -628,6 +708,29 @@ private fun SettingsScreen(
         Text("Form fields have spoken labels and instructions.")
         Text("The calendar includes a written history as an alternative to the monthly view.")
         Text("TalkBack testing with blind women is required before release.")
+    }
+    Section("Encrypted backup and restore", "Create a password-protected backup file that can be restored on another device. Nivara never receives this file or your backup password.") {
+        OutlinedTextField(
+            value = backupPassword,
+            onValueChange = { if (it.length <= 128) backupPassword = it },
+            label = { Text("Backup password, at least 8 characters") },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Button(onClick = {
+            if (backupPassword.length < 8) backupMessage = "Choose a backup password with at least eight characters."
+            else {
+                pendingBackupPassword = backupPassword
+                exportLauncher.launch("nivara-private-backup.nivara")
+            }
+        }, modifier = Modifier.fillMaxWidth()) { Text("Export encrypted backup") }
+        OutlinedButton(onClick = {
+            if (backupPassword.length < 8) backupMessage = "Enter the password used for the backup. It must have at least eight characters."
+            else confirmImport = true
+        }, modifier = Modifier.fillMaxWidth()) { Text("Restore encrypted backup") }
+        if (backupMessage.isNotBlank()) Text(backupMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        Text("The backup password is not saved by Nivara. If you forget it, the backup cannot be restored. Restoring replaces the records currently on this phone.")
     }
     Section("Privacy", "Your personal records are encrypted on this phone. The app does not require an account, use AI or send health records to a server.")
     Section("About Nivara", "Nivara is a women's wellness companion. It is not a medical device and does not provide diagnosis or contraception advice.")
