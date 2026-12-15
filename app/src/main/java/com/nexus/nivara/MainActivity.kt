@@ -72,7 +72,7 @@ private val DarkColors = darkColorScheme(
 
 private enum class Screen(val title: String) {
     HOME("Nivara home"), CHECK_IN("Daily check-in"), CYCLE("Cycle tracking"),
-    SYMPTOMS("Symptoms"), CALENDAR("Cycle calendar"), JOURNAL("Private journal"),
+    SYMPTOMS("Symptoms"), CALENDAR("Cycle calendar"), CYCLE_GUIDE("Cycle guide"), JOURNAL("Private journal"),
     REMINDERS("Reminders"), REPORTS("Reports"), SETTINGS("Settings"), JOURNAL_EDIT("Edit journal entry")
 }
 
@@ -244,6 +244,7 @@ private fun NivaraApp() {
                             }
                         })
                         Screen.CALENDAR -> CalendarScreen(cycles, symptoms)
+                        Screen.CYCLE_GUIDE -> CycleGuideScreen()
                         Screen.JOURNAL -> JournalScreen(
                             entries = wellness,
                             onEdit = { entry -> editingEntry = entry; screen = Screen.JOURNAL_EDIT },
@@ -326,6 +327,7 @@ private fun HomeScreen(onOpen: (Screen) -> Unit, today: WellnessEntry?, lastPeri
     FeatureButton("Cycle tracking", "Record period dates, spotting and view simple calendar estimates.", Screen.CYCLE, onOpen)
     FeatureButton("Symptoms", "Record symptoms and their severity.", Screen.SYMPTOMS, onOpen)
     FeatureButton("Calendar", "Review your recorded cycle and symptom dates.", Screen.CALENDAR, onOpen)
+    FeatureButton("Cycle guide", "Read simple information about cycle tracking and estimates.", Screen.CYCLE_GUIDE, onOpen)
     FeatureButton("Journal", "Read your private daily notes.", Screen.JOURNAL, onOpen)
     FeatureButton("Reminders", "Set a private reminder before your estimated next period.", Screen.REMINDERS, onOpen)
     FeatureButton("Reports", "Review summaries of information you have recorded.", Screen.REPORTS, onOpen)
@@ -591,6 +593,30 @@ private fun CalendarScreen(cycles: List<CycleRecord>, symptoms: List<SymptomReco
             .sortedByDescending { it.first }
         if (events.isEmpty()) Text("No cycle or symptom dates recorded yet.")
         events.forEach { (date, label, detail) -> Text(formatDate(date) + ". " + label + ". " + detail + ".") }
+    }
+}
+
+@Composable
+private fun CycleGuideScreen() {
+    Section("Understanding your cycle", "A simple guide to help you understand the dates and notes you record in Nivara.") {
+        Text("A menstrual cycle is counted from the first day of one period to the first day of the next period.")
+        Text("Cycle length and bleeding patterns can vary from person to person and from one cycle to another.")
+    }
+    Section("What the cycle estimates mean", "Nivara uses your recorded period start dates and straightforward calendar calculations.") {
+        Text("The next period date is estimated from the middle value of your recent usable cycle intervals.")
+        Text("Ovulation and fertile-window dates are broad calendar estimates. Actual ovulation can happen earlier or later.")
+        Text("These estimates are not reliable contraception. Do not use them to prevent pregnancy or make medical decisions.")
+    }
+    Section("Keeping useful records", "Small, consistent notes can help you describe patterns if you choose to discuss them with a healthcare professional.") {
+        Text("Record the first and last day of bleeding as accurately as you can.")
+        Text("Use the separate spotting option for bleeding that you do not want to record as a period start or end.")
+        Text("Add symptoms, their severity and any notes that matter to you. You can edit saved symptom entries by loading them back into the form.")
+    }
+    Section("Your privacy", "Your cycle and symptom records are encrypted and kept on this phone. Nivara does not use AI or send these records to a server.") {
+        Text("You can review your records in the calendar, read the written history, export an encrypted backup or delete your records in Settings.")
+    }
+    Section("When you need personal guidance", "This guide is general information, not a diagnosis or treatment plan.") {
+        Text("If you are concerned about pain, bleeding, cycle changes or another symptom, speak with a qualified healthcare professional who can consider your personal situation.")
     }
 }
 
