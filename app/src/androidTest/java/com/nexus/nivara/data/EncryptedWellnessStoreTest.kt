@@ -35,7 +35,11 @@ class EncryptedWellnessStoreTest {
             source.saveSymptoms(symptom)
 
             val storedBytes = sourceFile.readBytes()
-            assertFalse(String(storedBytes, Charsets.ISO_8859_1).contains("Private note"))
+            val rawStoredText = String(storedBytes, Charsets.ISO_8859_1)
+            assertFalse(rawStoredText.contains("Private note"))
+            assertFalse(rawStoredText.contains("Cycle note"))
+            assertFalse(rawStoredText.contains("Barrier method"))
+            assertFalse(rawStoredText.contains("Spotting note"))
 
             val backup = source.exportEncryptedBackup("NivaraBackup2026".toCharArray())
             val restored = EncryptedWellnessStore(targetFile)
