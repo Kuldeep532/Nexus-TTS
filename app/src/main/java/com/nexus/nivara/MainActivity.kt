@@ -536,8 +536,9 @@ private fun RemindersScreen(cycles: List<CycleRecord>) {
     val starts = cycles.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }.sorted()
     val gaps = starts.zipWithNext { first, second ->
         ChronoUnit.DAYS.between(first, second).toInt()
-    }.filter { it in 15..60 }.takeLast(6).sorted()
-    val predictedPeriod = if (gaps.isNotEmpty()) starts.last().plusDays(gaps[gaps.size / 2].toLong()) else null
+    }.filter { it in 15..60 }.takeLast(6)
+    val medianGap = medianValue(gaps)
+    val predictedPeriod = if (medianGap != null) starts.last().plusDays(medianGap.toLong()) else null
 
     val scheduleReminder: () -> Unit = {
         val reminderDate = predictedPeriod?.minusDays(daysBefore.toLong())
