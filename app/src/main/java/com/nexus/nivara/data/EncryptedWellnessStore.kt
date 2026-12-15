@@ -219,7 +219,7 @@ class EncryptedWellnessStore(file: File) {
             val encrypted = cipher.doFinal(backupJson(readData()).toByteArray(Charsets.UTF_8))
             return BACKUP_MAGIC + salt + cipher.iv + encrypted
         } finally {
-            passphrase.fill('\\u0000')
+            passphrase.fill('\u0000')
         }
     }
 
@@ -245,7 +245,7 @@ class EncryptedWellnessStore(file: File) {
             val restored = parseBackupJson(json)
             writeData(restored)
         } finally {
-            passphrase.fill('\\u0000')
+            passphrase.fill('\u0000')
         }
     }
 
