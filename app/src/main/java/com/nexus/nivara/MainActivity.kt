@@ -71,7 +71,8 @@ private val DarkColors = darkColorScheme(
 private enum class Screen(val title: String) {
     HOME("Nivara home"), CHECK_IN("Daily check-in"), CYCLE("Cycle tracking"),
     SYMPTOMS("Symptoms"), CALENDAR("Cycle calendar"), JOURNAL("Private journal"),
-    REMINDERS("Reminders"), REPORTS("Reports"), SETTINGS("Settings"), PRIVACY("Privacy policy")
+    REMINDERS("Reminders"), REPORTS("Reports"), SETTINGS("Settings"), PRIVACY("Privacy policy"),
+    JOURNAL_EDIT("Edit journal entry")
 }
 
 class MainActivity : ComponentActivity() {
@@ -101,6 +102,7 @@ private fun NivaraApp() {
     var theme by remember { mutableStateOf(preferences.getString("theme", "system") ?: "system") }
     val dark = when (theme) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
     var screen by remember { mutableStateOf(Screen.HOME) }
+    var editingEntry by remember { mutableStateOf<WellnessEntry?>(null) }
     var wellness by remember { mutableStateOf<List<WellnessEntry>>(emptyList()) }
     var cycles by remember { mutableStateOf<List<CycleRecord>>(emptyList()) }
     var symptoms by remember { mutableStateOf<List<SymptomRecord>>(emptyList()) }
@@ -222,13 +224,38 @@ private fun NivaraApp() {
                             }
                         })
                         Screen.CALENDAR -> CalendarScreen(cycles, symptoms)
-                        Screen.JOURNAL -> JournalScreen(wellness) { entry ->
-                            scope.launch {
-                                try {
-                                    withContext(Dispatchers.IO) { store.delete(entry.date) }
-                                    refresh(); notice = "The journal entry has been deleted."
-                                } catch (_: Exception) { notice = "The journal entry could not be deleted." }
+                        Screen.JOURNAL -> JournalScreen(
+                            entries = wellness,
+                            onEdit = { entry -> editingEntry = entry; screen = Screen.JOURNAL_EDIT },
+                            onDelete = { entry ->
+                                scope.launch {
+                                    try {
+                                        withContext(Dispatchers.IO) { store.delete(entry.date) }
+                                        refresh(); notice = "The journal entry has been deleted."
+                                    } catch (_: Exception) { notice = "The journal entry could not be deleted." }
+                                }
                             }
+                        )
+                        Screen.JOURNAL_EDIT -> editingEntry?.let { entry ->
+                            JournalEditScreen(
+                                entry = entry,
+                                saving = saving,
+                                onCancel = { screen = Screen.JOURNAL },
+                                onSave = { updated ->
+                                    saving = true
+                                    scope.launch {
+                                        try {
+                                            withContext(Dispatchers.IO) { store.save(updated) }
+                                            refresh()
+                                            editingEntry = null
+                                            screen = Screen.JOURNAL
+                                            notice = "Your journal entry has been updated."
+                                        } catch (_: Exception) {
+                                            notice = "Your journal entry could not be updated. Your previous entry has been kept."
+                                        } finally { saving = false }
+                                    }
+                                }
+                            )
                         }
                         Screen.REMINDERS -> RemindersScreen(cycles)
                         Screen.REPORTS -> ReportsScreen(wellness, cycles, symptoms)
@@ -520,15 +547,46 @@ private fun CalendarScreen(cycles: List<CycleRecord>, symptoms: List<SymptomReco
 }
 
 @Composable
-private fun JournalScreen(entries: List<WellnessEntry>, onDelete: (WellnessEntry) -> Unit) {
+private fun JournalScreen(
+    entries: List<WellnessEntry>,
+    onEdit: (WellnessEntry) -> Unit,
+    onDelete: (WellnessEntry) -> Unit
+) {
     Section("Private journal", "Your daily notes are stored encrypted on this phone.") {
         if (entries.none { it.notes.isNotBlank() }) Text("You have not written any journal notes yet.")
         entries.filter { it.notes.isNotBlank() }.forEach { entry ->
             Text(formatDate(entry.date), style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
             Text(entry.notes)
+            Button(onClick = { onEdit(entry) }, modifier = Modifier.fillMaxWidth()) {
+                Text("Edit journal entry for " + formatDate(entry.date))
+            }
             TextButton(onClick = { onDelete(entry) }) { Text("Delete journal entry for " + formatDate(entry.date)) }
         }
+    }
+}
+
+@Composable
+private fun JournalEditScreen(
+    entry: WellnessEntry,
+    saving: Boolean,
+    onCancel: () -> Unit,
+    onSave: (WellnessEntry) -> Unit
+) {
+    var notes by remember(entry.date, entry.notes) { mutableStateOf(entry.notes) }
+    Section("Edit journal entry", "Update the private note saved for " + formatDate(entry.date) + ".") {
+        OutlinedTextField(
+            value = notes,
+            onValueChange = { if (it.length <= 3000) notes = it },
+            label = { Text("Journal note") },
+            modifier = Modifier.fillMaxWidth(),
+            minLines = 5
+        )
+        Button(onClick = { onSave(entry.copy(notes = notes.trim())) },
+            enabled = !saving, modifier = Modifier.fillMaxWidth()) {
+            Text(if (saving) "Saving securely" else "Save changes")
+        }
+        OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
     }
 }
 
