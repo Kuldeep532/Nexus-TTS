@@ -108,11 +108,30 @@ private fun NivaraApp() {
     var saving by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf("") }
 
+    fun updateScheduledPeriodReminder(records: List<CycleRecord>) {
+        val reminderPreferences = context.getSharedPreferences("nivara_reminder_preferences", android.content.Context.MODE_PRIVATE)
+        if (!reminderPreferences.getBoolean("period_reminder_enabled", false)) return
+        val starts = records.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }.sorted()
+        val gaps = starts.zipWithNext { first, second ->
+            ChronoUnit.DAYS.between(first, second).toInt()
+        }.filter { it in 15..60 }.takeLast(6).sorted()
+        val predicted = if (gaps.isNotEmpty()) starts.last().plusDays(gaps[gaps.size / 2].toLong()) else null
+        val days = reminderPreferences.getInt("period_reminder_days", 3)
+        val reminderDate = predicted?.minusDays(days.toLong())
+        if (reminderDate != null && reminderDate.isAfter(LocalDate.now())) {
+            ReminderScheduler.schedule(context, reminderDate)
+        } else {
+            ReminderScheduler.cancel(context)
+            reminderPreferences.edit().putBoolean("period_reminder_enabled", false).apply()
+        }
+    }
+
     fun refresh() {
         scope.launch {
             try {
                 val data = withContext(Dispatchers.IO) { Triple(store.readAll(), store.readCycles(), store.readSymptoms()) }
                 wellness = data.first; cycles = data.second; symptoms = data.third
+                updateScheduledPeriodReminder(data.second)
             } catch (_: Exception) {
                 notice = "Your saved information could not be opened. Existing information has not been changed."
             }
@@ -123,6 +142,7 @@ private fun NivaraApp() {
         try {
             val data = withContext(Dispatchers.IO) { Triple(store.readAll(), store.readCycles(), store.readSymptoms()) }
             wellness = data.first; cycles = data.second; symptoms = data.third
+            updateScheduledPeriodReminder(data.second)
         } catch (_: Exception) {
             notice = "Your saved information could not be opened. Existing information has not been changed."
         } finally { loading = false }
@@ -526,7 +546,7 @@ private fun RemindersScreen(cycles: List<CycleRecord>) {
         } else {
             Text("Current estimated next period date: " + formatDate(predictedPeriod))
             Text("How many days before should Nivara remind you?")
-            ChoiceRow(listOf("1", "2", "3", "5", "7").map { "$it days" },
+            ChoiceRow(listOf("1", "2", "3", "5", "7").map { if (it == "1") "1 day" else "$it days" },
                 "$daysBefore days") { daysBefore = it.substringBefore(" ").toInt() }
             Button(onClick = {
                 if (Build.VERSION.SDK_INT >= 33 &&
