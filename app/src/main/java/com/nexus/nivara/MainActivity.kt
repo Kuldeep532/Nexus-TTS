@@ -454,7 +454,7 @@ private fun CycleScreen(records: List<CycleRecord>, saving: Boolean, onSave: (Cy
 
 @Composable
 private fun SymptomsScreen(records: List<SymptomRecord>, saving: Boolean, onSave: (SymptomRecord) -> Unit, onDelete: (SymptomRecord) -> Unit) {
-    val choices = listOf("Cramps", "Headache", "Bloating", "Back pain", "Breast tenderness", "Acne", "Fatigue", "Nausea", "Mood changes", "Other")
+    val choices = listOf("Cramps", "Headache", "Bloating", "Back pain", "Breast tenderness", "Acne", "Fatigue", "Nausea", "Mood changes", "Cravings", "Dizziness", "Constipation", "Diarrhea", "Pelvic pain", "Other")
     var date by remember { mutableStateOf(LocalDate.now().toString()) }
     val existingRecord = records.firstOrNull { it.date == date }
     var selected by remember(date, records) { mutableStateOf(existingRecord?.symptoms?.toSet() ?: emptySet()) }
@@ -463,7 +463,7 @@ private fun SymptomsScreen(records: List<SymptomRecord>, saving: Boolean, onSave
     var error by remember { mutableStateOf("") }
     Section("Symptom log", "Choose the symptoms you want to record. This information stays encrypted on your device.") {
         DatePickerField("Symptom date", date) { date = it; error = "" }
-        Text("Select symptoms")
+        Text("Select symptoms. For Other, describe the symptom in the notes field.")
         choices.forEach { choice ->
             FilterChip(selected = choice in selected, onClick = {
                 selected = if (choice in selected) selected - choice else selected + choice
