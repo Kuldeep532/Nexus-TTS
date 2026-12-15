@@ -1,5 +1,6 @@
 package com.nexus.nivara.reminders
 
+import com.nexus.nivara.MainActivity
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -71,8 +72,16 @@ object ReminderScheduler {
                 }
             )
         }
+        val openAppIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val openAppPendingIntent = PendingIntent.getActivity(
+            context, REQUEST_CODE + 1, openAppIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setContentIntent(openAppPendingIntent)
             .setContentTitle("Nivara reminder")
             .setContentText("Open Nivara to view the private reminder you set.")
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
