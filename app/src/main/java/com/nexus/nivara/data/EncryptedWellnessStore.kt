@@ -49,6 +49,7 @@ class EncryptedWellnessStore(file: File) {
         private const val ANDROID_KEY_STORE = "AndroidKeyStore"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
         private const val NONCE_LENGTH = 12
+        private const val MAX_BACKUP_BYTES = 20 * 1024 * 1024
         private val BACKUP_MAGIC = "NIVARA1".toByteArray(Charsets.US_ASCII)
     }
 
@@ -239,7 +240,8 @@ class EncryptedWellnessStore(file: File) {
         try {
             require(passphrase.size >= 8) { "Enter the password used when this backup was created." }
             val headerSize = BACKUP_MAGIC.size + 16 + NONCE_LENGTH
-            require(backup.size > headerSize && backup.copyOfRange(0, BACKUP_MAGIC.size).contentEquals(BACKUP_MAGIC)) {
+            require(backup.size in (headerSize + 1)..MAX_BACKUP_BYTES &&
+                backup.copyOfRange(0, BACKUP_MAGIC.size).contentEquals(BACKUP_MAGIC)) {
                 "This file is not a supported Nivara backup."
             }
             val saltStart = BACKUP_MAGIC.size
