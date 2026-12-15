@@ -277,9 +277,13 @@ private fun CycleScreen(records: List<CycleRecord>, saving: Boolean, onSave: (Cy
     Section("Your cycle estimate", "A simple calendar estimate only. It is not medical advice or contraception guidance.") {
         if (estimate == null) Text("Add at least two period start dates to see an estimated next start date.")
         else {
+            val ovulation = estimate.minusDays(14)
             Text("Estimated next period start: " + formatDate(estimate),
                 style = MaterialTheme.typography.titleMedium)
-            Text("This estimate uses the median gap between recent recorded start dates. Cycles can naturally vary.")
+            Text("Estimated ovulation date: " + formatDate(ovulation))
+            Text("Estimated fertile window: " + formatDate(ovulation.minusDays(5)) + " to " + formatDate(ovulation.plusDays(1)))
+            Text("These dates are approximate calendar estimates only. They must never be used as contraception or to make medical decisions.")
+            Text("The estimate uses the median gap between recent recorded period starts. Cycles can naturally vary.")
         }
     }
     Section("Recorded period dates", "Most recent records appear first.") {
@@ -332,7 +336,81 @@ private fun SymptomsScreen(records: List<SymptomRecord>, saving: Boolean, onSave
 
 @Composable
 private fun CalendarScreen(cycles: List<CycleRecord>, symptoms: List<SymptomRecord>) {
-    Section("Cycle and symptom history", "This chronological list is an accessible alternative to a visual-only calendar.") {
+    var visibleMonth by remember { mutableStateOf(java.time.YearMonth.now()) }
+    var selectedDate by remember { mutableStateOf(LocalDate.now()) }
+    val cycleByDate = cycles.groupBy { it.date }
+    val symptomsByDate = symptoms.groupBy { it.date }
+    val firstDay = visibleMonth.atDay(1)
+    val offset = firstDay.dayOfWeek.value - 1
+    val totalSlots = ((offset + visibleMonth.lengthOfMonth() + 6) / 7) * 7
+    val dates = (0 until totalSlots).map { slot ->
+        val day = slot - offset + 1
+        if (day in 1..visibleMonth.lengthOfMonth()) visibleMonth.atDay(day) else null
+    }
+
+    Section("Monthly calendar", "Choose a date to hear its saved information. A full written history is also available below.") {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = { visibleMonth = visibleMonth.minusMonths(1) }, modifier = Modifier.weight(1f)) {
+                Text("Previous month")
+            }
+            OutlinedButton(onClick = { visibleMonth = visibleMonth.plusMonths(1) }, modifier = Modifier.weight(1f)) {
+                Text("Next month")
+            }
+        }
+        Text(visibleMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())),
+            style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+        Row(modifier = Modifier.fillMaxWidth()) {
+            listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday").forEach { day ->
+                Text(day.take(2), modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
+            }
+        }
+        dates.chunked(7).forEach { week ->
+            Row(modifier = Modifier.fillMaxWidth()) {
+                week.forEach { date ->
+                    if (date == null) {
+                        Spacer(Modifier.weight(1f).height(48.dp))
+                    } else {
+                        val key = date.toString()
+                        val dayCycles = cycleByDate[key].orEmpty()
+                        val daySymptoms = symptomsByDate[key].orEmpty()
+                        val spoken = buildString {
+                            append(formatDate(date))
+                            dayCycles.forEach { append(if (it.event == "start") ", period started" else ", period ended") }
+                            if (daySymptoms.isNotEmpty()) append(", symptoms recorded")
+                            if (dayCycles.isEmpty() && daySymptoms.isEmpty()) append(", no records")
+                        }
+                        TextButton(
+                            onClick = { selectedDate = date },
+                            modifier = Modifier.weight(1f).height(48.dp)
+                                .semantics {
+                                    contentDescription = spoken
+                                    stateDescription = if (selectedDate == date) "Selected date" else ""
+                                }
+                        ) {
+                            Text(date.dayOfMonth.toString(),
+                                fontWeight = if (dayCycles.isNotEmpty() || daySymptoms.isNotEmpty()) FontWeight.Bold else FontWeight.Normal)
+                        }
+                    }
+                }
+            }
+        }
+        Section("Selected date", "Information saved for " + formatDate(selectedDate) + ".") {
+            val key = selectedDate.toString()
+            val dayCycles = cycleByDate[key].orEmpty()
+            val daySymptoms = symptomsByDate[key].orEmpty()
+            if (dayCycles.isEmpty() && daySymptoms.isEmpty()) Text("No records for this date.")
+            dayCycles.forEach { record ->
+                Text(if (record.event == "start") "Period started. Flow: " + record.flow + "." else "Period ended. Flow: " + record.flow + ".")
+                if (record.notes.isNotBlank()) Text(record.notes)
+            }
+            daySymptoms.forEach { record ->
+                Text("Symptoms: " + record.symptoms.joinToString().ifBlank { "Personal note" } + ". Severity: " + record.severity + ".")
+                if (record.notes.isNotBlank()) Text(record.notes)
+            }
+        }
+    }
+
+    Section("Complete written history", "This list can be read from top to bottom with TalkBack.") {
         val events = (cycles.map { Triple(it.date, if (it.event == "start") "Period started" else "Period ended", it.flow) } +
             symptoms.map { Triple(it.date, "Symptoms: " + it.symptoms.joinToString().ifBlank { "Note" }, it.severity) })
             .sortedByDescending { it.first }
