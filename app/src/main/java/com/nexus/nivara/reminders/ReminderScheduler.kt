@@ -23,8 +23,10 @@ object ReminderScheduler {
     private const val CHANNEL_ID = "nivara_private_reminders"
     private const val REQUEST_CODE = 7314
 
-    fun schedule(context: Context, date: LocalDate) {
-        val triggerAt = date.atTime(9, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    fun schedule(context: Context, date: LocalDate, hour: Int = 9, minute: Int = 0) {
+        val safeHour = hour.coerceIn(0, 23)
+        val safeMinute = minute.coerceIn(0, 59)
+        val triggerAt = date.atTime(safeHour, safeMinute).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         scheduleAt(context, triggerAt)
     }
 
@@ -36,19 +38,17 @@ object ReminderScheduler {
 
     internal fun rescheduleAfterBoot(context: Context) {
         try {
-            val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            if (!preferences.getBoolean("period_reminder_enabled", false)) return
-            val daysBefore = preferences.getInt("period_reminder_days", 3)
             val store = EncryptedWellnessStore(context.filesDir.resolve("private_wellness.bin"))
+            val profile = store.readProfile() ?: return
+            if (!profile.remindersEnabled) return
             val starts = store.readCycles().filter { it.event == "start" }
                 .mapNotNull { try { LocalDate.parse(it.date) } catch (_: Exception) { null } }
-            val nextPeriod = CycleCalculator.forecast(starts)?.nextPeriodStart
-            val reminderDate = nextPeriod?.minusDays(daysBefore.toLong())
+            val nextPeriod = CycleCalculator.forecast(starts, profile.usualCycleLength)?.nextPeriodStart
+            val reminderDate = nextPeriod?.minusDays(profile.reminderDaysBefore.toLong())
             if (reminderDate != null && reminderDate.isAfter(LocalDate.now())) {
-                schedule(context, reminderDate)
+                schedule(context, reminderDate, profile.reminderHour, profile.reminderMinute)
             } else {
                 cancel(context)
-                preferences.edit().putBoolean("period_reminder_enabled", false).apply()
             }
         } catch (_: Exception) {
             // Keep the user's preference. Nivara can retry after the next normal app launch.
