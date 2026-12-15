@@ -85,4 +85,5 @@ Do not run this workflow until the implementation is ready for the agreed compil
 - Google Play target API: 36 (Android 16)
 - Minimum Android version: Android 9 (API 28)
 - Developer: Kuldeep Kumar Yadav
-- Operated by: Kuldeep Digital Services
+- Developer type: Independent Android developer
+- Project type: Personal project, not developed or operated by a company
