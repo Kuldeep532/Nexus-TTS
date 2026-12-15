@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -130,14 +131,11 @@ private fun NivaraApp() {
 
     MaterialTheme(colorScheme = if (dark) DarkColors else LightColors) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            if (locked) {
-                AppLockScreen { pin ->
-                    val valid = lockManager.verifyPin(pin)
-                    if (valid) { locked = false; notice = "" }
-                    valid
-                }
-            } else {
-            Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
+            Box(Modifier.fillMaxSize()) {
+            Scaffold(
+                modifier = if (locked) Modifier.clearAndSetSemantics {} else Modifier,
+                containerColor = MaterialTheme.colorScheme.background
+            ) { padding ->
                 Column(
                     Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                         .padding(horizontal = 20.dp, vertical = 18.dp),
@@ -226,6 +224,13 @@ private fun NivaraApp() {
                     if (notice.isNotBlank()) Text(notice, color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                     Text("Nivara is a women's wellness companion. It does not diagnose conditions or replace medical care.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (locked) {
+                AppLockScreen { pin ->
+                    val valid = lockManager.verifyPin(pin)
+                    if (valid) { locked = false; notice = "" }
+                    valid
                 }
             }
             }
