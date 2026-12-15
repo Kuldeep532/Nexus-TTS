@@ -114,8 +114,9 @@ private fun NivaraApp() {
         val starts = records.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }.sorted()
         val gaps = starts.zipWithNext { first, second ->
             ChronoUnit.DAYS.between(first, second).toInt()
-        }.filter { it in 15..60 }.takeLast(6).sorted()
-        val predicted = if (gaps.isNotEmpty()) starts.last().plusDays(gaps[gaps.size / 2].toLong()) else null
+        }.filter { it in 15..60 }.takeLast(6)
+        val medianGap = medianValue(gaps)
+        val predicted = if (medianGap != null) starts.last().plusDays(medianGap.toLong()) else null
         val days = reminderPreferences.getInt("period_reminder_days", 3)
         val reminderDate = predicted?.minusDays(days.toLong())
         if (reminderDate != null && reminderDate.isAfter(LocalDate.now())) {
@@ -332,8 +333,9 @@ private fun CycleScreen(records: List<CycleRecord>, saving: Boolean, onSave: (Cy
     var notes by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
     val starts = records.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }.sorted()
-    val gaps = starts.zipWithNext { a, b -> ChronoUnit.DAYS.between(a, b).toInt() }.filter { it in 15..60 }.takeLast(6).sorted()
-    val estimate = if (gaps.isNotEmpty()) starts.last().plusDays(gaps[gaps.size / 2].toLong()) else null
+    val gaps = starts.zipWithNext { a, b -> ChronoUnit.DAYS.between(a, b).toInt() }.filter { it in 15..60 }.takeLast(6)
+    val medianGap = medianValue(gaps)
+    val estimate = if (medianGap != null) starts.last().plusDays(medianGap.toLong()) else null
     Section("Cycle tracking", "Record period dates. Estimates use only dates you enter and may not match your body's pattern.") {
         Text("Choose a date using the accessible date picker, or enter it in year-month-day format.")
         DatePickerField("Period date", date) { date = it; error = "" }
@@ -603,7 +605,7 @@ private fun ReportsScreen(wellness: List<WellnessEntry>, cycles: List<CycleRecor
         ChronoUnit.DAYS.between(first, second).toInt()
     }.filter { it in 15..60 }
     val sortedLengths = cycleLengths.sorted()
-    val medianLength = if (sortedLengths.isEmpty()) null else sortedLengths[sortedLengths.size / 2]
+    val medianLength = medianValue(sortedLengths)
     val symptomCounts = symptoms.flatMap { it.symptoms }.groupingBy { it }.eachCount()
         .entries.sortedByDescending { it.value }
 
@@ -913,9 +915,9 @@ private fun DatePickerField(label: String, value: String, onDateSelected: (Strin
     val initialMillis = remember(value) {
         parseDate(value)?.atStartOfDay(java.time.ZoneOffset.UTC)?.toInstant()?.toEpochMilli()
     }
-    val pickerState = androidx.compose.material3.rememberDatePickerState(
-        initialSelectedDateMillis = initialMillis
-    )
+    val pickerState = androidx.compose.runtime.key(value) {
+        androidx.compose.material3.rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+    }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         OutlinedTextField(
             value = formatDate(value),
@@ -961,6 +963,14 @@ private fun Section(title: String, description: String, content: @Composable () 
             content()
         }
     }
+}
+
+private fun medianValue(values: List<Int>): Int? {
+    if (values.isEmpty()) return null
+    val sorted = values.sorted()
+    val middle = sorted.size / 2
+    return if (sorted.size % 2 == 1) sorted[middle]
+    else (sorted[middle - 1] + sorted[middle]) / 2
 }
 
 private fun validSleep(value: String): Boolean {
