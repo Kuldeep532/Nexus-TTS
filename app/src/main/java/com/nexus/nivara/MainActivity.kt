@@ -173,6 +173,7 @@ private fun NivaraApp() {
                 cycles = data[1] as List<CycleRecord>
                 symptoms = data[2] as List<SymptomRecord>
                 profile = data[3] as UserProfile?
+                if (profile == null) screen = Screen.PROFILE_SETUP
                 updateScheduledPeriodReminder(cycles, profile)
             } catch (_: Exception) {
                 notice = "Your saved information could not be opened. Existing information has not been changed."
@@ -994,6 +995,8 @@ private fun ReportsScreen(wellness: List<WellnessEntry>, cycles: List<CycleRecor
 
 @Composable
 private fun SettingsScreen(
+    profile: UserProfile?,
+    onEditProfile: () -> Unit,
     theme: String,
     onTheme: (String) -> Unit,
     lockEnabled: Boolean,
@@ -1081,6 +1084,16 @@ private fun SettingsScreen(
         )
     }
 
+    Section("Your profile", "Your profile is stored in encrypted local records and used for cycle estimates and reminder preferences.") {
+        Text("Name: " + (profile?.displayName ?: "Not set"))
+        Text("Usual cycle length: " + (profile?.usualCycleLength?.toString() ?: "Not set") + " days")
+        Text("Usual period duration: " + (profile?.usualPeriodLength?.toString() ?: "Not set") + " days")
+        Text("Reminder preference: " + if (profile?.remindersEnabled == true) "On" else "Off")
+        if (profile?.lastPeriodStart?.isNotBlank() == true) {
+            Text("Last period start: " + formatDate(profile.lastPeriodStart))
+        }
+        Button(onClick = onEditProfile, modifier = Modifier.fillMaxWidth()) { Text("Edit your profile") }
+    }
     Section("Appearance", "Choose how the app looks. The default follows your phone setting.") {
         listOf("system" to "Use device setting", "light" to "Light theme", "dark" to "Dark theme").forEach { (value, label) ->
             OutlinedButton(onClick = { onTheme(value) }, modifier = Modifier.fillMaxWidth()) {
