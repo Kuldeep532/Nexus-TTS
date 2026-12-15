@@ -18,13 +18,14 @@ Nivara is being developed for women, with particular attention to blind and low-
 
 - App name: **Nivara**
 - Android application ID and namespace: `com.nexus.nivara`
-- Dedicated screens for Home, Daily Check-in, Cycle Tracking, Symptoms, Calendar, Journal, Reminders, Reports and Settings.
+- Dedicated screens for Home, Daily Check-in, Cycle Tracking, Symptoms, Calendar, Cycle Guide, Journal, Reminders, Reports and Settings.
 - Daily mood, energy, sleep, personal notes and a simple water-serving log (user-defined servings, not a prescribed hydration target).
 - Period start and end records, separate spotting records, flow intensity, notes and optional private contraception notes.
 - Cycle interval summaries and estimated next period date using the median of recent recorded intervals.
 - Approximate ovulation date and fertile-window display, clearly marked as estimates and never as contraception guidance.
 - Symptom logging with severity and optional notes, including loading saved entries back into the form for editing.
 - Interactive monthly calendar with spoken date descriptions, selected-day details and a complete written history.
+- Offline Cycle Guide with simple explanations of cycle dates, estimates, safe use and record keeping.
 - Accessible date picker for cycle and symptom entries.
 - Local period reminders using Android notifications. The reminder text is intentionally general so sensitive information is not shown on the lock screen. Android may delay delivery to save battery.
 - Optional six-digit app lock. The current PIN is required before the lock can be disabled.
