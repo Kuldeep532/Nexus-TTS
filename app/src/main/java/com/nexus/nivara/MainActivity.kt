@@ -1,6 +1,8 @@
 package com.nexus.nivara
 
 import android.os.Bundle
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import android.os.Build
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -774,7 +776,7 @@ private fun SettingsScreen(
             scope.launch {
                 try {
                     val bytes = withContext(Dispatchers.IO) {
-                        context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        context.contentResolver.openInputStream(uri)?.use { readBackupBytes(it) }
                             ?: error("The selected backup could not be opened.")
                     }
                     withContext(Dispatchers.IO) { store.importEncryptedBackup(bytes, password.toCharArray()) }
@@ -1050,6 +1052,20 @@ private fun Section(title: String, description: String, content: @Composable () 
             content()
         }
     }
+}
+
+private fun readBackupBytes(input: InputStream): ByteArray {
+    val output = ByteArrayOutputStream()
+    val buffer = ByteArray(8192)
+    var total = 0
+    while (true) {
+        val count = input.read(buffer)
+        if (count < 0) break
+        total += count
+        require(total <= 20 * 1024 * 1024) { "The selected backup is too large." }
+        output.write(buffer, 0, count)
+    }
+    return output.toByteArray()
 }
 
 private fun validSleep(value: String): Boolean {
