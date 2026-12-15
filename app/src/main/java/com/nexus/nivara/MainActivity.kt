@@ -322,8 +322,8 @@ private fun HomeScreen(onOpen: (Screen) -> Unit, today: WellnessEntry?, lastPeri
         Text(if (lastPeriod == null) "No period start has been recorded yet." else "Your latest recorded period start is " + formatDate(lastPeriod.date) + ".")
     }
     Text("Choose a feature. Each feature opens on its own screen.", style = MaterialTheme.typography.bodyLarge)
-    FeatureButton("Daily check-in", "Record mood, energy, sleep and personal notes.", Screen.CHECK_IN, onOpen)
-    FeatureButton("Cycle tracking", "Record period start and end dates and view a simple estimate.", Screen.CYCLE, onOpen)
+    FeatureButton("Daily check-in", "Record mood, energy, sleep, water servings and personal notes.", Screen.CHECK_IN, onOpen)
+    FeatureButton("Cycle tracking", "Record period dates, spotting and view simple calendar estimates.", Screen.CYCLE, onOpen)
     FeatureButton("Symptoms", "Record symptoms and their severity.", Screen.SYMPTOMS, onOpen)
     FeatureButton("Calendar", "Review your recorded cycle and symptom dates.", Screen.CALENDAR, onOpen)
     FeatureButton("Journal", "Read your private daily notes.", Screen.JOURNAL, onOpen)
@@ -541,7 +541,11 @@ private fun CalendarScreen(cycles: List<CycleRecord>, symptoms: List<SymptomReco
                         val daySymptoms = symptomsByDate[key].orEmpty()
                         val spoken = buildString {
                             append(formatDate(date))
-                            dayCycles.forEach { append(if (it.event == "start") ", period started" else ", period ended") }
+                            dayCycles.forEach { append(when (it.event) {
+                                "start" -> ", period started"
+                                "end" -> ", period ended"
+                                else -> ", spotting recorded"
+                            }) }
                             if (daySymptoms.isNotEmpty()) append(", symptoms recorded")
                             if (dayCycles.isEmpty() && daySymptoms.isEmpty()) append(", no records")
                         }
