@@ -24,7 +24,8 @@ data class CycleRecord(
     val date: String,
     val event: String,
     val flow: String,
-    val notes: String
+    val notes: String,
+    val contraception: String = ""
 )
 
 data class SymptomRecord(
@@ -154,6 +155,7 @@ class EncryptedWellnessStore(file: File) {
                         put("event", record.event)
                         put("flow", record.flow)
                         put("notes", record.notes)
+                        put("contraception", record.contraception)
                     })
                 }
             })
@@ -194,7 +196,7 @@ class EncryptedWellnessStore(file: File) {
         if (this == null) return emptyList()
         return (0 until length()).map { index ->
             val item = getJSONObject(index)
-            CycleRecord(item.optString("date"), item.optString("event"), item.optString("flow"), item.optString("notes"))
+            CycleRecord(item.optString("date"), item.optString("event"), item.optString("flow"), item.optString("notes"), item.optString("contraception"))
         }
     }
 
@@ -281,6 +283,7 @@ class EncryptedWellnessStore(file: File) {
                 put(JSONObject().apply {
                     put("date", record.date); put("event", record.event)
                     put("flow", record.flow); put("notes", record.notes)
+                    put("contraception", record.contraception)
                 })
             }
         })
