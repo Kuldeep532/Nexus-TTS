@@ -148,6 +148,7 @@ fun AboutNivaraScreen() {
         )
         LegalBlock("Location", "Sarvamangalanagar, Durpa, Korba, Chhattisgarh, India.")
         LegalBlock("Support", "Email: kuldeepky538@gmail.com")
+        LegalBlock("Copyright", "© 2026 Kuldeep Kumar Yadav. All rights reserved.")
         SocialProfiles()
         LegalBlock("App information",
             "App name: Nivara\nPackage name: com.nexus.nivara\nMinimum Android version: Android 9 (API 28)")
