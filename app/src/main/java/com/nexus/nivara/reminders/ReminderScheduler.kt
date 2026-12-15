@@ -1,6 +1,8 @@
 package com.nexus.nivara.reminders
 
 import com.nexus.nivara.MainActivity
+import com.nexus.nivara.data.EncryptedWellnessStore
+import com.nexus.nivara.logic.CycleCalculator
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -18,26 +20,38 @@ import java.time.ZoneId
 
 object ReminderScheduler {
     private const val PREFS = "nivara_reminder_preferences"
-    private const val TRIGGER_KEY = "reminder_trigger_at"
     private const val CHANNEL_ID = "nivara_private_reminders"
     private const val REQUEST_CODE = 7314
 
     fun schedule(context: Context, date: LocalDate) {
         val triggerAt = date.atTime(9, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putLong(TRIGGER_KEY, triggerAt).apply()
         scheduleAt(context, triggerAt)
     }
 
     fun cancel(context: Context) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(TRIGGER_KEY).apply()
         val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         alarm.cancel(pendingIntent(context))
     }
 
     internal fun rescheduleAfterBoot(context: Context) {
-        val triggerAt = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(TRIGGER_KEY, 0L)
-        if (triggerAt > System.currentTimeMillis()) scheduleAt(context, triggerAt)
+        try {
+            val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            if (!preferences.getBoolean("period_reminder_enabled", false)) return
+            val daysBefore = preferences.getInt("period_reminder_days", 3)
+            val store = EncryptedWellnessStore(context.filesDir.resolve("private_wellness.bin"))
+            val starts = store.readCycles().filter { it.event == "start" }
+                .mapNotNull { try { LocalDate.parse(it.date) } catch (_: Exception) { null } }
+            val nextPeriod = CycleCalculator.forecast(starts)?.nextPeriodStart
+            val reminderDate = nextPeriod?.minusDays(daysBefore.toLong())
+            if (reminderDate != null && reminderDate.isAfter(LocalDate.now())) {
+                schedule(context, reminderDate)
+            } else {
+                cancel(context)
+                preferences.edit().putBoolean("period_reminder_enabled", false).apply()
+            }
+        } catch (_: Exception) {
+            // Keep the user's preference. Nivara can retry after the next normal app launch.
+        }
     }
 
     private fun scheduleAt(context: Context, triggerAt: Long) {
