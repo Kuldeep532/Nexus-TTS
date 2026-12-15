@@ -80,7 +80,6 @@ jobs:
       - name: Check release secrets and version
         env:
           STORE_PASSWORD: ${{ secrets.NIVARA_KEYSTORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.NIVARA_KEY_PASSWORD }}
           VERSION_CODE: ${{ inputs.version_code }}
           VERSION_NAME: ${{ inputs.version_name }}
           TRACK: ${{ inputs.track }}
@@ -90,7 +89,6 @@ jobs:
         run: |
           test -s signing-input/nivara-upload-key.p12
           test -n "$STORE_PASSWORD"
-          test -n "$KEY_PASSWORD"
           case "$VERSION_CODE" in ''|*[!0-9]*) echo "Version code must be a positive number."; exit 1;; esac
           if [ "$VERSION_CODE" -lt 1 ] || [ -z "$VERSION_NAME" ]; then
             echo "Enter a valid version code and version name."
@@ -110,7 +108,7 @@ jobs:
           NIVARA_KEYSTORE_FILE: ${{ github.workspace }}/signing-input/nivara-upload-key.p12
           NIVARA_KEYSTORE_PASSWORD: ${{ secrets.NIVARA_KEYSTORE_PASSWORD }}
           NIVARA_KEY_ALIAS: nivara-upload
-          NIVARA_KEY_PASSWORD: ${{ secrets.NIVARA_KEY_PASSWORD }}
+          NIVARA_KEY_PASSWORD: ${{ secrets.NIVARA_KEYSTORE_PASSWORD }}
         run: |
           gradle --no-daemon \
             -PVERSION_CODE="${{ inputs.version_code }}" \
