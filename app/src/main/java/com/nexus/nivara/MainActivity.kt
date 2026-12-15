@@ -352,14 +352,15 @@ private fun CycleScreen(records: List<CycleRecord>, saving: Boolean, onSave: (Cy
         Button(onClick = {
             val parsed = parseDate(date)
             if (parsed == null || parsed.isAfter(LocalDate.now())) error = "Enter a valid date that is today or earlier."
-            else if (starts.lastOrNull()?.isAfter(parsed) == true) error = "This date is earlier than your latest period start. Please check it."
             else onSave(CycleRecord(date, "start", flow, notes.trim(), if (contraception == "Not recorded") "" else contraception))
         }, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text("Record period start") }
         OutlinedButton(onClick = {
             val parsed = parseDate(date)
-            val latest = starts.lastOrNull()
+            val precedingStart = parsed?.let { selected -> starts.lastOrNull { !it.isAfter(selected) } }
+            val nextStart = if (precedingStart == null) null else starts.firstOrNull { it.isAfter(precedingStart) }
             if (parsed == null || parsed.isAfter(LocalDate.now())) error = "Enter a valid date that is today or earlier."
-            else if (latest == null || parsed.isBefore(latest)) error = "Record a period start before recording its end."
+            else if (precedingStart == null) error = "Record a period start on or before this date first."
+            else if (nextStart != null && !parsed.isBefore(nextStart)) error = "Choose a period end date before the next period start."
             else onSave(CycleRecord(date, "end", flow, notes.trim(), if (contraception == "Not recorded") "" else contraception))
         }, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text("Record period end") }
     }
