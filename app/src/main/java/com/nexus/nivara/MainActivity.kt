@@ -73,8 +73,7 @@ private val DarkColors = darkColorScheme(
 private enum class Screen(val title: String) {
     HOME("Nivara home"), CHECK_IN("Daily check-in"), CYCLE("Cycle tracking"),
     SYMPTOMS("Symptoms"), CALENDAR("Cycle calendar"), JOURNAL("Private journal"),
-    REMINDERS("Reminders"), REPORTS("Reports"), SETTINGS("Settings"), PRIVACY("Privacy policy"),
-    JOURNAL_EDIT("Edit journal entry")
+    REMINDERS("Reminders"), REPORTS("Reports"), SETTINGS("Settings"), JOURNAL_EDIT("Edit journal entry")
 }
 
 class MainActivity : ComponentActivity() {
@@ -104,7 +103,6 @@ private fun NivaraApp() {
     var theme by remember { mutableStateOf(preferences.getString("theme", "system") ?: "system") }
     val dark = when (theme) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
     var screen by remember { mutableStateOf(Screen.HOME) }
-    var previousScreen by remember { mutableStateOf(Screen.HOME) }
     var editingEntry by remember { mutableStateOf<WellnessEntry?>(null) }
     var wellness by remember { mutableStateOf<List<WellnessEntry>>(emptyList()) }
     var cycles by remember { mutableStateOf<List<CycleRecord>>(emptyList()) }
@@ -154,8 +152,6 @@ private fun NivaraApp() {
         if (screen == Screen.JOURNAL_EDIT) {
             screen = Screen.JOURNAL
             editingEntry = null
-        } else if (screen == Screen.PRIVACY) {
-            screen = previousScreen
         } else {
             screen = Screen.HOME
         }
@@ -178,14 +174,11 @@ private fun NivaraApp() {
                         if (screen == Screen.JOURNAL_EDIT) {
                             screen = Screen.JOURNAL
                             editingEntry = null
-                        } else if (screen == Screen.PRIVACY) {
-                            screen = previousScreen
                         } else screen = Screen.HOME
                         notice = ""
                     }) {
                         Text(when (screen) {
                             Screen.JOURNAL_EDIT -> "Back to journal"
-                            Screen.PRIVACY -> "Back to settings"
                             else -> "Back to home"
                         })
                     }
@@ -286,11 +279,9 @@ private fun NivaraApp() {
                         }
                         Screen.REMINDERS -> RemindersScreen(cycles)
                         Screen.REPORTS -> ReportsScreen(wellness, cycles, symptoms)
-                        Screen.PRIVACY -> PrivacyPolicyScreen()
                         Screen.SETTINGS -> SettingsScreen(
                             theme = theme,
                             onTheme = { theme = it; preferences.edit().putString("theme", it).apply() },
-                            onOpenPrivacy = { previousScreen = screen; screen = Screen.PRIVACY },
                             lockEnabled = lockEnabled,
                             store = store,
                             onDataChanged = { refresh() },
@@ -415,6 +406,11 @@ private fun CycleScreen(records: List<CycleRecord>, saving: Boolean, onSave: (Cy
             else if (nextStart != null && !parsed.isBefore(nextStart)) error = "Choose a period end date before the next period start."
             else onSave(CycleRecord(date, "end", flow, notes.trim(), if (contraception == "Not recorded") "" else contraception))
         }, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text("Record period end") }
+        OutlinedButton(onClick = {
+            val parsed = parseDate(date)
+            if (parsed == null || parsed.isAfter(LocalDate.now())) error = "Enter a valid date that is today or earlier."
+            else onSave(CycleRecord(date, "spotting", "Spotting", notes.trim()))
+        }, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text("Record spotting") }
     }
     Section("Your cycle estimate", "A simple calendar estimate only. It is not medical advice or contraception guidance.") {
         if (estimate == null) Text("Add at least two period start dates to see an estimated next start date.")
@@ -427,11 +423,15 @@ private fun CycleScreen(records: List<CycleRecord>, saving: Boolean, onSave: (Cy
             Text("The estimate uses the median gap between recent recorded period starts. Cycles can naturally vary.")
         }
     }
-    Section("Recorded period dates", "Most recent records appear first.") {
+    Section("Cycle and spotting records", "Most recent records appear first. You can record spotting separately from period flow.") {
         if (records.isEmpty()) Text("No period dates recorded yet.")
         records.sortedByDescending { it.date }.forEach { item ->
-            Text(formatDate(item.date) + ". " + if (item.event == "start") "Period started." else "Period ended.")
-            Text("Flow: " + item.flow + ".")
+            Text(formatDate(item.date) + ". " + when (item.event) {
+                "start" -> "Period started."
+                "end" -> "Period ended."
+                else -> "Spotting recorded."
+            })
+            if (item.event != "spotting") Text("Flow: " + item.flow + ".")
             if (item.contraception.isNotBlank()) Text("Contraception noted: " + item.contraception + ".")
             if (item.notes.isNotBlank()) Text(item.notes)
             TextButton(onClick = { onDelete(item) }) { Text("Delete record for " + formatDate(item.date)) }
@@ -473,6 +473,9 @@ private fun SymptomsScreen(records: List<SymptomRecord>, saving: Boolean, onSave
         records.forEach { record ->
             Text(formatDate(record.date) + ". " + record.symptoms.joinToString().ifBlank { "Personal note" } + ". Severity: " + record.severity + ".")
             if (record.notes.isNotBlank()) Text(record.notes)
+            OutlinedButton(onClick = { date = record.date }, modifier = Modifier.fillMaxWidth()) {
+                Text("Edit symptom record for " + formatDate(record.date))
+            }
             TextButton(onClick = { onDelete(record) }) { Text("Delete symptom record for " + formatDate(record.date)) }
         }
     }
@@ -553,7 +556,11 @@ private fun CalendarScreen(cycles: List<CycleRecord>, symptoms: List<SymptomReco
             val daySymptoms = symptomsByDate[key].orEmpty()
             if (dayCycles.isEmpty() && daySymptoms.isEmpty()) Text("No records for this date.")
             dayCycles.forEach { record ->
-                Text(if (record.event == "start") "Period started. Flow: " + record.flow + "." else "Period ended. Flow: " + record.flow + ".")
+                Text(when (record.event) {
+                    "start" -> "Period started. Flow: " + record.flow + "."
+                    "end" -> "Period ended. Flow: " + record.flow + "."
+                    else -> "Spotting recorded."
+                })
                 if (record.contraception.isNotBlank()) Text("Contraception noted: " + record.contraception + ".")
                 if (record.notes.isNotBlank()) Text(record.notes)
             }
@@ -565,7 +572,7 @@ private fun CalendarScreen(cycles: List<CycleRecord>, symptoms: List<SymptomReco
     }
 
     Section("Complete written history", "This list can be read from top to bottom with TalkBack.") {
-        val events = (cycles.map { Triple(it.date, if (it.event == "start") "Period started" else "Period ended", it.flow + if (it.contraception.isBlank()) "" else ", contraception: " + it.contraception) } +
+        val events = (cycles.map { Triple(it.date, when (it.event) { "start" -> "Period started"; "end" -> "Period ended"; else -> "Spotting recorded" }, if (it.event == "spotting") "" else it.flow + if (it.contraception.isBlank()) "" else ", contraception: " + it.contraception) } +
             symptoms.map { Triple(it.date, "Symptoms: " + it.symptoms.joinToString().ifBlank { "Note" }, it.severity) })
             .sortedByDescending { it.first }
         if (events.isEmpty()) Text("No cycle or symptom dates recorded yet.")
@@ -701,6 +708,7 @@ private fun ReportsScreen(wellness: List<WellnessEntry>, cycles: List<CycleRecor
         Text("Daily check-ins: " + wellness.size)
         Text("Period start dates: " + starts.size)
         Text("Period end dates: " + cycles.count { it.event == "end" })
+        Text("Spotting records: " + cycles.count { it.event == "spotting" })
         Text("Symptom records: " + symptoms.size)
         Text("Journal entries with notes: " + wellness.count { it.notes.isNotBlank() })
     }
@@ -726,7 +734,6 @@ private fun ReportsScreen(wellness: List<WellnessEntry>, cycles: List<CycleRecor
 private fun SettingsScreen(
     theme: String,
     onTheme: (String) -> Unit,
-    onOpenPrivacy: () -> Unit,
     lockEnabled: Boolean,
     store: EncryptedWellnessStore,
     onDataChanged: () -> Unit,
@@ -894,9 +901,7 @@ private fun SettingsScreen(
         if (backupMessage.isNotBlank()) Text(backupMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         Text("The backup password is not saved by Nivara. If you forget it, the backup cannot be restored. Restoring replaces the records currently on this phone.")
     }
-    Section("Privacy", "Your personal records are encrypted on this phone. The app does not require an account, use AI or send health records to a server.") {
-        Button(onClick = onOpenPrivacy, modifier = Modifier.fillMaxWidth()) { Text("Read the full privacy policy") }
-    }
+    Section("Privacy overview", "Your personal records are encrypted on this phone. Nivara does not require an account, use AI or send health records to a server. A complete privacy policy will be added before release.")
     Section("Delete personal records", "You can permanently erase the wellness information stored by Nivara on this phone.") {
         var confirmDelete by remember { mutableStateOf(false) }
         var deleteMessage by remember { mutableStateOf("") }
