@@ -2,6 +2,7 @@ package com.nexus.nivara.data
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import android.util.AtomicFile
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -19,20 +20,23 @@ data class WellnessEntry(
     val notes: String
 )
 
-class EncryptedWellnessStore(private val file: File) {
+class EncryptedWellnessStore(file: File) {
+    private val storage = AtomicFile(file)
+
     companion object {
         private const val KEY_ALIAS = "nivara_wellness_v1"
         private const val ANDROID_KEY_STORE = "AndroidKeyStore"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
+        private const val NONCE_LENGTH = 12
     }
 
     @Synchronized
     fun readAll(): List<WellnessEntry> {
-        if (!file.exists()) return emptyList()
-        val bytes = file.readBytes()
-        require(bytes.size > 12) { "Stored information could not be read." }
-        val nonce = bytes.copyOfRange(0, 12)
-        val encrypted = bytes.copyOfRange(12, bytes.size)
+        if (!storage.exists()) return emptyList()
+        val bytes = storage.openRead().use { it.readBytes() }
+        require(bytes.size > NONCE_LENGTH) { "Stored information could not be read." }
+        val nonce = bytes.copyOfRange(0, NONCE_LENGTH)
+        val encrypted = bytes.copyOfRange(NONCE_LENGTH, bytes.size)
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(128, nonce))
         val json = String(cipher.doFinal(encrypted), Charsets.UTF_8)
@@ -52,6 +56,20 @@ class EncryptedWellnessStore(private val file: File) {
     @Synchronized
     fun save(entry: WellnessEntry) {
         val entries = readAll().filterNot { it.date == entry.date } + entry
+        writeEntries(entries)
+    }
+
+    @Synchronized
+    fun delete(date: String) {
+        val remaining = readAll().filterNot { it.date == date }
+        if (remaining.isEmpty()) {
+            storage.delete()
+        } else {
+            writeEntries(remaining)
+        }
+    }
+
+    private fun writeEntries(entries: List<WellnessEntry>) {
         val array = JSONArray()
         entries.sortedByDescending { it.date }.forEach { item ->
             array.put(JSONObject().apply {
@@ -62,48 +80,19 @@ class EncryptedWellnessStore(private val file: File) {
                 put("notes", item.notes)
             })
         }
+
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
         val encrypted = cipher.doFinal(array.toString().toByteArray(Charsets.UTF_8))
         val output = cipher.iv + encrypted
-        file.parentFile?.mkdirs()
-        val temporary = File(file.parentFile, file.name + ".new")
-        temporary.writeBytes(output)
-        if (file.exists() && !file.delete()) {
-            temporary.delete()
-            error("Could not safely update private information.")
-        }
-        if (!temporary.renameTo(file)) {
-            temporary.delete()
-            error("Could not safely save private information.")
-        }
-    }
 
-    @Synchronized
-    fun delete(date: String) {
-        val remaining = readAll().filterNot { it.date == date }
-        val array = JSONArray()
-        remaining.forEach { item ->
-            array.put(JSONObject().apply {
-                put("date", item.date)
-                put("mood", item.mood)
-                put("energy", item.energy)
-                put("sleepHours", item.sleepHours)
-                put("notes", item.notes)
-            })
-        }
-        val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
-        val encrypted = cipher.doFinal(array.toString().toByteArray(Charsets.UTF_8))
-        val temporary = File(file.parentFile, file.name + ".new")
-        temporary.writeBytes(cipher.iv + encrypted)
-        if (file.exists() && !file.delete()) {
-            temporary.delete()
-            error("Could not safely update private information.")
-        }
-        if (!temporary.renameTo(file)) {
-            temporary.delete()
-            error("Could not safely update private information.")
+        val stream = storage.startWrite()
+        try {
+            stream.write(output)
+            storage.finishWrite(stream)
+        } catch (error: Exception) {
+            storage.failWrite(stream)
+            throw error
         }
     }
 
