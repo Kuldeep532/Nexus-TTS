@@ -24,7 +24,7 @@ class EncryptedWellnessStoreTest {
         val targetFile = newFile()
         try {
             val source = EncryptedWellnessStore(sourceFile)
-            val wellness = WellnessEntry("2026-12-01", "Good", 4, "7.5", "Private note")
+            val wellness = WellnessEntry("2026-12-01", "Good", 4, "7.5", "Private note", 6)
             val cycle = CycleRecord("2026-12-01", "start", "Medium", "Cycle note", "Barrier method")
             val symptom = SymptomRecord("2026-12-02", listOf("Cramps"), "Mild", "Symptom note")
 
