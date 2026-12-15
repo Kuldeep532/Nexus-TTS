@@ -328,9 +328,12 @@ private fun CheckInScreen(existing: WellnessEntry?, saving: Boolean, onSave: (We
 @Composable
 private fun CycleScreen(records: List<CycleRecord>, saving: Boolean, onSave: (CycleRecord) -> Unit, onDelete: (CycleRecord) -> Unit) {
     var date by remember { mutableStateOf(LocalDate.now().toString()) }
-    var flow by remember { mutableStateOf("Medium") }
-    var contraception by remember { mutableStateOf("Not recorded") }
-    var notes by remember { mutableStateOf("") }
+    val existingCycleRecord = records.firstOrNull { it.date == date }
+    var flow by remember(date, records) { mutableStateOf(existingCycleRecord?.flow ?: "Medium") }
+    var contraception by remember(date, records) {
+        mutableStateOf(existingCycleRecord?.contraception?.ifBlank { "Not recorded" } ?: "Not recorded")
+    }
+    var notes by remember(date, records) { mutableStateOf(existingCycleRecord?.notes ?: "") }
     var error by remember { mutableStateOf("") }
     val starts = records.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }.sorted()
     val gaps = starts.zipWithNext { a, b -> ChronoUnit.DAYS.between(a, b).toInt() }.filter { it in 15..60 }.takeLast(6)
@@ -392,9 +395,10 @@ private fun CycleScreen(records: List<CycleRecord>, saving: Boolean, onSave: (Cy
 private fun SymptomsScreen(records: List<SymptomRecord>, saving: Boolean, onSave: (SymptomRecord) -> Unit, onDelete: (SymptomRecord) -> Unit) {
     val choices = listOf("Cramps", "Headache", "Bloating", "Back pain", "Breast tenderness", "Acne", "Fatigue", "Nausea", "Mood changes", "Other")
     var date by remember { mutableStateOf(LocalDate.now().toString()) }
-    var selected by remember { mutableStateOf(setOf<String>()) }
-    var severity by remember { mutableStateOf("Moderate") }
-    var notes by remember { mutableStateOf("") }
+    val existingRecord = records.firstOrNull { it.date == date }
+    var selected by remember(date, records) { mutableStateOf(existingRecord?.symptoms?.toSet() ?: emptySet()) }
+    var severity by remember(date, records) { mutableStateOf(existingRecord?.severity ?: "Moderate") }
+    var notes by remember(date, records) { mutableStateOf(existingRecord?.notes ?: "") }
     var error by remember { mutableStateOf("") }
     Section("Symptom log", "Choose the symptoms you want to record. This information stays encrypted on your device.") {
         DatePickerField("Symptom date", date) { date = it; error = "" }
