@@ -1,6 +1,12 @@
 package com.nexus.nivara
 
 import android.os.Bundle
+import android.os.Build
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import com.nexus.nivara.reminders.ReminderScheduler
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
@@ -176,7 +182,7 @@ private fun NivaraApp() {
                         })
                         Screen.CALENDAR -> CalendarScreen(cycles, symptoms)
                         Screen.JOURNAL -> JournalScreen(wellness)
-                        Screen.REMINDERS -> RemindersScreen()
+                        Screen.REMINDERS -> RemindersScreen(cycles)
                         Screen.REPORTS -> ReportsScreen(wellness, cycles, symptoms)
                         Screen.SETTINGS -> SettingsScreen(theme) {
                             theme = it; preferences.edit().putString("theme", it).apply()
@@ -432,11 +438,76 @@ private fun JournalScreen(entries: List<WellnessEntry>) {
 }
 
 @Composable
-private fun RemindersScreen() {
-    Section("Private reminders", "Reminder controls have their own dedicated screen.") {
-        Text("Planned: period date reminders, medication reminders and personal wellness reminders.")
-        Text("Reminders will be scheduled on your phone. No health information will be sent to a server.")
-        Text("Reminder scheduling is not active in this development build yet.")
+private fun RemindersScreen(cycles: List<CycleRecord>) {
+    val context = LocalContext.current
+    val preferences = remember {
+        context.getSharedPreferences("nivara_reminder_preferences", android.content.Context.MODE_PRIVATE)
+    }
+    var enabled by remember { mutableStateOf(preferences.getBoolean("period_reminder_enabled", false)) }
+    var daysBefore by remember { mutableStateOf(preferences.getInt("period_reminder_days", 3)) }
+    var message by remember { mutableStateOf("") }
+    val starts = cycles.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }.sorted()
+    val gaps = starts.zipWithNext { first, second ->
+        ChronoUnit.DAYS.between(first, second).toInt()
+    }.filter { it in 15..60 }.takeLast(6).sorted()
+    val predictedPeriod = if (gaps.isNotEmpty()) starts.last().plusDays(gaps[gaps.size / 2].toLong()) else null
+
+    val scheduleReminder: () -> Unit = {
+        val reminderDate = predictedPeriod?.minusDays(daysBefore.toLong())
+        if (reminderDate == null) {
+            message = "Add at least two period start dates before setting a period reminder."
+        } else if (!reminderDate.isAfter(LocalDate.now())) {
+            message = "The estimated reminder date has already passed. Update your cycle dates first."
+        } else {
+            ReminderScheduler.schedule(context, reminderDate)
+            preferences.edit().putBoolean("period_reminder_enabled", true)
+                .putInt("period_reminder_days", daysBefore).apply()
+            enabled = true
+            message = "Your private reminder is scheduled for " + formatDate(reminderDate) +
+                ". Android may delay delivery to save battery."
+        }
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) scheduleReminder()
+        else message = "Notifications are not allowed. You can enable them for Nivara in your phone settings."
+    }
+
+    Section("Period reminder", "Nivara can show a private notification before your estimated next period. The notification will not mention period information on your lock screen.") {
+        if (predictedPeriod == null) {
+            Text("Add at least two period start dates in Cycle Tracking before setting this reminder.")
+        } else {
+            Text("Current estimated next period date: " + formatDate(predictedPeriod))
+            Text("How many days before should Nivara remind you?")
+            ChoiceRow(listOf("1", "2", "3", "5", "7").map { "$it days" },
+                "$daysBefore days") { daysBefore = it.substringBefore(" ").toInt() }
+            Button(onClick = {
+                if (Build.VERSION.SDK_INT >= 33 &&
+                    ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED
+                ) {
+                    permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                } else scheduleReminder()
+            }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (enabled) "Update period reminder" else "Turn on period reminder")
+            }
+        }
+        if (enabled) {
+            Text("A reminder is currently enabled. Reopen this screen after recording new period dates to update its estimate.")
+            OutlinedButton(onClick = {
+                ReminderScheduler.cancel(context)
+                preferences.edit().putBoolean("period_reminder_enabled", false).apply()
+                enabled = false
+                message = "Your period reminder has been turned off."
+            }, modifier = Modifier.fillMaxWidth()) { Text("Turn off period reminder") }
+        }
+        if (message.isNotBlank()) Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    }
+    Section("Privacy and delivery", "Reminders are scheduled on this phone. No account, internet connection or health-data upload is used.") {
+        Text("Notifications use a general message so private health information is not shown on the lock screen.")
+        Text("Android may delay reminders because of battery-saving settings. Allow notifications for Nivara if you want to receive them.")
+        Text("The reminder is based on a calendar estimate and may not match your actual cycle.")
     }
 }
 
