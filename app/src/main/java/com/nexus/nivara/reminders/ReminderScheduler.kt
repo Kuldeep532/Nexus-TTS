@@ -67,7 +67,7 @@ object ReminderScheduler {
             manager.createNotificationChannel(
                 NotificationChannel(CHANNEL_ID, "Private reminders", NotificationManager.IMPORTANCE_DEFAULT).apply {
                     description = "Reminders created inside Nivara"
-                    lockscreenVisibility = android.app.Notification.VISIBILITY_PRIVATE
+                    setLockscreenVisibility(android.app.Notification.VISIBILITY_PRIVATE)
                 }
             )
         }
