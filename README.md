@@ -56,7 +56,7 @@ Cycle, ovulation and fertile-window dates are approximate calendar estimates. Th
 
 All release workflows are manual. A push to the repository does not create a signed release or publish anything.
 
-1. Add repository Actions secrets named `NIVARA_KEYSTORE_PASSWORD` and `NIVARA_KEY_PASSWORD`, using strong, unique passwords.
+1. Add repository Actions secrets named `NIVARA_KEYSTORE_PASSWORD`, using strong, unique passwords.
 2. Run **Generate Nivara upload signing key** once from the Actions page. Download the `nivara-upload-key` artifact and keep it in a safe place. The workflow creates a password-protected PKCS12 upload key for **Kuldeep Kumar Yadav, Independent Android Developer**. It does not identify a company.
 3. Note the run ID of the key-generation workflow. The release workflow needs this ID to retrieve the key artifact. The artifact expires after seven days.
 4. Add a Google Play service-account JSON as the repository secret `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` only if you want the workflow to upload to Google Play.
