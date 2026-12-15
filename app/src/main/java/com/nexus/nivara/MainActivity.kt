@@ -3,55 +3,29 @@ package com.nexus.nivara
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.nexus.nivara.data.EncryptedWellnessStore
-import com.nexus.nivara.data.WellnessEntry
+import com.nexus.nivara.data.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
-private val NivaraLight = lightColorScheme(
+private val LightColors = lightColorScheme(
     primary = androidx.compose.ui.graphics.Color(0xFF245B8F),
     onPrimary = androidx.compose.ui.graphics.Color.White,
     primaryContainer = androidx.compose.ui.graphics.Color(0xFFD5E7FA),
@@ -63,8 +37,7 @@ private val NivaraLight = lightColorScheme(
     onSurface = androidx.compose.ui.graphics.Color(0xFF182331),
     onSurfaceVariant = androidx.compose.ui.graphics.Color(0xFF465565)
 )
-
-private val NivaraDark = darkColorScheme(
+private val DarkColors = darkColorScheme(
     primary = androidx.compose.ui.graphics.Color(0xFFA7C9F2),
     onPrimary = androidx.compose.ui.graphics.Color(0xFF103354),
     primaryContainer = androidx.compose.ui.graphics.Color(0xFF294B70),
@@ -77,6 +50,12 @@ private val NivaraDark = darkColorScheme(
     onSurfaceVariant = androidx.compose.ui.graphics.Color(0xFFC0CBD7)
 )
 
+private enum class Screen(val title: String) {
+    HOME("Nivara home"), CHECK_IN("Daily check-in"), CYCLE("Cycle tracking"),
+    SYMPTOMS("Symptoms"), CALENDAR("Cycle calendar"), JOURNAL("Private journal"),
+    REMINDERS("Reminders"), REPORTS("Reports"), SETTINGS("Settings")
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -87,218 +66,121 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun NivaraApp() {
     val context = LocalContext.current
-    val preferences = remember {
-        context.getSharedPreferences("nivara_preferences", android.content.Context.MODE_PRIVATE)
-    }
+    val preferences = remember { context.getSharedPreferences("nivara_preferences", android.content.Context.MODE_PRIVATE) }
     val store = remember { EncryptedWellnessStore(context.filesDir.resolve("private_wellness.bin")) }
     val scope = rememberCoroutineScope()
+    var theme by remember { mutableStateOf(preferences.getString("theme", "system") ?: "system") }
+    val dark = when (theme) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
+    var screen by remember { mutableStateOf(Screen.HOME) }
+    var wellness by remember { mutableStateOf<List<WellnessEntry>>(emptyList()) }
+    var cycles by remember { mutableStateOf<List<CycleRecord>>(emptyList()) }
+    var symptoms by remember { mutableStateOf<List<SymptomRecord>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var saving by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf("") }
 
-    var themeChoice by remember {
-        mutableStateOf(preferences.getString("theme", "system") ?: "system")
+    fun refresh() {
+        scope.launch {
+            try {
+                val data = withContext(Dispatchers.IO) { Triple(store.readAll(), store.readCycles(), store.readSymptoms()) }
+                wellness = data.first; cycles = data.second; symptoms = data.third
+            } catch (_: Exception) {
+                notice = "Your saved information could not be opened. Existing information has not been changed."
+            }
+        }
     }
-    val darkTheme = when (themeChoice) {
-        "light" -> false
-        "dark" -> true
-        else -> isSystemInDarkTheme()
-    }
-
-    var selectedTab by remember { mutableStateOf("Today") }
-    var entries by remember { mutableStateOf<List<WellnessEntry>>(emptyList()) }
-    var isLoading by remember { mutableStateOf(true) }
-    var isSaving by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("") }
-    var mood by remember { mutableStateOf("Okay") }
-    var energy by remember { mutableStateOf(3f) }
-    var sleepHours by remember { mutableStateOf("") }
-    var notes by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         try {
-            entries = withContext(Dispatchers.IO) { store.readAll() }
+            val data = withContext(Dispatchers.IO) { Triple(store.readAll(), store.readCycles(), store.readSymptoms()) }
+            wellness = data.first; cycles = data.second; symptoms = data.third
         } catch (_: Exception) {
-            message = "Your private information could not be opened. It has not been replaced."
-        } finally {
-            isLoading = false
-        }
+            notice = "Your saved information could not be opened. Existing information has not been changed."
+        } finally { loading = false }
     }
+    BackHandler(enabled = screen != Screen.HOME) { screen = Screen.HOME; notice = "" }
 
-    LaunchedEffect(entries) {
-        entries.firstOrNull { it.date == LocalDate.now().toString() }?.let { today ->
-            mood = today.mood
-            energy = today.energy.toFloat().coerceIn(1f, 5f)
-            sleepHours = today.sleepHours
-            notes = today.notes
-        }
-    }
-
-    MaterialTheme(colorScheme = if (darkTheme) NivaraDark else NivaraLight) {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Scaffold(
-                containerColor = MaterialTheme.colorScheme.background,
-                bottomBar = {
-                    NavigationBar {
-                        listOf("Today", "Journal", "Calendar", "Settings").forEach { tab ->
-                            NavigationBarItem(
-                                selected = selectedTab == tab,
-                                onClick = { selectedTab = tab; message = "" },
-                                icon = {},
-                                label = { Text(tab) }
-                            )
-                        }
-                    }
-                }
-            ) { innerPadding ->
+    MaterialTheme(colorScheme = if (dark) DarkColors else LightColors) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
                 Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .verticalScroll(rememberScrollState())
+                    Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                         .padding(horizontal = 20.dp, vertical = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text("NIVARA", style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                        Text(
-                            when (selectedTab) {
-                                "Today" -> "Your day, in balance."
-                                "Journal" -> "Your private journal"
-                                "Calendar" -> "Your wellness history"
-                                else -> "Your preferences"
-                            },
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text("Private by nature. Designed around you.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-
-                    if (isLoading) {
+                    if (screen != Screen.HOME) TextButton(onClick = { screen = Screen.HOME; notice = "" }) { Text("Back to home") }
+                    Text("NIVARA", color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    Text(screen.title, style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+                    if (loading) {
                         CircularProgressIndicator()
                         Text("Opening your private information.")
-                    } else {
-                        when (selectedTab) {
-                            "Today" -> {
-                                SectionCard("Daily check-in", "Record only what you choose. Your entry is encrypted on this device.") {
-                                    Text("How are you feeling?", style = MaterialTheme.typography.titleSmall)
-                                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                        listOf("Low", "Okay", "Good", "Great").forEach { option ->
-                                            FilterChip(selected = mood == option, onClick = { mood = option }, label = { Text(option) })
-                                        }
-                                    }
-                                    Text("Energy level: ${energy.toInt()} out of 5")
-                                    Slider(value = energy, onValueChange = { energy = it }, valueRange = 1f..5f, steps = 3)
-                                    OutlinedTextField(
-                                        value = sleepHours,
-                                        onValueChange = { value -> if (value.length <= 5 && value.all { it.isDigit() || it == '.' }) sleepHours = value },
-                                        label = { Text("Sleep hours (optional)") },
-                                        supportingText = { Text("Enter a value from 0 to 24, for example 7.5") },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        singleLine = true
-                                    )
-                                    OutlinedTextField(
-                                        value = notes,
-                                        onValueChange = { if (it.length <= 3000) notes = it },
-                                        label = { Text("Notes for today (optional)") },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        minLines = 3
-                                    )
-                                    Button(
-                                        onClick = {
-                                            isSaving = true
-                                            message = ""
-                                            val entry = WellnessEntry(
-                                                date = LocalDate.now().toString(),
-                                                mood = mood,
-                                                energy = energy.toInt(),
-                                                sleepHours = sleepHours,
-                                                notes = notes.trim()
-                                            )
-                                            scope.launch {
-                                                try {
-                                                    withContext(Dispatchers.IO) { store.save(entry) }
-                                                    entries = withContext(Dispatchers.IO) { store.readAll() }
-                                                    message = "Your check-in was saved securely on this device."
-                                                } catch (_: Exception) {
-                                                    message = "Your check-in could not be saved. Your previous entries have been kept."
-                                                } finally {
-                                                    isSaving = false
-                                                }
-                                            }
-                                        },
-                                        enabled = !isSaving && isSleepInputValid(sleepHours),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text(if (isSaving) "Saving securely…" else "Save today's check-in")
-                                    }
-                                }
-                                entries.firstOrNull { it.date == LocalDate.now().toString() }?.let { entry ->
-                                    EntryCard(entry = entry, onDelete = {
-                                        scope.launch {
-                                            try {
-                                                withContext(Dispatchers.IO) { store.delete(entry.date) }
-                                                entries = withContext(Dispatchers.IO) { store.readAll() }
-                                                message = "Today's entry was deleted."
-                                            } catch (_: Exception) {
-                                                message = "The entry could not be deleted."
-                                            }
-                                        }
-                                    })
+                    } else when (screen) {
+                        Screen.HOME -> HomeScreen(
+                            onOpen = { screen = it; notice = "" },
+                            today = wellness.firstOrNull { it.date == LocalDate.now().toString() },
+                            lastPeriod = cycles.firstOrNull { it.event == "start" }
+                        )
+                        Screen.CHECK_IN -> CheckInScreen(
+                            existing = wellness.firstOrNull { it.date == LocalDate.now().toString() },
+                            saving = saving,
+                            onSave = { entry ->
+                                saving = true
+                                scope.launch {
+                                    try {
+                                        withContext(Dispatchers.IO) { store.save(entry) }
+                                        refresh(); notice = "Your daily check-in has been saved securely on this device."
+                                    } catch (_: Exception) { notice = "Your check-in could not be saved. Your previous information has been kept." }
+                                    finally { saving = false }
                                 }
                             }
-                            "Journal" -> {
-                                if (entries.isEmpty()) EmptyCard("Your journal is ready", "Your saved daily notes will appear here.")
-                                entries.forEach { entry ->
-                                    EntryCard(entry = entry, onDelete = {
-                                        scope.launch {
-                                            try {
-                                                withContext(Dispatchers.IO) { store.delete(entry.date) }
-                                                entries = withContext(Dispatchers.IO) { store.readAll() }
-                                                message = "Entry deleted."
-                                            } catch (_: Exception) {
-                                                message = "The entry could not be deleted."
-                                            }
-                                        }
-                                    })
-                                }
+                        )
+                        Screen.CYCLE -> CycleScreen(cycles, saving, { record ->
+                            saving = true
+                            scope.launch {
+                                try {
+                                    withContext(Dispatchers.IO) { store.saveCycle(record) }
+                                    refresh(); notice = "Your cycle record has been saved securely on this device."
+                                } catch (_: Exception) { notice = "Your cycle record could not be saved. Please try again." }
+                                finally { saving = false }
                             }
-                            "Calendar" -> {
-                                SectionCard("Your history", "A simple list of the days you have recorded.") {
-                                    if (entries.isEmpty()) Text("No entries yet.")
-                                    entries.forEach { entry ->
-                                        Text("${formatDate(entry.date)} — ${entry.mood}, energy ${entry.energy}/5",
-                                            style = MaterialTheme.typography.bodyLarge)
-                                    }
-                                }
+                        }, { record ->
+                            scope.launch {
+                                try {
+                                    withContext(Dispatchers.IO) { store.deleteCycle(record.date, record.event) }
+                                    refresh(); notice = "The cycle record has been deleted."
+                                } catch (_: Exception) { notice = "The record could not be deleted." }
                             }
-                            "Settings" -> {
-                                SectionCard("Appearance", "Choose how Nivara looks on this device.") {
-                                    listOf("system" to "Use device setting", "light" to "Light", "dark" to "Dark").forEach { (value, label) ->
-                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                            Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                                            OutlinedButton(onClick = {
-                                                themeChoice = value
-                                                preferences.edit().putString("theme", value).apply()
-                                            }) { Text(if (themeChoice == value) "Selected" else "Choose") }
-                                        }
-                                    }
-                                }
-                                SectionCard("Privacy and security", "Daily check-ins are encrypted with a key protected by Android on this device. Nivara does not require an account, send health entries to a server or use AI.")
-                                SectionCard("About Nivara", "A personal wellness space for adults of all genders. Cycle tracking will be optional and separate from the general wellness tools.")
+                        })
+                        Screen.SYMPTOMS -> SymptomsScreen(symptoms, saving, { record ->
+                            saving = true
+                            scope.launch {
+                                try {
+                                    withContext(Dispatchers.IO) { store.saveSymptoms(record) }
+                                    refresh(); notice = "Your symptom record has been saved securely on this device."
+                                } catch (_: Exception) { notice = "Your symptom record could not be saved. Please try again." }
+                                finally { saving = false }
                             }
+                        }, { record ->
+                            scope.launch {
+                                try {
+                                    withContext(Dispatchers.IO) { store.deleteSymptoms(record.date) }
+                                    refresh(); notice = "The symptom record has been deleted."
+                                } catch (_: Exception) { notice = "The symptom record could not be deleted." }
+                            }
+                        })
+                        Screen.CALENDAR -> CalendarScreen(cycles, symptoms)
+                        Screen.JOURNAL -> JournalScreen(wellness)
+                        Screen.REMINDERS -> RemindersScreen()
+                        Screen.REPORTS -> ReportsScreen(wellness, cycles, symptoms)
+                        Screen.SETTINGS -> SettingsScreen(theme) {
+                            theme = it; preferences.edit().putString("theme", it).apply()
                         }
                     }
-
-                    if (message.isNotBlank()) {
-                        Text(message, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
-                    }
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        "Nivara is a personal wellness companion, not a medical device or a substitute for professional care.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    if (notice.isNotBlank()) Text(notice, color = MaterialTheme.colorScheme.primary)
+                    Text("Nivara is a women's wellness companion. It does not diagnose conditions or replace medical care.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -306,45 +188,236 @@ private fun NivaraApp() {
 }
 
 @Composable
-private fun EntryCard(entry: WellnessEntry, onDelete: () -> Unit) {
-    SectionCard(formatDate(entry.date), "Mood: ${entry.mood}  •  Energy: ${entry.energy} out of 5") {
-        if (entry.sleepHours.isNotBlank()) Text("Sleep: ${entry.sleepHours} hours")
-        if (entry.notes.isNotBlank()) Text(entry.notes)
-        TextButton(onClick = onDelete) { Text("Delete this entry") }
+private fun HomeScreen(onOpen: (Screen) -> Unit, today: WellnessEntry?, lastPeriod: CycleRecord?) {
+    Section("Welcome to Nivara", "A private women's wellness companion designed to be used with a screen reader.") {
+        Text(if (today == null) "You have not added today's check-in." else "Today's check-in is saved.")
+        Text(if (lastPeriod == null) "No period start has been recorded yet." else "Your latest recorded period start is " + formatDate(lastPeriod.date) + ".")
     }
+    Text("Choose a feature. Each feature opens on its own screen.", style = MaterialTheme.typography.bodyLarge)
+    FeatureButton("Daily check-in", "Record mood, energy, sleep and personal notes.", Screen.CHECK_IN, onOpen)
+    FeatureButton("Cycle tracking", "Record period start and end dates and view a simple estimate.", Screen.CYCLE, onOpen)
+    FeatureButton("Symptoms", "Record symptoms and their severity.", Screen.SYMPTOMS, onOpen)
+    FeatureButton("Calendar", "Review your recorded cycle and symptom dates.", Screen.CALENDAR, onOpen)
+    FeatureButton("Journal", "Read your private daily notes.", Screen.JOURNAL, onOpen)
+    FeatureButton("Reminders", "Manage private reminders. Scheduling is being prepared.", Screen.REMINDERS, onOpen)
+    FeatureButton("Reports", "Review summaries of information you have recorded.", Screen.REPORTS, onOpen)
+    FeatureButton("Settings", "Appearance, privacy and accessibility information.", Screen.SETTINGS, onOpen)
 }
 
 @Composable
-private fun EmptyCard(title: String, description: String) {
-    SectionCard(title, description)
-}
-
-@Composable
-private fun SectionCard(
-    title: String,
-    description: String,
-    content: (@Composable () -> Unit)? = null
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            content?.invoke()
+private fun FeatureButton(title: String, description: String, destination: Screen, onOpen: (Screen) -> Unit) {
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { heading() })
+            Text(description)
+            Button(onClick = { onOpen(destination) }, modifier = Modifier.fillMaxWidth()) { Text("Open $title") }
         }
     }
 }
 
-private fun isSleepInputValid(value: String): Boolean {
-    if (value.isBlank()) return true
-    val hours = value.toDoubleOrNull() ?: return false
-    return hours in 0.0..24.0
+@Composable
+private fun CheckInScreen(existing: WellnessEntry?, saving: Boolean, onSave: (WellnessEntry) -> Unit) {
+    var mood by remember(existing) { mutableStateOf(existing?.mood ?: "Okay") }
+    var energy by remember(existing) { mutableStateOf((existing?.energy ?: 3).toFloat().coerceIn(1f, 5f)) }
+    var sleep by remember(existing) { mutableStateOf(existing?.sleepHours ?: "") }
+    var notes by remember(existing) { mutableStateOf(existing?.notes ?: "") }
+    Section("Daily check-in", "Your answers are saved in encrypted storage on this phone.") {
+        Text("How are you feeling today?")
+        ChoiceRow(listOf("Low", "Okay", "Good", "Great"), mood) { mood = it }
+        Text("Energy level: " + energy.toInt() + " out of 5")
+        Slider(value = energy, onValueChange = { energy = it }, valueRange = 1f..5f, steps = 3)
+        OutlinedTextField(sleep, { value -> if (value.length <= 5 && value.all { it.isDigit() || it == '.' }) sleep = value },
+            label = { Text("Sleep hours, optional") }, supportingText = { Text("Enter 0 to 24, for example 7.5") },
+            modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(notes, { if (it.length <= 3000) notes = it },
+            label = { Text("Personal notes, optional") }, modifier = Modifier.fillMaxWidth(), minLines = 4)
+        Button(onClick = { onSave(WellnessEntry(LocalDate.now().toString(), mood, energy.toInt(), sleep, notes.trim())) },
+            enabled = !saving && validSleep(sleep), modifier = Modifier.fillMaxWidth()) {
+            Text(if (saving) "Saving securely" else "Save daily check-in")
+        }
+    }
 }
 
-private fun formatDate(value: String): String = try {
-    LocalDate.parse(value).format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.getDefault()))
-} catch (_: Exception) {
-    value
+@Composable
+private fun CycleScreen(records: List<CycleRecord>, saving: Boolean, onSave: (CycleRecord) -> Unit, onDelete: (CycleRecord) -> Unit) {
+    var date by remember { mutableStateOf(LocalDate.now().toString()) }
+    var flow by remember { mutableStateOf("Medium") }
+    var notes by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
+    val starts = records.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }.sorted()
+    val gaps = starts.zipWithNext { a, b -> ChronoUnit.DAYS.between(a, b).toInt() }.filter { it in 15..60 }.takeLast(6).sorted()
+    val estimate = if (gaps.isNotEmpty()) starts.last().plusDays(gaps[gaps.size / 2].toLong()) else null
+    Section("Cycle tracking", "Record period dates. Estimates use only dates you enter and may not match your body's pattern.") {
+        Text("Enter the date as year-month-day. Example: 2026-12-15.")
+        OutlinedTextField(date, { date = it.trim(); error = "" }, label = { Text("Period date") },
+            modifier = Modifier.fillMaxWidth(), singleLine = true)
+        Text("Flow intensity")
+        ChoiceRow(listOf("Light", "Medium", "Heavy"), flow) { flow = it }
+        OutlinedTextField(notes, { if (it.length <= 1000) notes = it },
+            label = { Text("Notes, optional") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+        if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+        Button(onClick = {
+            val parsed = parseDate(date)
+            if (parsed == null || parsed.isAfter(LocalDate.now())) error = "Enter a valid date that is today or earlier."
+            else if (starts.lastOrNull()?.isAfter(parsed) == true) error = "This date is earlier than your latest period start. Please check it."
+            else onSave(CycleRecord(date, "start", flow, notes.trim()))
+        }, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text("Record period start") }
+        OutlinedButton(onClick = {
+            val parsed = parseDate(date)
+            val latest = starts.lastOrNull()
+            if (parsed == null || parsed.isAfter(LocalDate.now())) error = "Enter a valid date that is today or earlier."
+            else if (latest == null || parsed.isBefore(latest)) error = "Record a period start before recording its end."
+            else onSave(CycleRecord(date, "end", flow, notes.trim()))
+        }, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text("Record period end") }
+    }
+    Section("Your cycle estimate", "A simple calendar estimate only. It is not medical advice or contraception guidance.") {
+        if (estimate == null) Text("Add at least two period start dates to see an estimated next start date.")
+        else {
+            Text("Estimated next period start: " + formatDate(estimate),
+                style = MaterialTheme.typography.titleMedium)
+            Text("This estimate uses the median gap between recent recorded start dates. Cycles can naturally vary.")
+        }
+    }
+    Section("Recorded period dates", "Most recent records appear first.") {
+        if (records.isEmpty()) Text("No period dates recorded yet.")
+        records.sortedByDescending { it.date }.forEach { item ->
+            Text(formatDate(item.date) + ". " + if (item.event == "start") "Period started." else "Period ended.")
+            Text("Flow: " + item.flow + ".")
+            TextButton(onClick = { onDelete(item) }) { Text("Delete record for " + formatDate(item.date)) }
+        }
+    }
 }
+
+@Composable
+private fun SymptomsScreen(records: List<SymptomRecord>, saving: Boolean, onSave: (SymptomRecord) -> Unit, onDelete: (SymptomRecord) -> Unit) {
+    val choices = listOf("Cramps", "Headache", "Bloating", "Back pain", "Breast tenderness", "Acne", "Fatigue", "Nausea", "Mood changes", "Other")
+    var date by remember { mutableStateOf(LocalDate.now().toString()) }
+    var selected by remember { mutableStateOf(setOf<String>()) }
+    var severity by remember { mutableStateOf("Moderate") }
+    var notes by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
+    Section("Symptom log", "Choose the symptoms you want to record. This information stays encrypted on your device.") {
+        OutlinedTextField(date, { date = it.trim(); error = "" }, label = { Text("Date, year-month-day") },
+            modifier = Modifier.fillMaxWidth(), singleLine = true)
+        Text("Select symptoms")
+        choices.forEach { choice ->
+            FilterChip(selected = choice in selected, onClick = {
+                selected = if (choice in selected) selected - choice else selected + choice
+            }, label = { Text(choice) })
+        }
+        Text("How strong were the symptoms?")
+        ChoiceRow(listOf("Mild", "Moderate", "Severe"), severity) { severity = it }
+        OutlinedTextField(notes, { if (it.length <= 1500) notes = it },
+            label = { Text("Additional notes, optional") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+        if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+        Button(onClick = {
+            val parsed = parseDate(date)
+            if (parsed == null || parsed.isAfter(LocalDate.now())) error = "Enter a valid date that is today or earlier."
+            else if (selected.isEmpty() && notes.isBlank()) error = "Choose at least one symptom or add a note."
+            else onSave(SymptomRecord(date, selected.toList(), severity, notes.trim()))
+        }, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text(if (saving) "Saving securely" else "Save symptom record") }
+    }
+    Section("Saved symptom records", "Your saved symptom notes.") {
+        if (records.isEmpty()) Text("No symptom records yet.")
+        records.forEach { record ->
+            Text(formatDate(record.date) + ". " + record.symptoms.joinToString().ifBlank { "Personal note" } + ". Severity: " + record.severity + ".")
+            if (record.notes.isNotBlank()) Text(record.notes)
+            TextButton(onClick = { onDelete(record) }) { Text("Delete symptom record for " + formatDate(record.date)) }
+        }
+    }
+}
+
+@Composable
+private fun CalendarScreen(cycles: List<CycleRecord>, symptoms: List<SymptomRecord>) {
+    Section("Cycle and symptom history", "This chronological list is an accessible alternative to a visual-only calendar.") {
+        val events = (cycles.map { Triple(it.date, if (it.event == "start") "Period started" else "Period ended", it.flow) } +
+            symptoms.map { Triple(it.date, "Symptoms: " + it.symptoms.joinToString().ifBlank { "Note" }, it.severity) })
+            .sortedByDescending { it.first }
+        if (events.isEmpty()) Text("No cycle or symptom dates recorded yet.")
+        events.forEach { (date, label, detail) -> Text(formatDate(date) + ". " + label + ". " + detail + ".") }
+    }
+}
+
+@Composable
+private fun JournalScreen(entries: List<WellnessEntry>) {
+    Section("Private journal", "Your daily notes are stored encrypted on this phone.") {
+        if (entries.none { it.notes.isNotBlank() }) Text("You have not written any journal notes yet.")
+        entries.filter { it.notes.isNotBlank() }.forEach { entry ->
+            Text(formatDate(entry.date), style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+            Text(entry.notes)
+        }
+    }
+}
+
+@Composable
+private fun RemindersScreen() {
+    Section("Private reminders", "Reminder controls have their own dedicated screen.") {
+        Text("Planned: period date reminders, medication reminders and personal wellness reminders.")
+        Text("Reminders will be scheduled on your phone. No health information will be sent to a server.")
+        Text("Reminder scheduling is not active in this development build yet.")
+    }
+}
+
+@Composable
+private fun ReportsScreen(wellness: List<WellnessEntry>, cycles: List<CycleRecord>, symptoms: List<SymptomRecord>) {
+    Section("Your recorded information", "A plain-language summary of information saved on this device.") {
+        Text("Daily check-ins: " + wellness.size)
+        Text("Period start dates: " + cycles.count { it.event == "start" })
+        Text("Period end dates: " + cycles.count { it.event == "end" })
+        Text("Symptom records: " + symptoms.size)
+        Text("These counts describe only the records you entered. They are not health assessments.")
+    }
+}
+
+@Composable
+private fun SettingsScreen(theme: String, onTheme: (String) -> Unit) {
+    Section("Appearance", "Choose how the app looks. The default follows your phone setting.") {
+        listOf("system" to "Use device setting", "light" to "Light theme", "dark" to "Dark theme").forEach { (value, label) ->
+            OutlinedButton(onClick = { onTheme(value) }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (theme == value) label + ". Selected" else label)
+            }
+        }
+    }
+    Section("Accessibility", "Nivara is being designed for blind and low-vision women.") {
+        Text("Every feature has a separate screen with a clear screen title.")
+        Text("Controls use text labels instead of icon-only buttons.")
+        Text("Form fields have spoken labels and instructions.")
+        Text("Dates are shown in a readable list, not only as a visual calendar.")
+        Text("TalkBack testing is required before this app is considered ready.")
+    }
+    Section("Privacy", "Your personal records are encrypted on this phone. The app does not require an account, use AI or send health records to a server.")
+    Section("About Nivara", "Nivara is a women's wellness companion. It is not a medical device and does not provide diagnosis or contraception advice.")
+}
+
+@Composable
+private fun ChoiceRow(options: List<String>, selected: String, onSelect: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        options.forEach { option ->
+            OutlinedButton(onClick = { onSelect(option) }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (selected == option) option + ". Selected" else option)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Section(title: String, description: String, content: @Composable () -> Unit) {
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { heading() })
+            Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            content()
+        }
+    }
+}
+
+private fun validSleep(value: String): Boolean {
+    if (value.isBlank()) return true
+    return value.toDoubleOrNull()?.let { it in 0.0..24.0 } ?: false
+}
+private fun parseDate(value: String): LocalDate? = try { LocalDate.parse(value) } catch (_: Exception) { null }
+private fun formatDate(value: String): String = try { formatDate(LocalDate.parse(value)) } catch (_: Exception) { value }
+private fun formatDate(date: LocalDate): String = date.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.getDefault()))
