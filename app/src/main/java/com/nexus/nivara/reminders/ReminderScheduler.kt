@@ -19,7 +19,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 object ReminderScheduler {
-    private const val PREFS = "nivara_reminder_preferences"
     private const val CHANNEL_ID = "nivara_private_reminders"
     private const val REQUEST_CODE = 7314
 
@@ -114,8 +113,14 @@ object ReminderScheduler {
 class ReminderNotificationReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         ReminderScheduler.showPrivateNotification(context)
-        context.getSharedPreferences("nivara_reminder_preferences", Context.MODE_PRIVATE)
-            .edit().putBoolean("period_reminder_enabled", false).apply()
+        try {
+            val store = EncryptedWellnessStore(context.filesDir.resolve("private_wellness.bin"))
+            store.readProfile()?.let { profile ->
+                if (profile.remindersEnabled) store.saveProfile(profile.copy(remindersEnabled = false))
+            }
+        } catch (_: Exception) {
+            // The notification has already been delivered; the app can reconcile the profile later.
+        }
     }
 }
 
