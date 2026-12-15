@@ -19,23 +19,23 @@ Nivara is being developed for women, with particular attention to blind and low-
 - App name: **Nivara**
 - Android application ID and namespace: `com.nexus.nivara`
 - Dedicated screens for Home, Daily Check-in, Cycle Tracking, Symptoms, Calendar, Journal, Reminders, Reports and Settings.
-- Daily mood, energy, sleep and personal journal notes.
-- Period start and end records, flow intensity, notes and optional private contraception notes.
+- Daily mood, energy, sleep, personal notes and a simple water-serving log (user-defined servings, not a prescribed hydration target).
+- Period start and end records, separate spotting records, flow intensity, notes and optional private contraception notes.
 - Cycle interval summaries and estimated next period date using the median of recent recorded intervals.
 - Approximate ovulation date and fertile-window display, clearly marked as estimates and never as contraception guidance.
-- Symptom logging with severity and optional notes.
+- Symptom logging with severity and optional notes, including loading saved entries back into the form for editing.
 - Interactive monthly calendar with spoken date descriptions, selected-day details and a complete written history.
 - Accessible date picker for cycle and symptom entries.
 - Local period reminders using Android notifications. The reminder text is intentionally general so sensitive information is not shown on the lock screen. Android may delay delivery to save battery.
 - Optional six-digit app lock. The current PIN is required before the lock can be disabled.
-- Full in-app privacy policy, individual record deletion and a permanent delete-all-records option.
+- Individual record deletion and a permanent delete-all-records option. Full Privacy Policy, Terms and Contact pages are intentionally deferred until the feature implementation is complete.
 - Portable, password-protected encrypted backup and restore. The backup can be moved to another device; the password is never saved by Nivara.
 - AES-GCM encrypted local records with a key protected by Android Keystore.
 - No TTS engines, voice models, speech services, internet permission, sign-in, analytics or cloud integration.
 
 ## Accessibility and release status
 
-The interface includes TalkBack-oriented labels, headings, status announcements, large text-first controls and a written alternative to the monthly calendar. However, **real-device TalkBack testing with blind women has not yet been completed**. Accessibility should not be described as fully verified until that testing and any resulting fixes are complete.
+The interface includes TalkBack-oriented labels, headings, status announcements, large text-first controls, separate spotting records, and a written alternative to the monthly calendar. However, **real-device TalkBack testing with blind women has not yet been completed**. Accessibility should not be described as fully verified until that testing and any resulting fixes are complete.
 
 Automated unit tests have been added for cycle interval filtering, median calculations and calendar forecasts. Android instrumentation tests have also been added for encrypted local storage, portable backup restoration and wrong-password protection. These tests have not yet been run. The app has not yet been compiled or tested after the latest feature work. Compilation and testing are intentionally being held until the remaining implementation and repository review are complete.
 
