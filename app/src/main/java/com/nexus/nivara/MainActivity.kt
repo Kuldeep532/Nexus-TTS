@@ -337,7 +337,7 @@ private fun CycleScreen(records: List<CycleRecord>, saving: Boolean, onSave: (Cy
     val medianGap = medianValue(gaps)
     val estimate = if (medianGap != null) starts.last().plusDays(medianGap.toLong()) else null
     Section("Cycle tracking", "Record period dates. Estimates use only dates you enter and may not match your body's pattern.") {
-        Text("Choose a date using the accessible date picker, or enter it in year-month-day format.")
+        Text("Choose a date using the accessible date picker.")
         DatePickerField("Period date", date) { date = it; error = "" }
         Text("Flow intensity")
         ChoiceRow(listOf("Light", "Medium", "Heavy"), flow) { flow = it }
@@ -441,10 +441,18 @@ private fun CalendarScreen(cycles: List<CycleRecord>, symptoms: List<SymptomReco
 
     Section("Monthly calendar", "Choose a date to hear its saved information. A full written history is also available below.") {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            OutlinedButton(onClick = { visibleMonth = visibleMonth.minusMonths(1) }, modifier = Modifier.weight(1f)) {
+            OutlinedButton(onClick = {
+                val target = visibleMonth.minusMonths(1)
+                visibleMonth = target
+                selectedDate = target.atDay(1)
+            }, modifier = Modifier.weight(1f)) {
                 Text("Previous month")
             }
-            OutlinedButton(onClick = { visibleMonth = visibleMonth.plusMonths(1) }, modifier = Modifier.weight(1f)) {
+            OutlinedButton(onClick = {
+                val target = visibleMonth.plusMonths(1)
+                visibleMonth = target
+                selectedDate = target.atDay(1)
+            }, modifier = Modifier.weight(1f)) {
                 Text("Next month")
             }
         }
@@ -582,7 +590,7 @@ private fun RemindersScreen(cycles: List<CycleRecord>) {
             }
         }
         if (enabled) {
-            Text("A reminder is currently enabled. Reopen this screen after recording new period dates to update its estimate.")
+            Text("A reminder is currently enabled. Nivara recalculates its date when your cycle records change.")
             OutlinedButton(onClick = {
                 ReminderScheduler.cancel(context)
                 preferences.edit().putBoolean("period_reminder_enabled", false).apply()
