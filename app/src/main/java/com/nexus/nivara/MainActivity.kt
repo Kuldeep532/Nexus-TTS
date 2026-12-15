@@ -12,8 +12,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.nexus.nivara.data.*
@@ -178,7 +182,7 @@ private fun NivaraApp() {
                             theme = it; preferences.edit().putString("theme", it).apply()
                         }
                     }
-                    if (notice.isNotBlank()) Text(notice, color = MaterialTheme.colorScheme.primary)
+                    if (notice.isNotBlank()) Text(notice, color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                     Text("Nivara is a women's wellness companion. It does not diagnose conditions or replace medical care.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -226,7 +230,7 @@ private fun CheckInScreen(existing: WellnessEntry?, saving: Boolean, onSave: (We
         Text("How are you feeling today?")
         ChoiceRow(listOf("Low", "Okay", "Good", "Great"), mood) { mood = it }
         Text("Energy level: " + energy.toInt() + " out of 5")
-        Slider(value = energy, onValueChange = { energy = it }, valueRange = 1f..5f, steps = 3)
+        Slider(value = energy, onValueChange = { energy = it }, valueRange = 1f..5f, steps = 3, modifier = Modifier.semantics { contentDescription = "Energy level"; stateDescription = energy.toInt().toString() + " out of 5" })
         OutlinedTextField(sleep, { value -> if (value.length <= 5 && value.all { it.isDigit() || it == '.' }) sleep = value },
             label = { Text("Sleep hours, optional") }, supportingText = { Text("Enter 0 to 24, for example 7.5") },
             modifier = Modifier.fillMaxWidth(), singleLine = true)
