@@ -225,7 +225,9 @@ class EncryptedWellnessStore(file: File) {
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.ENCRYPT_MODE, key)
             val encrypted = cipher.doFinal(backupJson(readData()).toByteArray(Charsets.UTF_8))
-            return BACKUP_MAGIC + salt + cipher.iv + encrypted
+            val backup = BACKUP_MAGIC + salt + cipher.iv + encrypted
+            require(backup.size <= MAX_BACKUP_BYTES) { "Your backup is too large to export as one file." }
+            return backup
         } finally {
             passphrase.fill('\u0000')
         }
