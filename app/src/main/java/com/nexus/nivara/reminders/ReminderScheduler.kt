@@ -31,6 +31,7 @@ object ReminderScheduler {
     fun cancel(context: Context) {
         val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         alarm.cancel(pendingIntent(context))
+        NotificationManagerCompat.from(context).cancel(REQUEST_CODE)
     }
 
     internal fun rescheduleAfterBoot(context: Context) {
