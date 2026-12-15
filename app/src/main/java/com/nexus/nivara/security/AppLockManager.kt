@@ -13,24 +13,30 @@ class AppLockManager(context: Context) {
     fun isEnabled(): Boolean = preferences.contains("pin_hash") && preferences.contains("pin_salt")
 
     fun setPin(pin: CharArray) {
-        require(pin.size == 6 && pin.all { it.isDigit() }) { "Choose a six-digit PIN." }
-        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
-        val hash = derive(pin, salt)
-        preferences.edit()
-            .putString("pin_salt", Base64.encodeToString(salt, Base64.NO_WRAP))
-            .putString("pin_hash", Base64.encodeToString(hash, Base64.NO_WRAP))
-            .apply()
-        pin.fill('\u0000')
+        try {
+            require(pin.size == 6 && pin.all { it.isDigit() }) { "Choose a six-digit PIN." }
+            val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+            val hash = derive(pin, salt)
+            preferences.edit()
+                .putString("pin_salt", Base64.encodeToString(salt, Base64.NO_WRAP))
+                .putString("pin_hash", Base64.encodeToString(hash, Base64.NO_WRAP))
+                .apply()
+        } finally {
+            pin.fill('\u0000')
+        }
     }
 
     fun verifyPin(pin: CharArray): Boolean {
-        val saltText = preferences.getString("pin_salt", null) ?: return false
-        val hashText = preferences.getString("pin_hash", null) ?: return false
-        val salt = Base64.decode(saltText, Base64.NO_WRAP)
-        val expected = Base64.decode(hashText, Base64.NO_WRAP)
-        val actual = derive(pin, salt)
-        pin.fill('\u0000')
-        return MessageDigest.isEqual(expected, actual)
+        try {
+            val saltText = preferences.getString("pin_salt", null) ?: return false
+            val hashText = preferences.getString("pin_hash", null) ?: return false
+            val salt = Base64.decode(saltText, Base64.NO_WRAP)
+            val expected = Base64.decode(hashText, Base64.NO_WRAP)
+            val actual = derive(pin, salt)
+            return MessageDigest.isEqual(expected, actual)
+        } finally {
+            pin.fill('\u0000')
+        }
     }
 
     fun clearPin() {
