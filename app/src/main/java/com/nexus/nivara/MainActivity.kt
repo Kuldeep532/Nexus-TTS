@@ -439,6 +439,7 @@ private fun CycleScreen(records: List<CycleRecord>, saving: Boolean, onSave: (Cy
     Section("Cycle and spotting records", "Most recent records appear first. You can record spotting separately from period flow.") {
         if (records.isEmpty()) Text("No period dates recorded yet.")
         records.sortedByDescending { it.date }.forEach { item ->
+            var confirmDelete by remember(item.date, item.event) { mutableStateOf(false) }
             Text(formatDate(item.date) + ". " + when (item.event) {
                 "start" -> "Period started."
                 "end" -> "Period ended."
@@ -447,7 +448,17 @@ private fun CycleScreen(records: List<CycleRecord>, saving: Boolean, onSave: (Cy
             if (item.event != "spotting") Text("Flow: " + item.flow + ".")
             if (item.contraception.isNotBlank()) Text("Contraception noted: " + item.contraception + ".")
             if (item.notes.isNotBlank()) Text(item.notes)
-            TextButton(onClick = { onDelete(item) }) { Text("Delete record for " + formatDate(item.date)) }
+            TextButton(onClick = { confirmDelete = true }) { Text("Delete record for " + formatDate(item.date)) }
+            if (confirmDelete) AlertDialog(
+                onDismissRequest = { confirmDelete = false },
+                title = { Text("Delete this cycle record?") },
+                text = { Text("This removes the selected record from this phone. It cannot be undone.") },
+                confirmButton = {
+                    TextButton(onClick = { confirmDelete = false; onDelete(item) }) { Text("Delete record") }
+                },
+                dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") }
+                }
+            )
         }
     }
 }
@@ -484,12 +495,22 @@ private fun SymptomsScreen(records: List<SymptomRecord>, saving: Boolean, onSave
     Section("Saved symptom records", "Your saved symptom notes.") {
         if (records.isEmpty()) Text("No symptom records yet.")
         records.forEach { record ->
+            var confirmDelete by remember(record.date) { mutableStateOf(false) }
             Text(formatDate(record.date) + ". " + record.symptoms.joinToString().ifBlank { "Personal note" } + ". Severity: " + record.severity + ".")
             if (record.notes.isNotBlank()) Text(record.notes)
             OutlinedButton(onClick = { date = record.date }, modifier = Modifier.fillMaxWidth()) {
                 Text("Edit symptom record for " + formatDate(record.date))
             }
-            TextButton(onClick = { onDelete(record) }) { Text("Delete symptom record for " + formatDate(record.date)) }
+            TextButton(onClick = { confirmDelete = true }) { Text("Delete symptom record for " + formatDate(record.date)) }
+            if (confirmDelete) AlertDialog(
+                onDismissRequest = { confirmDelete = false },
+                title = { Text("Delete this symptom record?") },
+                text = { Text("This removes the selected symptom record from this phone. It cannot be undone.") },
+                confirmButton = {
+                    TextButton(onClick = { confirmDelete = false; onDelete(record) }) { Text("Delete record") }
+                },
+                dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } }
+            )
         }
     }
 }
@@ -630,13 +651,23 @@ private fun JournalScreen(
     Section("Private journal", "Your daily notes are stored encrypted on this phone.") {
         if (entries.none { it.notes.isNotBlank() }) Text("You have not written any journal notes yet.")
         entries.filter { it.notes.isNotBlank() }.forEach { entry ->
+            var confirmDelete by remember(entry.date) { mutableStateOf(false) }
             Text(formatDate(entry.date), style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
             Text(entry.notes)
             Button(onClick = { onEdit(entry) }, modifier = Modifier.fillMaxWidth()) {
                 Text("Edit journal entry for " + formatDate(entry.date))
             }
-            TextButton(onClick = { onDelete(entry) }) { Text("Delete journal entry for " + formatDate(entry.date)) }
+            TextButton(onClick = { confirmDelete = true }) { Text("Delete journal entry for " + formatDate(entry.date)) }
+            if (confirmDelete) AlertDialog(
+                onDismissRequest = { confirmDelete = false },
+                title = { Text("Delete this journal entry?") },
+                text = { Text("This permanently removes the selected journal entry from this phone.") },
+                confirmButton = {
+                    TextButton(onClick = { confirmDelete = false; onDelete(entry) }) { Text("Delete entry") }
+                },
+                dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } }
+            )
         }
     }
 }
