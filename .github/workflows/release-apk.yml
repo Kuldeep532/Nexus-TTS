@@ -32,6 +32,11 @@ on:
         required: true
         default: false
         type: boolean
+      confirm_store_requirements:
+        description: Confirm privacy policy, Data safety, content rating and public contact details are ready
+        required: true
+        default: false
+        type: boolean
       confirm_production:
         description: Extra confirmation required before a production release
         required: true
@@ -84,6 +89,7 @@ jobs:
           VERSION_NAME: ${{ inputs.version_name }}
           TRACK: ${{ inputs.track }}
           CONFIRM_PLAY: ${{ inputs.confirm_play_publish }}
+          CONFIRM_STORE: ${{ inputs.confirm_store_requirements }}
           CONFIRM_PRODUCTION: ${{ inputs.confirm_production }}
           PLAY_SERVICE_ACCOUNT: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
@@ -92,6 +98,10 @@ jobs:
           case "$VERSION_CODE" in ''|*[!0-9]*) echo "Version code must be a positive number."; exit 1;; esac
           if [ "$VERSION_CODE" -lt 1 ] || [ -z "$VERSION_NAME" ]; then
             echo "Enter a valid version code and version name."
+            exit 1
+          fi
+          if [ "$CONFIRM_PLAY" = "true" ] && [ "$CONFIRM_STORE" != "true" ]; then
+            echo "Complete the store listing, privacy policy, Data safety, content rating and public contact details before uploading to Google Play."
             exit 1
           fi
           if [ "$CONFIRM_PLAY" = "true" ] && [ -z "$PLAY_SERVICE_ACCOUNT" ]; then
