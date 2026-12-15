@@ -465,7 +465,8 @@ private fun CalendarScreen(cycles: List<CycleRecord>, symptoms: List<SymptomReco
             style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
         Row(modifier = Modifier.fillMaxWidth()) {
             listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday").forEach { day ->
-                Text(day.take(2), modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
+                Text(day.take(2), modifier = Modifier.weight(1f).semantics { contentDescription = day },
+                    style = MaterialTheme.typography.labelMedium)
             }
         }
         dates.chunked(7).forEach { week ->
