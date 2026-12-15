@@ -2,52 +2,62 @@
 
 **A private women's wellness companion, designed with blind women in mind.**
 
-Nivara is being developed for women, with a particular focus on blind and low-vision users. Each feature has its own clearly titled screen. The interface prioritizes meaningful spoken labels, predictable navigation, large touch targets, text-first controls and information that does not rely on color or visual charts alone.
+Nivara is being developed for women, with particular attention to blind and low-vision users. Each feature has a separate screen, predictable navigation, clear spoken labels and written alternatives to visual-only information.
 
 ## Product principles
 
-- **For women:** cycle and menstrual wellness are central features, not optional extras in a gender-neutral tracker.
-- **Designed for blind women:** TalkBack-first navigation, clear headings, descriptive button names, labeled form fields and readable chronological alternatives to visual calendars.
-- **Privacy first:** personal information stays on the device.
-- **Offline:** no account, cloud sync or internet permission.
-- **No AI:** calculations use transparent, deterministic rules.
-- **User control:** records can be reviewed and deleted.
+- **For women:** menstrual and personal wellness are central to the experience.
+- **Designed with blind women in mind:** TalkBack-first structure, meaningful button labels, headings, labeled fields, accessible date selection and a written calendar history.
+- **Privacy first:** personal records are encrypted on the device.
+- **Offline by design:** no account, cloud sync or internet permission.
+- **No AI:** cycle estimates use transparent calendar calculations.
+- **User control:** records can be reviewed, deleted and exported in an encrypted backup.
 - **Accessible appearance:** system-following Light/Dark themes with manual overrides.
 
-## Current development build
+## Current app features
 
-- Android application ID: `com.nexus.nivara`.
+- App name: **Nivara**
+- Android application ID and namespace: `com.nexus.nivara`
 - Dedicated screens for Home, Daily Check-in, Cycle Tracking, Symptoms, Calendar, Journal, Reminders, Reports and Settings.
-- Encrypted on-device storage using AES-GCM and an Android Keystore-protected key.
-- Period start and end records, flow intensity and personal notes.
-- A simple next-period estimate based on the median gap between recent recorded period starts. It is an estimate only, not medical advice or contraception guidance.
-- Symptom records with selectable symptoms and severity.
-- Chronological cycle and symptom history designed as an accessible alternative to visual-only calendar layouts.
-- Legacy daily check-in and journal records remain supported.
-- No TTS engines, speech services, voice models, internet permission, sign-in, analytics or cloud integration.
+- Daily mood, energy, sleep and personal journal notes.
+- Period start and end records, flow intensity and notes.
+- Cycle interval summaries and estimated next period date using the median of recent recorded intervals.
+- Approximate ovulation date and fertile-window display, clearly marked as estimates and never as contraception guidance.
+- Symptom logging with severity and optional notes.
+- Interactive monthly calendar with spoken date descriptions, selected-day details and a complete written history.
+- Accessible date picker for cycle and symptom entries.
+- Local period reminders using Android notifications. The reminder text is intentionally general so sensitive information is not shown on the lock screen. Android may delay delivery to save battery.
+- Optional six-digit app lock. The current PIN is required before the lock can be disabled.
+- Portable, password-protected encrypted backup and restore. The backup can be moved to another device; the password is never saved by Nivara.
+- AES-GCM encrypted local records with a key protected by Android Keystore.
+- No TTS engines, voice models, speech services, internet permission, sign-in, analytics or cloud integration.
 
-## Important: development status
+## Accessibility and release status
 
-This is an early development build, not a finished or clinically validated health product. Reminder scheduling, a fully interactive calendar, accessible date selection, encrypted export and restore, app lock, full TalkBack testing and automated tests still need implementation.
+The interface includes TalkBack-oriented labels, headings, status announcements, large text-first controls and a written alternative to the monthly calendar. However, **real-device TalkBack testing with blind women has not yet been completed**. Accessibility should not be described as fully verified until that testing and any resulting fixes are complete.
 
-The interface includes screen-reader-oriented labels and headings, but it has not yet been tested with blind women using TalkBack. Do not describe it as fully accessible until real-user testing and fixes are complete.
+The app has not yet been compiled or tested after the latest feature work. Compilation and testing are intentionally being held until the remaining implementation and repository review are complete.
 
 ## Privacy and safety
 
-Records are encrypted at rest using AES-GCM. The encryption key is created and held by Android Keystore. Android backup is disabled. The app has no internet permission and does not send health records to a server.
+Personal records are encrypted at rest using AES-GCM. The encryption key is created and held by Android Keystore. Android backup is disabled. The app has no internet permission and does not send health records to a server.
 
-If the phone is reset, the app is uninstalled, or the protected key becomes unavailable, records may become unrecoverable. Encrypted export and restore are planned but not yet available. Do not use this development build as the only place to keep important health records.
+Portable backups use a separate password-based encryption key, allowing restoration on another device. Keep the backup password safe: Nivara does not store it and cannot recover a forgotten password. Restoring a backup replaces the records currently saved on the phone.
 
-Cycle estimates can be inaccurate, especially when cycles are irregular or there are few recorded dates. They must not be used to avoid pregnancy or make medical decisions. Nivara is not a medical device and does not diagnose or replace professional care.
+If the phone is reset, the app is uninstalled, or the protected key becomes unavailable, locally stored records may become unrecoverable unless an encrypted backup has been made.
+
+Cycle, ovulation and fertile-window dates are approximate calendar estimates. They may be inaccurate, especially when cycles are irregular or there are few recorded dates. They must not be used to avoid pregnancy or make medical decisions. Nivara is not a medical device and does not diagnose or replace professional care.
 
 ## Build an APK
 
-APK builds are manual only.
+APK builds are manual only. A push to the repository does not start a build.
 
 1. Open the repository's Actions page.
 2. Select **Build Nivara APK**.
-3. Choose **Run workflow** on the main branch.
+3. Choose **Run workflow** on the `main` branch.
 4. When the run finishes, download the **Nivara-debug-apk** artifact.
+
+Do not run this workflow until the implementation is ready for the agreed compilation and testing stage.
 
 ## App details
 
