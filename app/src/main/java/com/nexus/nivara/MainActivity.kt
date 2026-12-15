@@ -253,9 +253,8 @@ private fun CycleScreen(records: List<CycleRecord>, saving: Boolean, onSave: (Cy
     val gaps = starts.zipWithNext { a, b -> ChronoUnit.DAYS.between(a, b).toInt() }.filter { it in 15..60 }.takeLast(6).sorted()
     val estimate = if (gaps.isNotEmpty()) starts.last().plusDays(gaps[gaps.size / 2].toLong()) else null
     Section("Cycle tracking", "Record period dates. Estimates use only dates you enter and may not match your body's pattern.") {
-        Text("Enter the date as year-month-day. Example: 2026-12-15.")
-        OutlinedTextField(date, { date = it.trim(); error = "" }, label = { Text("Period date") },
-            modifier = Modifier.fillMaxWidth(), singleLine = true)
+        Text("Choose a date using the accessible date picker, or enter it in year-month-day format.")
+        DatePickerField("Period date", date) { date = it; error = "" }
         Text("Flow intensity")
         ChoiceRow(listOf("Light", "Medium", "Heavy"), flow) { flow = it }
         OutlinedTextField(notes, { if (it.length <= 1000) notes = it },
@@ -302,8 +301,7 @@ private fun SymptomsScreen(records: List<SymptomRecord>, saving: Boolean, onSave
     var notes by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
     Section("Symptom log", "Choose the symptoms you want to record. This information stays encrypted on your device.") {
-        OutlinedTextField(date, { date = it.trim(); error = "" }, label = { Text("Date, year-month-day") },
-            modifier = Modifier.fillMaxWidth(), singleLine = true)
+        DatePickerField("Symptom date", date) { date = it; error = "" }
         Text("Select symptoms")
         choices.forEach { choice ->
             FilterChip(selected = choice in selected, onClick = {
@@ -402,6 +400,50 @@ private fun ChoiceRow(options: List<String>, selected: String, onSelect: (String
             OutlinedButton(onClick = { onSelect(option) }, modifier = Modifier.fillMaxWidth()) {
                 Text(if (selected == option) option + ". Selected" else option)
             }
+        }
+    }
+}
+
+@Composable
+private fun DatePickerField(label: String, value: String, onDateSelected: (String) -> Unit) {
+    var showPicker by remember { mutableStateOf(false) }
+    val initialMillis = remember(value) {
+        parseDate(value)?.atStartOfDay(java.time.ZoneOffset.UTC)?.toInstant()?.toEpochMilli()
+    }
+    val pickerState = androidx.compose.material3.rememberDatePickerState(
+        initialSelectedDateMillis = initialMillis
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        OutlinedTextField(
+            value = formatDate(value),
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(label) },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+        OutlinedButton(onClick = { showPicker = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("Choose $label")
+        }
+    }
+    if (showPicker) {
+        DatePickerDialog(
+            onDismissRequest = { showPicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    pickerState.selectedDateMillis?.let { millis ->
+                        val selected = java.time.Instant.ofEpochMilli(millis)
+                            .atZone(java.time.ZoneOffset.UTC).toLocalDate()
+                        onDateSelected(selected.toString())
+                    }
+                    showPicker = false
+                }) { Text("Use selected date") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPicker = false }) { Text("Cancel") }
+            }
+        ) {
+            DatePicker(state = pickerState)
         }
     }
 }
