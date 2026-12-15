@@ -1,0 +1,78 @@
+package com.nexus.nivara.data
+
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import android.content.Context
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.util.UUID
+
+@RunWith(AndroidJUnit4::class)
+class EncryptedWellnessStoreTest {
+    private val context: Context
+        get() = ApplicationProvider.getApplicationContext()
+
+    private fun newFile(): File =
+        File(context.cacheDir, "nivara-test-${UUID.randomUUID()}.bin")
+
+    @Test
+    fun recordsAreEncryptedAndPortableBackupRestoresAllRecordTypes() {
+        val sourceFile = newFile()
+        val targetFile = newFile()
+        try {
+            val source = EncryptedWellnessStore(sourceFile)
+            val wellness = WellnessEntry("2026-12-01", "Good", 4, "7.5", "Private note")
+            val cycle = CycleRecord("2026-12-01", "start", "Medium", "Cycle note", "Barrier method")
+            val symptom = SymptomRecord("2026-12-02", listOf("Cramps"), "Mild", "Symptom note")
+
+            source.save(wellness)
+            source.saveCycle(cycle)
+            source.saveSymptoms(symptom)
+
+            val storedBytes = sourceFile.readBytes()
+            assertFalse(String(storedBytes, Charsets.ISO_8859_1).contains("Private note"))
+
+            val backup = source.exportEncryptedBackup("NivaraBackup2026".toCharArray())
+            val restored = EncryptedWellnessStore(targetFile)
+            restored.importEncryptedBackup(backup, "NivaraBackup2026".toCharArray())
+
+            assertEquals(listOf(wellness), restored.readAll())
+            assertEquals(listOf(cycle), restored.readCycles())
+            assertEquals(listOf(symptom), restored.readSymptoms())
+        } finally {
+            sourceFile.delete()
+            targetFile.delete()
+        }
+    }
+
+    @Test
+    fun wrongBackupPasswordDoesNotReplaceExistingRecords() {
+        val sourceFile = newFile()
+        val targetFile = newFile()
+        try {
+            val source = EncryptedWellnessStore(sourceFile)
+            source.save(WellnessEntry("2026-12-01", "Good", 4, "7", "Source note"))
+            val backup = source.exportEncryptedBackup("CorrectBackupPass".toCharArray())
+
+            val target = EncryptedWellnessStore(targetFile)
+            val existing = WellnessEntry("2026-12-10", "Okay", 3, "8", "Keep this note")
+            target.save(existing)
+
+            var rejected = false
+            try {
+                target.importEncryptedBackup(backup, "WrongBackupPass".toCharArray())
+            } catch (_: Exception) {
+                rejected = true
+            }
+
+            assertEquals(true, rejected)
+            assertEquals(listOf(existing), target.readAll())
+        } finally {
+            sourceFile.delete()
+            targetFile.delete()
+        }
+    }
+}
