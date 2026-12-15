@@ -55,6 +55,22 @@ class EncryptedWellnessStoreTest {
     }
 
     @Test
+    fun deletingJournalNoteKeepsDailyCheckInDetails() {
+        val file = newFile()
+        try {
+            val store = EncryptedWellnessStore(file)
+            val entry = WellnessEntry("2026-12-05", "Good", 4, "7.5", "Keep other details", 5)
+            store.save(entry)
+
+            store.deleteJournalNote(entry.date)
+
+            assertEquals(listOf(entry.copy(notes = "")), store.readAll())
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
     fun wrongBackupPasswordDoesNotReplaceExistingRecords() {
         val sourceFile = newFile()
         val targetFile = newFile()
