@@ -132,12 +132,9 @@ private fun NivaraApp() {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             if (locked) {
                 AppLockScreen { pin ->
-                    if (lockManager.verifyPin(pin)) {
-                        locked = false
-                        notice = ""
-                    } else {
-                        notice = "That PIN is not correct. Please try again."
-                    }
+                    val valid = lockManager.verifyPin(pin)
+                    if (valid) { locked = false; notice = "" }
+                    valid
                 }
             } else {
             Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
@@ -762,7 +759,7 @@ private fun SettingsScreen(
 }
 
 @Composable
-private fun AppLockScreen(onVerify: (CharArray) -> Unit) {
+private fun AppLockScreen(onVerify: (CharArray) -> Boolean) {
     var pin by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     Column(
@@ -783,7 +780,11 @@ private fun AppLockScreen(onVerify: (CharArray) -> Unit) {
         )
         Button(onClick = {
             if (pin.length != 6) message = "Enter all six digits."
-            else { onVerify(pin.toCharArray()); pin = "" }
+            else {
+                val valid = onVerify(pin.toCharArray())
+                pin = ""
+                message = if (valid) "" else "That PIN is not correct. Please try again."
+            }
         }, enabled = pin.length == 6, modifier = Modifier.fillMaxWidth()) { Text("Unlock Nivara") }
         if (message.isNotBlank()) Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }
