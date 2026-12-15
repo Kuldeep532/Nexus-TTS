@@ -48,6 +48,7 @@ class EncryptedWellnessStore(file: File) {
         private const val ANDROID_KEY_STORE = "AndroidKeyStore"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
         private const val NONCE_LENGTH = 12
+        private val BACKUP_MAGIC = "NIVARA1".toByteArray(Charsets.US_ASCII)
     }
 
     @Synchronized
@@ -201,6 +202,95 @@ class EncryptedWellnessStore(file: File) {
                 (0 until values.length()).map { values.optString(it) },
                 item.optString("severity"), item.optString("notes"))
         }
+    }
+
+    /**
+     * Creates a portable, password-protected backup. The backup key is derived from
+     * the user's passphrase, so it can be restored on a different Android device.
+     */
+    @Synchronized
+    fun exportEncryptedBackup(passphrase: CharArray): ByteArray {
+        require(passphrase.size >= 8) { "Use a backup password with at least 8 characters." }
+        val salt = ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }
+        val key = deriveBackupKey(passphrase, salt)
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, key)
+        val encrypted = cipher.doFinal(backupJson(readData()).toByteArray(Charsets.UTF_8))
+        return BACKUP_MAGIC + salt + cipher.iv + encrypted
+    }
+
+    /**
+     * Validates and decrypts the complete backup before replacing any local records.
+     * A wrong password or damaged file leaves existing records untouched.
+     */
+    @Synchronized
+    fun importEncryptedBackup(backup: ByteArray, passphrase: CharArray) {
+        require(passphrase.size >= 8) { "Enter the password used when this backup was created." }
+        val headerSize = BACKUP_MAGIC.size + 16 + NONCE_LENGTH
+        require(backup.size > headerSize && backup.copyOfRange(0, BACKUP_MAGIC.size).contentEquals(BACKUP_MAGIC)) {
+            "This file is not a supported Nivara backup."
+        }
+        val saltStart = BACKUP_MAGIC.size
+        val salt = backup.copyOfRange(saltStart, saltStart + 16)
+        val nonce = backup.copyOfRange(saltStart + 16, headerSize)
+        val encrypted = backup.copyOfRange(headerSize, backup.size)
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.DECRYPT_MODE, deriveBackupKey(passphrase, salt), GCMParameterSpec(128, nonce))
+        val json = String(cipher.doFinal(encrypted), Charsets.UTF_8)
+        val restored = parseBackupJson(json)
+        writeData(restored)
+    }
+
+    private fun deriveBackupKey(passphrase: CharArray, salt: ByteArray): javax.crypto.SecretKey {
+        val spec = javax.crypto.spec.PBEKeySpec(passphrase, salt, 210_000, 256)
+        return try {
+            val bytes = javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                .generateSecret(spec).encoded
+            javax.crypto.spec.SecretKeySpec(bytes, "AES")
+        } finally {
+            spec.clearPassword()
+        }
+    }
+
+    private fun backupJson(data: PrivateWellnessData): String = JSONObject().apply {
+        put("format", "nivara-backup")
+        put("version", 1)
+        put("wellness", JSONArray().apply {
+            data.wellness.forEach { entry ->
+                put(JSONObject().apply {
+                    put("date", entry.date); put("mood", entry.mood); put("energy", entry.energy)
+                    put("sleepHours", entry.sleepHours); put("notes", entry.notes)
+                })
+            }
+        })
+        put("cycles", JSONArray().apply {
+            data.cycles.forEach { record ->
+                put(JSONObject().apply {
+                    put("date", record.date); put("event", record.event)
+                    put("flow", record.flow); put("notes", record.notes)
+                })
+            }
+        })
+        put("symptoms", JSONArray().apply {
+            data.symptoms.forEach { record ->
+                put(JSONObject().apply {
+                    put("date", record.date); put("symptoms", JSONArray(record.symptoms))
+                    put("severity", record.severity); put("notes", record.notes)
+                })
+            }
+        })
+    }.toString()
+
+    private fun parseBackupJson(json: String): PrivateWellnessData {
+        val root = JSONObject(json)
+        require(root.optString("format") == "nivara-backup" && root.optInt("version") == 1) {
+            "This backup version is not supported."
+        }
+        return PrivateWellnessData(
+            wellness = root.optJSONArray("wellness").toWellness(),
+            cycles = root.optJSONArray("cycles").toCycles(),
+            symptoms = root.optJSONArray("symptoms").toSymptoms()
+        )
     }
 
     private fun getOrCreateKey(): SecretKey {
