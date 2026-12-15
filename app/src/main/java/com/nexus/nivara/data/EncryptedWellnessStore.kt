@@ -20,6 +20,26 @@ data class WellnessEntry(
     val notes: String
 )
 
+data class CycleRecord(
+    val date: String,
+    val event: String,
+    val flow: String,
+    val notes: String
+)
+
+data class SymptomRecord(
+    val date: String,
+    val symptoms: List<String>,
+    val severity: String,
+    val notes: String
+)
+
+data class PrivateWellnessData(
+    val wellness: List<WellnessEntry> = emptyList(),
+    val cycles: List<CycleRecord> = emptyList(),
+    val symptoms: List<SymptomRecord> = emptyList()
+)
+
 class EncryptedWellnessStore(file: File) {
     private val storage = AtomicFile(file)
 
@@ -31,61 +51,120 @@ class EncryptedWellnessStore(file: File) {
     }
 
     @Synchronized
-    fun readAll(): List<WellnessEntry> {
-        if (!storage.exists()) return emptyList()
+    fun readAll(): List<WellnessEntry> = readData().wellness.sortedByDescending { it.date }
+
+    @Synchronized
+    fun readCycles(): List<CycleRecord> = readData().cycles.sortedByDescending { it.date }
+
+    @Synchronized
+    fun readSymptoms(): List<SymptomRecord> = readData().symptoms.sortedByDescending { it.date }
+
+    @Synchronized
+    fun save(entry: WellnessEntry) {
+        val data = readData()
+        writeData(data.copy(wellness = data.wellness.filterNot { it.date == entry.date } + entry))
+    }
+
+    @Synchronized
+    fun delete(date: String) {
+        val data = readData()
+        writeData(data.copy(wellness = data.wellness.filterNot { it.date == date }))
+    }
+
+    @Synchronized
+    fun saveCycle(record: CycleRecord) {
+        val data = readData()
+        val updated = data.cycles.filterNot { it.date == record.date && it.event == record.event } + record
+        writeData(data.copy(cycles = updated))
+    }
+
+    @Synchronized
+    fun deleteCycle(date: String, event: String) {
+        val data = readData()
+        writeData(data.copy(cycles = data.cycles.filterNot { it.date == date && it.event == event }))
+    }
+
+    @Synchronized
+    fun saveSymptoms(record: SymptomRecord) {
+        val data = readData()
+        writeData(data.copy(symptoms = data.symptoms.filterNot { it.date == record.date } + record))
+    }
+
+    @Synchronized
+    fun deleteSymptoms(date: String) {
+        val data = readData()
+        writeData(data.copy(symptoms = data.symptoms.filterNot { it.date == date }))
+    }
+
+    private fun readData(): PrivateWellnessData {
+        if (!storage.exists()) return PrivateWellnessData()
         val bytes = storage.openRead().use { it.readBytes() }
         require(bytes.size > NONCE_LENGTH) { "Stored information could not be read." }
         val nonce = bytes.copyOfRange(0, NONCE_LENGTH)
         val encrypted = bytes.copyOfRange(NONCE_LENGTH, bytes.size)
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(128, nonce))
-        val json = String(cipher.doFinal(encrypted), Charsets.UTF_8)
-        val array = JSONArray(json)
-        return (0 until array.length()).map { index ->
-            val item = array.getJSONObject(index)
-            WellnessEntry(
-                date = item.optString("date"),
-                mood = item.optString("mood"),
-                energy = item.optInt("energy", 3),
-                sleepHours = item.optString("sleepHours"),
-                notes = item.optString("notes")
-            )
-        }.sortedByDescending { it.date }
-    }
-
-    @Synchronized
-    fun save(entry: WellnessEntry) {
-        val entries = readAll().filterNot { it.date == entry.date } + entry
-        writeEntries(entries)
-    }
-
-    @Synchronized
-    fun delete(date: String) {
-        val remaining = readAll().filterNot { it.date == date }
-        if (remaining.isEmpty()) {
-            storage.delete()
-        } else {
-            writeEntries(remaining)
+        val json = String(cipher.doFinal(encrypted), Charsets.UTF_8).trim()
+        if (json.startsWith("[")) {
+            val legacy = JSONArray(json)
+            val entries = (0 until legacy.length()).map { index ->
+                val item = legacy.getJSONObject(index)
+                WellnessEntry(
+                    date = item.optString("date"),
+                    mood = item.optString("mood"),
+                    energy = item.optInt("energy", 3),
+                    sleepHours = item.optString("sleepHours"),
+                    notes = item.optString("notes")
+                )
+            }
+            return PrivateWellnessData(wellness = entries)
         }
+        val root = JSONObject(json)
+        return PrivateWellnessData(
+            wellness = root.optJSONArray("wellness").toWellness(),
+            cycles = root.optJSONArray("cycles").toCycles(),
+            symptoms = root.optJSONArray("symptoms").toSymptoms()
+        )
     }
 
-    private fun writeEntries(entries: List<WellnessEntry>) {
-        val array = JSONArray()
-        entries.sortedByDescending { it.date }.forEach { item ->
-            array.put(JSONObject().apply {
-                put("date", item.date)
-                put("mood", item.mood)
-                put("energy", item.energy)
-                put("sleepHours", item.sleepHours)
-                put("notes", item.notes)
+    private fun writeData(data: PrivateWellnessData) {
+        val root = JSONObject().apply {
+            put("version", 2)
+            put("wellness", JSONArray().apply {
+                data.wellness.forEach { entry ->
+                    put(JSONObject().apply {
+                        put("date", entry.date)
+                        put("mood", entry.mood)
+                        put("energy", entry.energy)
+                        put("sleepHours", entry.sleepHours)
+                        put("notes", entry.notes)
+                    })
+                }
+            })
+            put("cycles", JSONArray().apply {
+                data.cycles.forEach { record ->
+                    put(JSONObject().apply {
+                        put("date", record.date)
+                        put("event", record.event)
+                        put("flow", record.flow)
+                        put("notes", record.notes)
+                    })
+                }
+            })
+            put("symptoms", JSONArray().apply {
+                data.symptoms.forEach { record ->
+                    put(JSONObject().apply {
+                        put("date", record.date)
+                        put("symptoms", JSONArray(record.symptoms))
+                        put("severity", record.severity)
+                        put("notes", record.notes)
+                    })
+                }
             })
         }
-
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
-        val encrypted = cipher.doFinal(array.toString().toByteArray(Charsets.UTF_8))
-        val output = cipher.iv + encrypted
-
+        val output = cipher.iv + cipher.doFinal(root.toString().toByteArray(Charsets.UTF_8))
         val stream = storage.startWrite()
         try {
             stream.write(output)
@@ -96,16 +175,41 @@ class EncryptedWellnessStore(file: File) {
         }
     }
 
+    private fun JSONArray?.toWellness(): List<WellnessEntry> {
+        if (this == null) return emptyList()
+        return (0 until length()).map { index ->
+            val item = getJSONObject(index)
+            WellnessEntry(item.optString("date"), item.optString("mood"), item.optInt("energy", 3),
+                item.optString("sleepHours"), item.optString("notes"))
+        }
+    }
+
+    private fun JSONArray?.toCycles(): List<CycleRecord> {
+        if (this == null) return emptyList()
+        return (0 until length()).map { index ->
+            val item = getJSONObject(index)
+            CycleRecord(item.optString("date"), item.optString("event"), item.optString("flow"), item.optString("notes"))
+        }
+    }
+
+    private fun JSONArray?.toSymptoms(): List<SymptomRecord> {
+        if (this == null) return emptyList()
+        return (0 until length()).map { index ->
+            val item = getJSONObject(index)
+            val values = item.optJSONArray("symptoms") ?: JSONArray()
+            SymptomRecord(item.optString("date"),
+                (0 until values.length()).map { values.optString(it) },
+                item.optString("severity"), item.optString("notes"))
+        }
+    }
+
     private fun getOrCreateKey(): SecretKey {
         val keyStore = KeyStore.getInstance(ANDROID_KEY_STORE).apply { load(null) }
         (keyStore.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
-
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEY_STORE)
         generator.init(
-            KeyGenParameterSpec.Builder(
-                KEY_ALIAS,
-                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
-            )
+            KeyGenParameterSpec.Builder(KEY_ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .setKeySize(256)
