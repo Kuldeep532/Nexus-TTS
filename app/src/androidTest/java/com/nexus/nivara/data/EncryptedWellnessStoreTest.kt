@@ -28,11 +28,13 @@ class EncryptedWellnessStoreTest {
             val cycle = CycleRecord("2026-12-01", "start", "Medium", "Cycle note", "Barrier method")
             val spotting = CycleRecord("2026-12-02", "spotting", "Spotting", "Spotting note")
             val symptom = SymptomRecord("2026-12-02", listOf("Cramps"), "Mild", "Symptom note")
+            val profile = UserProfile("Ananya", 30, 5, "2026-12-01", true, 3, 8, 30)
 
             source.save(wellness)
             source.saveCycle(cycle)
             source.saveCycle(spotting)
             source.saveSymptoms(symptom)
+            source.saveProfile(profile)
 
             val storedBytes = sourceFile.readBytes()
             val rawStoredText = String(storedBytes, Charsets.ISO_8859_1)
@@ -40,6 +42,7 @@ class EncryptedWellnessStoreTest {
             assertFalse(rawStoredText.contains("Cycle note"))
             assertFalse(rawStoredText.contains("Barrier method"))
             assertFalse(rawStoredText.contains("Spotting note"))
+            assertFalse(rawStoredText.contains("Ananya"))
 
             val backup = source.exportEncryptedBackup("NivaraBackup2026".toCharArray())
             val restored = EncryptedWellnessStore(targetFile)
@@ -48,6 +51,7 @@ class EncryptedWellnessStoreTest {
             assertEquals(listOf(wellness), restored.readAll())
             assertEquals(listOf(cycle, spotting).sortedByDescending { it.date }, restored.readCycles())
             assertEquals(listOf(symptom), restored.readSymptoms())
+            assertEquals(profile, restored.readProfile())
         } finally {
             sourceFile.delete()
             targetFile.delete()
