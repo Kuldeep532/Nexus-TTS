@@ -37,7 +37,7 @@ Nivara is being developed for women, with particular attention to blind and low-
 
 The interface includes TalkBack-oriented labels, headings, status announcements, large text-first controls and a written alternative to the monthly calendar. However, **real-device TalkBack testing with blind women has not yet been completed**. Accessibility should not be described as fully verified until that testing and any resulting fixes are complete.
 
-Automated unit tests have been added for cycle interval filtering, median calculations and calendar forecasts. They have not yet been run. The app has not yet been compiled or tested after the latest feature work. Compilation and testing are intentionally being held until the remaining implementation and repository review are complete.
+Automated unit tests have been added for cycle interval filtering, median calculations and calendar forecasts. Android instrumentation tests have also been added for encrypted local storage, portable backup restoration and wrong-password protection. These tests have not yet been run. The app has not yet been compiled or tested after the latest feature work. Compilation and testing are intentionally being held until the remaining implementation and repository review are complete.
 
 ## Privacy and safety
 
