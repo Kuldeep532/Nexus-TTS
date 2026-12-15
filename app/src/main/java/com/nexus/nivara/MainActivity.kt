@@ -217,7 +217,11 @@ private fun NivaraApp() {
                             onTheme = { theme = it; preferences.edit().putString("theme", it).apply() },
                             lockEnabled = lockManager.isEnabled(),
                             onSetPin = { pin -> lockManager.setPin(pin); notice = "Your app lock has been enabled." },
-                            onDisablePin = { lockManager.clearPin(); notice = "Your app lock has been turned off." }
+                            onDisablePin = { pin ->
+                                val valid = lockManager.verifyPin(pin)
+                                if (valid) lockManager.clearPin()
+                                valid
+                            }
                         )
                     }
                     if (notice.isNotBlank()) Text(notice, color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -561,7 +565,7 @@ private fun SettingsScreen(
     onTheme: (String) -> Unit,
     lockEnabled: Boolean,
     onSetPin: (CharArray) -> Unit,
-    onDisablePin: () -> Unit
+    onDisablePin: (CharArray) -> Boolean
 ) {
     var pin by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
@@ -575,11 +579,22 @@ private fun SettingsScreen(
     }
     Section("App lock", "Protect your private records with a six-digit PIN. Nivara asks for it when you return to the app.") {
         if (lockEnabled) {
-            Text("A PIN lock is enabled.")
+            Text("A PIN lock is enabled. Confirm your current PIN before turning it off.")
+            OutlinedTextField(
+                value = pin, onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) pin = it },
+                label = { Text("Current six-digit PIN") }, singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                modifier = Modifier.fillMaxWidth()
+            )
             OutlinedButton(onClick = {
-                onDisablePin()
-                pin = ""; confirmation = ""; lockMessage = ""
-            }, modifier = Modifier.fillMaxWidth()) { Text("Turn off app lock") }
+                if (pin.length != 6) lockMessage = "Enter all six digits."
+                else if (onDisablePin(pin.toCharArray())) {
+                    pin = ""; confirmation = ""; lockMessage = "App lock has been turned off."
+                } else {
+                    pin = ""; lockMessage = "That PIN is not correct."
+                }
+            }, enabled = pin.length == 6, modifier = Modifier.fillMaxWidth()) { Text("Confirm and turn off app lock") }
         } else {
             OutlinedTextField(
                 value = pin, onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) pin = it },
