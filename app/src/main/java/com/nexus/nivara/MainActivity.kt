@@ -147,7 +147,15 @@ private fun NivaraApp() {
         } finally { loading = false }
     }
     BackHandler(enabled = locked) { }
-    BackHandler(enabled = !locked && screen != Screen.HOME) { screen = Screen.HOME; notice = "" }
+    BackHandler(enabled = !locked && screen != Screen.HOME) {
+        if (screen == Screen.JOURNAL_EDIT) {
+            screen = Screen.JOURNAL
+            editingEntry = null
+        } else {
+            screen = Screen.HOME
+        }
+        notice = ""
+    }
 
     MaterialTheme(colorScheme = if (dark) DarkColors else LightColors) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -161,7 +169,13 @@ private fun NivaraApp() {
                         .padding(horizontal = 20.dp, vertical = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    if (screen != Screen.HOME) TextButton(onClick = { screen = Screen.HOME; notice = "" }) { Text("Back to home") }
+                    if (screen != Screen.HOME) TextButton(onClick = {
+                        if (screen == Screen.JOURNAL_EDIT) {
+                            screen = Screen.JOURNAL
+                            editingEntry = null
+                        } else screen = Screen.HOME
+                        notice = ""
+                    }) { Text(if (screen == Screen.JOURNAL_EDIT) "Back to journal" else "Back to home") }
                     Text("NIVARA", color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                     Text(screen.title, style = MaterialTheme.typography.headlineMedium,
