@@ -947,10 +947,12 @@ private fun RemindersScreen(
                 Text(if (profile.remindersEnabled) "Update period reminder" else "Turn on period reminder")
             }
         }
-        if (profile.remindersEnabled && predictedPeriod != null) {
-            Text("A reminder is enabled. Nivara recalculates its date when your cycle records or profile settings change.")
-        } else if (profile.remindersEnabled) {
-            Text("Your reminder preference is on. Add a last period start date to schedule the first reminder.")
+        if (profile.remindersEnabled) {
+            if (predictedPeriod != null) {
+                Text("A reminder is enabled. Nivara recalculates its date when your cycle records or profile settings change.")
+            } else {
+                Text("Your reminder preference is on. Add a last period start date to schedule the first reminder.")
+            }
             OutlinedButton(onClick = {
                 onProfileChange(profile.copy(remindersEnabled = false))
                 message = "Your period reminder has been turned off."
