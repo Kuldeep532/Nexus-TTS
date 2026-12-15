@@ -81,6 +81,15 @@ class EncryptedWellnessStore(file: File) {
     }
 
     @Synchronized
+    fun deleteJournalNote(date: String) {
+        val data = readData()
+        val updated = data.wellness.map { entry ->
+            if (entry.date == date) entry.copy(notes = "") else entry
+        }
+        writeData(data.copy(wellness = updated))
+    }
+
+    @Synchronized
     fun saveCycle(record: CycleRecord) {
         val data = readData()
         val updated = data.cycles.filterNot { it.date == record.date && it.event == record.event } + record
