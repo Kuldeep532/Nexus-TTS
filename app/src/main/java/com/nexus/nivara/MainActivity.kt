@@ -71,7 +71,7 @@ private val DarkColors = darkColorScheme(
 private enum class Screen(val title: String) {
     HOME("Nivara home"), CHECK_IN("Daily check-in"), CYCLE("Cycle tracking"),
     SYMPTOMS("Symptoms"), CALENDAR("Cycle calendar"), JOURNAL("Private journal"),
-    REMINDERS("Reminders"), REPORTS("Reports"), SETTINGS("Settings")
+    REMINDERS("Reminders"), REPORTS("Reports"), SETTINGS("Settings"), PRIVACY("Privacy policy")
 }
 
 class MainActivity : ComponentActivity() {
@@ -228,9 +228,11 @@ private fun NivaraApp() {
                         Screen.JOURNAL -> JournalScreen(wellness)
                         Screen.REMINDERS -> RemindersScreen(cycles)
                         Screen.REPORTS -> ReportsScreen(wellness, cycles, symptoms)
+                        Screen.PRIVACY -> PrivacyPolicyScreen()
                         Screen.SETTINGS -> SettingsScreen(
                             theme = theme,
                             onTheme = { theme = it; preferences.edit().putString("theme", it).apply() },
+                            onOpenPrivacy = { screen = Screen.PRIVACY },
                             lockEnabled = lockEnabled,
                             store = store,
                             onDataChanged = { refresh() },
@@ -617,6 +619,7 @@ private fun ReportsScreen(wellness: List<WellnessEntry>, cycles: List<CycleRecor
 private fun SettingsScreen(
     theme: String,
     onTheme: (String) -> Unit,
+    onOpenPrivacy: () -> Unit,
     lockEnabled: Boolean,
     store: EncryptedWellnessStore,
     onDataChanged: () -> Unit,
@@ -784,8 +787,62 @@ private fun SettingsScreen(
         if (backupMessage.isNotBlank()) Text(backupMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         Text("The backup password is not saved by Nivara. If you forget it, the backup cannot be restored. Restoring replaces the records currently on this phone.")
     }
-    Section("Privacy", "Your personal records are encrypted on this phone. The app does not require an account, use AI or send health records to a server.")
-    Section("About Nivara", "Nivara is a women's wellness companion. It is not a medical device and does not provide diagnosis or contraception advice.")
+    Section("Privacy", "Your personal records are encrypted on this phone. The app does not require an account, use AI or send health records to a server.") {
+        Button(onClick = onOpenPrivacy, modifier = Modifier.fillMaxWidth()) { Text("Read the full privacy policy") }
+    }
+    Section("Delete personal records", "You can permanently erase the wellness information stored by Nivara on this phone.") {
+        var confirmDelete by remember { mutableStateOf(false) }
+        var deleteMessage by remember { mutableStateOf("") }
+        OutlinedButton(onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("Delete all personal records")
+        }
+        if (deleteMessage.isNotBlank()) Text(deleteMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        if (confirmDelete) {
+            AlertDialog(
+                onDismissRequest = { confirmDelete = false },
+                title = { Text("Delete all personal records?") },
+                text = { Text("This permanently removes your saved check-ins, journal notes, cycle dates and symptom records from this phone. This cannot be undone. Export an encrypted backup first if you want to keep them.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirmDelete = false
+                        scope.launch {
+                            try {
+                                withContext(Dispatchers.IO) { store.clearAll() }
+                                ReminderScheduler.cancel(context)
+                                context.getSharedPreferences("nivara_reminder_preferences", android.content.Context.MODE_PRIVATE)
+                                    .edit().putBoolean("period_reminder_enabled", false).apply()
+                                onDataChanged()
+                                deleteMessage = "All personal records have been deleted."
+                            } catch (_: Exception) {
+                                deleteMessage = "Your records could not be deleted. Please try again."
+                            }
+                        }
+                    }) { Text("Delete permanently") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmDelete = false }) { Text("Cancel") }
+                }
+            )
+        }
+    }
+    Section("About Nivara", "Nivara is a women's wellness companion. It is not a medical device and does not provide diagnosis or contraception advice.\n\nDeveloper: Kuldeep Kumar Yadav\nOperated by: Kuldeep Digital Services.")
+}
+
+@Composable
+private fun PrivacyPolicyScreen() {
+    Section("Nivara privacy policy", "This policy explains how the Nivara app handles personal information on your Android phone.") {
+        Text("Nivara is designed to keep your personal wellness information on your device. The app does not require an account.")
+    }
+    Section("Information stored on your phone", "The app stores only information you choose to enter or settings needed for app features.") {
+        Text("This may include period dates, flow notes, symptoms, daily mood and energy check-ins, sleep hours, journal notes, reminder preferences, appearance settings and a salted PIN verification value if you enable the app lock.")
+    }
+    Section("How information is protected", "Wellness records are encrypted with AES-GCM. The encryption key is protected by Android Keystore. Your app-lock PIN is not stored as plain text; Nivara stores a salted password-derived verification value.")
+    Section("Backups", "If you export a backup, Nivara creates an encrypted file protected by a password you choose. You decide where to save or share that file. Nivara does not upload it. The backup password is not saved and cannot be recovered by the developer.")
+    Section("Reminders", "Period reminders are scheduled locally by Android. A general notification is used so period information is not displayed on the lock screen. Android may delay delivery to save battery.")
+    Section("Information not collected", "Nivara has no internet permission and does not send your wellness records to the developer or a third party. The app does not use advertising, analytics, AI services, location, contacts, microphone or camera access.")
+    Section("Your choices", "You can review and delete individual records, delete all personal records, turn off reminders, disable the app lock after confirming your PIN, or create an encrypted backup. Uninstalling the app or resetting the phone may permanently remove records if you have not saved a backup.")
+    Section("Health information", "Cycle, ovulation and fertile-window dates are approximate calendar estimates only. They are not contraception advice, diagnosis or medical guidance. Nivara is not a medical device and does not replace professional care.")
+    Section("App operator", "Developer: Kuldeep Kumar Yadav. Operated by: Kuldeep Digital Services.")
 }
 
 @Composable
