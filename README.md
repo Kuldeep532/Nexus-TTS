@@ -37,6 +37,16 @@ Nivara is being developed for women, with particular attention to blind and low-
 - AES-GCM encrypted local records with a key protected by Android Keystore.
 - No TTS engines, voice models, speech services, internet permission, sign-in, analytics or cloud integration.
 
+## Sound effects
+
+The app now has optional sound controls and playback hooks. The three audio resources still need to be copied into the Android resource folder before the project can compile:
+
+- `gentle_reminder.ogg`
+- `secure_click.ogg`
+- `soft_mar_notification.ogg`
+
+Place them in `app/src/main/res/raw/`. The app uses Secure Click for button feedback, Gentle Reminder for the preview button, and Soft Mar Notification for the private reminder notification channel. Sound effects can be turned off in Settings. Do not start a build until all three files are present.
+
 ## Accessibility and release status
 
 The interface includes TalkBack-oriented labels, headings, status announcements, large text-first controls, separate spotting records, and a written alternative to the monthly calendar. However, **real-device TalkBack testing with blind women has not yet been completed**. Accessibility should not be described as fully verified until that testing and any resulting fixes are complete.
