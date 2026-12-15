@@ -9,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.nexus.nivara.reminders.ReminderScheduler
+import com.nexus.nivara.audio.NivaraSoundEffects
 import com.nexus.nivara.security.AppLockManager
 import com.nexus.nivara.logic.CycleCalculator
 import androidx.lifecycle.Lifecycle
@@ -74,12 +75,14 @@ private enum class Screen(val title: String) {
     PROFILE_SETUP("Set up your profile"), PROFILE("Your profile"),
     HOME("Nivara home"), CHECK_IN("Daily check-in"), CYCLE("Cycle tracking"),
     SYMPTOMS("Symptoms"), CALENDAR("Cycle calendar"), CYCLE_GUIDE("Cycle guide"), JOURNAL("Private journal"),
-    REMINDERS("Reminders"), REPORTS("Reports"), SETTINGS("Settings"), JOURNAL_EDIT("Edit journal entry")
+    REMINDERS("Reminders"), REPORTS("Reports"), SETTINGS("Settings"), JOURNAL_EDIT("Edit journal entry"),
+    PRIVACY_POLICY("Privacy Policy"), TERMS_AND_CONDITIONS("Terms and Conditions"), ABOUT("About Nivara")
 }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        NivaraSoundEffects.initialize(applicationContext)
         setContent { NivaraApp() }
     }
 }
@@ -204,7 +207,7 @@ private fun NivaraApp() {
     BackHandler(enabled = !locked && profile != null && screen != Screen.HOME && screen != Screen.PROFILE_SETUP) {
         when (screen) {
             Screen.JOURNAL_EDIT -> { screen = Screen.JOURNAL; editingEntry = null }
-            Screen.PROFILE -> screen = Screen.SETTINGS
+            Screen.PROFILE, Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT -> screen = Screen.SETTINGS
             else -> screen = Screen.HOME
         }
         notice = ""
@@ -222,11 +225,12 @@ private fun NivaraApp() {
                         .padding(horizontal = 20.dp, vertical = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    if (screen != Screen.HOME && screen != Screen.PROFILE_SETUP) TextButton(onClick = {
-                        if (screen == Screen.JOURNAL_EDIT) {
-                            screen = Screen.JOURNAL
-                            editingEntry = null
-                        } else screen = Screen.HOME
+                    if (screen != Screen.HOME && screen != Screen.PROFILE_SETUP) TextButton(onClick = { NivaraSoundEffects.playClick(); 
+                        when (screen) {
+                            Screen.JOURNAL_EDIT -> { screen = Screen.JOURNAL; editingEntry = null }
+                            Screen.PROFILE, Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT -> screen = Screen.SETTINGS
+                            else -> screen = Screen.HOME
+                        }
                         notice = ""
                     }) {
                         Text(when (screen) {
@@ -340,9 +344,13 @@ private fun NivaraApp() {
                             RemindersScreen(cycles, currentProfile, onProfileChange = { persistProfile(it) })
                         }
                         Screen.REPORTS -> ReportsScreen(wellness, cycles, symptoms)
+                        Screen.PRIVACY_POLICY -> PrivacyPolicyScreen()
+                        Screen.TERMS_AND_CONDITIONS -> TermsAndConditionsScreen()
+                        Screen.ABOUT -> AboutNivaraScreen()
                         Screen.SETTINGS -> SettingsScreen(
                             profile = profile,
                             onEditProfile = { screen = Screen.PROFILE },
+                            onOpenInfo = { screen = it },
                             theme = theme,
                             onTheme = { theme = it; preferences.edit().putString("theme", it).apply() },
                             lockEnabled = lockEnabled,
@@ -403,7 +411,7 @@ private fun FeatureButton(title: String, description: String, destination: Scree
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.semantics { heading() })
             Text(description)
-            Button(onClick = { onOpen(destination) }, modifier = Modifier.fillMaxWidth()) { Text("Open $title") }
+            Button(onClick = { NivaraSoundEffects.playClick();  onOpen(destination) }, modifier = Modifier.fillMaxWidth()) { Text("Open $title") }
         }
     }
 }
@@ -426,15 +434,15 @@ private fun CheckInScreen(existing: WellnessEntry?, saving: Boolean, onSave: (We
         Text("Water servings today: " + waterServings,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite; stateDescription = waterServings.toString() + " servings" })
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            OutlinedButton(onClick = { waterServings = (waterServings - 1).coerceAtLeast(0) },
+            OutlinedButton(onClick = { NivaraSoundEffects.playClick();  waterServings = (waterServings - 1).coerceAtLeast(0) },
                 enabled = waterServings > 0, modifier = Modifier.weight(1f)) { Text("Remove one water serving") }
-            Button(onClick = { waterServings = (waterServings + 1).coerceAtMost(20) },
+            Button(onClick = { NivaraSoundEffects.playClick();  waterServings = (waterServings + 1).coerceAtMost(20) },
                 enabled = waterServings < 20, modifier = Modifier.weight(1f)) { Text("Add one water serving") }
         }
         Text("Count your own usual servings. Serving sizes vary; this is a personal log, not a hydration target.")
         OutlinedTextField(notes, { if (it.length <= 3000) notes = it },
             label = { Text("Personal notes, optional") }, modifier = Modifier.fillMaxWidth(), minLines = 4)
-        Button(onClick = { onSave(WellnessEntry(LocalDate.now().toString(), mood, energy.toInt(), sleep, notes.trim(), waterServings)) },
+        Button(onClick = { NivaraSoundEffects.playClick();  onSave(WellnessEntry(LocalDate.now().toString(), mood, energy.toInt(), sleep, notes.trim(), waterServings)) },
             enabled = !saving && validSleep(sleep), modifier = Modifier.fillMaxWidth()) {
             Text(if (saving) "Saving securely" else "Save daily check-in")
         }
@@ -467,12 +475,12 @@ private fun CycleScreen(records: List<CycleRecord>, usualCycleLength: Int?, savi
         OutlinedTextField(notes, { if (it.length <= 1000) notes = it },
             label = { Text("Notes, optional") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
-        Button(onClick = {
+        Button(onClick = { NivaraSoundEffects.playClick(); 
             val parsed = parseDate(date)
             if (parsed == null || parsed.isAfter(LocalDate.now())) error = "Enter a valid date that is today or earlier."
             else onSave(CycleRecord(date, "start", flow, notes.trim(), if (contraception == "Not recorded") "" else contraception))
         }, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text("Record period start") }
-        OutlinedButton(onClick = {
+        OutlinedButton(onClick = { NivaraSoundEffects.playClick(); 
             val parsed = parseDate(date)
             val precedingStart = parsed?.let { selected -> starts.lastOrNull { !it.isAfter(selected) } }
             val nextStart = if (precedingStart == null) null else starts.firstOrNull { it.isAfter(precedingStart) }
@@ -481,7 +489,7 @@ private fun CycleScreen(records: List<CycleRecord>, usualCycleLength: Int?, savi
             else if (nextStart != null && !parsed.isBefore(nextStart)) error = "Choose a period end date before the next period start."
             else onSave(CycleRecord(date, "end", flow, notes.trim(), if (contraception == "Not recorded") "" else contraception))
         }, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text("Record period end") }
-        OutlinedButton(onClick = {
+        OutlinedButton(onClick = { NivaraSoundEffects.playClick(); 
             val parsed = parseDate(date)
             if (parsed == null || parsed.isAfter(LocalDate.now())) error = "Enter a valid date that is today or earlier."
             else onSave(CycleRecord(date, "spotting", "Spotting", notes.trim()))
@@ -510,15 +518,15 @@ private fun CycleScreen(records: List<CycleRecord>, usualCycleLength: Int?, savi
             if (item.event != "spotting") Text("Flow: " + item.flow + ".")
             if (item.contraception.isNotBlank()) Text("Contraception noted: " + item.contraception + ".")
             if (item.notes.isNotBlank()) Text(item.notes)
-            TextButton(onClick = { confirmDelete = true }) { Text("Delete record for " + formatDate(item.date)) }
+            TextButton(onClick = { NivaraSoundEffects.playClick();  confirmDelete = true }) { Text("Delete record for " + formatDate(item.date)) }
             if (confirmDelete) AlertDialog(
                 onDismissRequest = { confirmDelete = false },
                 title = { Text("Delete this cycle record?") },
                 text = { Text("This removes the selected record from this phone. It cannot be undone.") },
                 confirmButton = {
-                    TextButton(onClick = { confirmDelete = false; onDelete(item) }) { Text("Delete record") }
+                    TextButton(onClick = { NivaraSoundEffects.playClick();  confirmDelete = false; onDelete(item) }) { Text("Delete record") }
                 },
-                dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") }
+                dismissButton = { TextButton(onClick = { NivaraSoundEffects.playClick();  confirmDelete = false }) { Text("Cancel") }
                 }
             )
         }
@@ -538,7 +546,7 @@ private fun SymptomsScreen(records: List<SymptomRecord>, saving: Boolean, onSave
         DatePickerField("Symptom date", date) { date = it; error = "" }
         Text("Select symptoms. For Other, describe the symptom in the notes field.")
         choices.forEach { choice ->
-            FilterChip(selected = choice in selected, onClick = {
+            FilterChip(selected = choice in selected, onClick = { NivaraSoundEffects.playClick(); 
                 selected = if (choice in selected) selected - choice else selected + choice
             }, label = { Text(choice) })
         }
@@ -547,7 +555,7 @@ private fun SymptomsScreen(records: List<SymptomRecord>, saving: Boolean, onSave
         OutlinedTextField(notes, { if (it.length <= 1500) notes = it },
             label = { Text("Additional notes, optional") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
-        Button(onClick = {
+        Button(onClick = { NivaraSoundEffects.playClick(); 
             val parsed = parseDate(date)
             if (parsed == null || parsed.isAfter(LocalDate.now())) error = "Enter a valid date that is today or earlier."
             else if (selected.isEmpty() && notes.isBlank()) error = "Choose at least one symptom or add a note."
@@ -560,18 +568,18 @@ private fun SymptomsScreen(records: List<SymptomRecord>, saving: Boolean, onSave
             var confirmDelete by remember(record.date) { mutableStateOf(false) }
             Text(formatDate(record.date) + ". " + record.symptoms.joinToString().ifBlank { "Personal note" } + ". Severity: " + record.severity + ".")
             if (record.notes.isNotBlank()) Text(record.notes)
-            OutlinedButton(onClick = { date = record.date }, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = { NivaraSoundEffects.playClick();  date = record.date }, modifier = Modifier.fillMaxWidth()) {
                 Text("Edit symptom record for " + formatDate(record.date))
             }
-            TextButton(onClick = { confirmDelete = true }) { Text("Delete symptom record for " + formatDate(record.date)) }
+            TextButton(onClick = { NivaraSoundEffects.playClick();  confirmDelete = true }) { Text("Delete symptom record for " + formatDate(record.date)) }
             if (confirmDelete) AlertDialog(
                 onDismissRequest = { confirmDelete = false },
                 title = { Text("Delete this symptom record?") },
                 text = { Text("This removes the selected symptom record from this phone. It cannot be undone.") },
                 confirmButton = {
-                    TextButton(onClick = { confirmDelete = false; onDelete(record) }) { Text("Delete record") }
+                    TextButton(onClick = { NivaraSoundEffects.playClick();  confirmDelete = false; onDelete(record) }) { Text("Delete record") }
                 },
-                dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } }
+                dismissButton = { TextButton(onClick = { NivaraSoundEffects.playClick();  confirmDelete = false }) { Text("Cancel") } }
             )
         }
     }
@@ -593,14 +601,14 @@ private fun CalendarScreen(cycles: List<CycleRecord>, symptoms: List<SymptomReco
 
     Section("Monthly calendar", "Choose a date to hear its saved information. A full written history is also available below.") {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            OutlinedButton(onClick = {
+            OutlinedButton(onClick = { NivaraSoundEffects.playClick(); 
                 val target = visibleMonth.minusMonths(1)
                 visibleMonth = target
                 selectedDate = target.atDay(1)
             }, modifier = Modifier.weight(1f)) {
                 Text("Previous month")
             }
-            OutlinedButton(onClick = {
+            OutlinedButton(onClick = { NivaraSoundEffects.playClick(); 
                 val target = visibleMonth.plusMonths(1)
                 visibleMonth = target
                 selectedDate = target.atDay(1)
@@ -636,7 +644,7 @@ private fun CalendarScreen(cycles: List<CycleRecord>, symptoms: List<SymptomReco
                             if (dayCycles.isEmpty() && daySymptoms.isEmpty()) append(", no records")
                         }
                         TextButton(
-                            onClick = { selectedDate = date },
+                            onClick = { NivaraSoundEffects.playClick();  selectedDate = date },
                             modifier = Modifier.weight(1f).height(48.dp)
                                 .semantics {
                                     contentDescription = spoken
@@ -717,18 +725,18 @@ private fun JournalScreen(
             Text(formatDate(entry.date), style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
             Text(entry.notes)
-            Button(onClick = { onEdit(entry) }, modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = { NivaraSoundEffects.playClick();  onEdit(entry) }, modifier = Modifier.fillMaxWidth()) {
                 Text("Edit journal entry for " + formatDate(entry.date))
             }
-            TextButton(onClick = { confirmDelete = true }) { Text("Delete journal entry for " + formatDate(entry.date)) }
+            TextButton(onClick = { NivaraSoundEffects.playClick();  confirmDelete = true }) { Text("Delete journal entry for " + formatDate(entry.date)) }
             if (confirmDelete) AlertDialog(
                 onDismissRequest = { confirmDelete = false },
                 title = { Text("Delete this journal entry?") },
                 text = { Text("This permanently removes the selected journal entry from this phone.") },
                 confirmButton = {
-                    TextButton(onClick = { confirmDelete = false; onDelete(entry) }) { Text("Delete entry") }
+                    TextButton(onClick = { NivaraSoundEffects.playClick();  confirmDelete = false; onDelete(entry) }) { Text("Delete entry") }
                 },
-                dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } }
+                dismissButton = { TextButton(onClick = { NivaraSoundEffects.playClick();  confirmDelete = false }) { Text("Cancel") } }
             )
         }
     }
@@ -750,7 +758,7 @@ private fun JournalEditScreen(
             modifier = Modifier.fillMaxWidth(),
             minLines = 5
         )
-        Button(onClick = { onSave(entry.copy(notes = notes.trim())) },
+        Button(onClick = { NivaraSoundEffects.playClick();  onSave(entry.copy(notes = notes.trim())) },
             enabled = !saving, modifier = Modifier.fillMaxWidth()) {
             Text(if (saving) "Saving securely" else "Save changes")
         }
@@ -821,7 +829,7 @@ private fun ProfileSetupScreen(
         )
         Text(if (includeLastPeriod) "Last period start date" else "Last period start date is optional.")
         OutlinedButton(
-            onClick = { includeLastPeriod = !includeLastPeriod },
+            onClick = { NivaraSoundEffects.playClick();  includeLastPeriod = !includeLastPeriod },
             modifier = Modifier.fillMaxWidth()
         ) { Text(if (includeLastPeriod) "Remove last period date" else "Add last period date") }
         if (includeLastPeriod) {
@@ -830,7 +838,7 @@ private fun ProfileSetupScreen(
     }
     Section("Private reminders", "Choose whether you want a local reminder. Notifications use a general message and do not mention menstrual information on the lock screen.") {
         OutlinedButton(
-            onClick = { remindersEnabled = !remindersEnabled },
+            onClick = { NivaraSoundEffects.playClick();  remindersEnabled = !remindersEnabled },
             modifier = Modifier.fillMaxWidth()
         ) { Text(if (remindersEnabled) "Period reminders: on" else "Period reminders: off") }
         if (remindersEnabled) {
@@ -848,7 +856,7 @@ private fun ProfileSetupScreen(
         Text("Cycle dates and reminders are estimates, not medical advice or contraception guidance.")
     }
     if (message.isNotBlank()) Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-    Button(onClick = {
+    Button(onClick = { NivaraSoundEffects.playClick(); 
         val cycle = cycleLength.toIntOrNull()
         val duration = periodLength.toIntOrNull()
         val lastDate = if (includeLastPeriod) parseDate(lastPeriodStart) else null
@@ -936,7 +944,7 @@ private fun RemindersScreen(
             ChoiceRow(listOf("1 day", "2 days", "3 days", "5 days", "7 days"),
                 if (daysBefore == 1) "1 day" else "$daysBefore days") { daysBefore = it.substringBefore(" ").toInt() }
             Text("Reminder time: " + formatReminderTime(profile.reminderHour, profile.reminderMinute))
-            Button(onClick = {
+            Button(onClick = { NivaraSoundEffects.playClick(); 
                 if (Build.VERSION.SDK_INT >= 33 &&
                     ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
                         != PackageManager.PERMISSION_GRANTED
@@ -953,7 +961,7 @@ private fun RemindersScreen(
             } else {
                 Text("Your reminder preference is on. Add a last period start date to schedule the first reminder.")
             }
-            OutlinedButton(onClick = {
+            OutlinedButton(onClick = { NivaraSoundEffects.playClick(); 
                 onProfileChange(profile.copy(remindersEnabled = false))
                 message = "Your period reminder has been turned off."
             }, modifier = Modifier.fillMaxWidth()) { Text("Turn off period reminder") }
@@ -1007,6 +1015,7 @@ private fun ReportsScreen(wellness: List<WellnessEntry>, cycles: List<CycleRecor
 private fun SettingsScreen(
     profile: UserProfile?,
     onEditProfile: () -> Unit,
+    onOpenInfo: (Screen) -> Unit,
     theme: String,
     onTheme: (String) -> Unit,
     lockEnabled: Boolean,
@@ -1024,6 +1033,7 @@ private fun SettingsScreen(
     var pendingBackupPassword by remember { mutableStateOf("") }
     var backupMessage by remember { mutableStateOf("") }
     var confirmImport by remember { mutableStateOf(false) }
+    var soundEnabled by remember { mutableStateOf(NivaraSoundEffects.isEnabled(context)) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream")
@@ -1082,14 +1092,14 @@ private fun SettingsScreen(
             title = { Text("Replace saved information?") },
             text = { Text("Restoring a backup replaces the records currently saved in Nivara. Export a backup of your current records first if you want to keep them.") },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(onClick = { NivaraSoundEffects.playClick(); 
                     confirmImport = false
                     pendingBackupPassword = backupPassword
                     importLauncher.launch(arrayOf("*/*"))
                 }) { Text("Choose backup file") }
             },
             dismissButton = {
-                TextButton(onClick = { confirmImport = false }) { Text("Cancel") }
+                TextButton(onClick = { NivaraSoundEffects.playClick();  confirmImport = false }) { Text("Cancel") }
             }
         )
     }
@@ -1104,9 +1114,28 @@ private fun SettingsScreen(
         }
         Button(onClick = onEditProfile, modifier = Modifier.fillMaxWidth()) { Text("Edit your profile") }
     }
-    Section("Appearance", "Choose how the app looks. The default follows your phone setting.") {
+    Section("Sound effects", "Optional, gentle sounds for button interactions and reminder previews. Sound is never required to use Nivara.") {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text("Enable sound effects", modifier = Modifier.weight(1f))
+            Switch(
+                checked = soundEnabled,
+                onCheckedChange = {
+                    soundEnabled = it
+                    NivaraSoundEffects.setEnabled(context, it)
+                },
+                modifier = Modifier.semantics { contentDescription = "Enable or disable Nivara sound effects" }
+            )
+        }
+        Button(onClick = { NivaraSoundEffects.playClick();  NivaraSoundEffects.playReminderPreview() },
+            enabled = soundEnabled, modifier = Modifier.fillMaxWidth()) {
+            Text("Preview gentle reminder sound")
+        }
+        Text("You can also control notification sounds in your Android notification settings.")
+    }
+    Section("Appearance", "Choose how the app looks. The default follows your phone setting.")
         listOf("system" to "Use device setting", "light" to "Light theme", "dark" to "Dark theme").forEach { (value, label) ->
-            OutlinedButton(onClick = { onTheme(value) }, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = { NivaraSoundEffects.playClick();  onTheme(value) }, modifier = Modifier.fillMaxWidth()) {
                 Text(if (theme == value) label + ". Selected" else label)
             }
         }
@@ -1121,7 +1150,7 @@ private fun SettingsScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 modifier = Modifier.fillMaxWidth()
             )
-            OutlinedButton(onClick = {
+            OutlinedButton(onClick = { NivaraSoundEffects.playClick(); 
                 if (pin.length != 6) lockMessage = "Enter all six digits."
                 else if (onDisablePin(pin.toCharArray())) {
                     pin = ""; confirmation = ""; lockMessage = "App lock has been turned off."
@@ -1144,7 +1173,7 @@ private fun SettingsScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 modifier = Modifier.fillMaxWidth()
             )
-            Button(onClick = {
+            Button(onClick = { NivaraSoundEffects.playClick(); 
                 if (pin.length != 6) lockMessage = "Your PIN must contain exactly six digits."
                 else if (pin != confirmation) lockMessage = "The two PIN entries do not match."
                 else {
@@ -1172,25 +1201,35 @@ private fun SettingsScreen(
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth()
         )
-        Button(onClick = {
+        Button(onClick = { NivaraSoundEffects.playClick(); 
             if (backupPassword.length < 8) backupMessage = "Choose a backup password with at least eight characters."
             else {
                 pendingBackupPassword = backupPassword
                 exportLauncher.launch("nivara-private-backup.nivara")
             }
         }, modifier = Modifier.fillMaxWidth()) { Text("Export encrypted backup") }
-        OutlinedButton(onClick = {
+        OutlinedButton(onClick = { NivaraSoundEffects.playClick(); 
             if (backupPassword.length < 8) backupMessage = "Enter the password used for the backup. It must have at least eight characters."
             else confirmImport = true
         }, modifier = Modifier.fillMaxWidth()) { Text("Restore encrypted backup") }
         if (backupMessage.isNotBlank()) Text(backupMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         Text("The backup password is not saved by Nivara. If you forget it, the backup cannot be restored. Restoring replaces the records currently on this phone.")
     }
-    Section("Privacy overview", "Your personal records are encrypted on this phone. Nivara does not require an account, use AI or send health records to a server. A complete privacy policy will be added before release.")
+    Section("Privacy and legal information", "Read how Nivara handles private information and the conditions for using the app.") {
+        Button(onClick = { NivaraSoundEffects.playClick();  onOpenInfo(Screen.PRIVACY_POLICY) }, modifier = Modifier.fillMaxWidth()) {
+            Text("Read Privacy Policy")
+        }
+        OutlinedButton(onClick = { NivaraSoundEffects.playClick();  onOpenInfo(Screen.TERMS_AND_CONDITIONS) }, modifier = Modifier.fillMaxWidth()) {
+            Text("Read Terms and Conditions")
+        }
+        OutlinedButton(onClick = { NivaraSoundEffects.playClick();  onOpenInfo(Screen.ABOUT) }, modifier = Modifier.fillMaxWidth()) {
+            Text("About Nivara")
+        }
+    }
     Section("Delete personal records", "You can permanently erase the wellness information stored by Nivara on this phone.") {
         var confirmDelete by remember { mutableStateOf(false) }
         var deleteMessage by remember { mutableStateOf("") }
-        OutlinedButton(onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { NivaraSoundEffects.playClick();  confirmDelete = true }, modifier = Modifier.fillMaxWidth()) {
             Text("Delete all personal records")
         }
         if (deleteMessage.isNotBlank()) Text(deleteMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -1200,7 +1239,7 @@ private fun SettingsScreen(
                 title = { Text("Delete all personal records?") },
                 text = { Text("This permanently removes your saved check-ins, journal notes, cycle dates and symptom records from this phone. This cannot be undone. Export an encrypted backup first if you want to keep them.") },
                 confirmButton = {
-                    TextButton(onClick = {
+                    TextButton(onClick = { NivaraSoundEffects.playClick(); 
                         confirmDelete = false
                         scope.launch {
                             try {
@@ -1217,12 +1256,11 @@ private fun SettingsScreen(
                     }) { Text("Delete permanently") }
                 },
                 dismissButton = {
-                    TextButton(onClick = { confirmDelete = false }) { Text("Cancel") }
+                    TextButton(onClick = { NivaraSoundEffects.playClick();  confirmDelete = false }) { Text("Cancel") }
                 }
             )
         }
     }
-    Section("About Nivara", "Nivara is a women's wellness companion. It is not a medical device and does not provide diagnosis or contraception advice.\n\nDeveloper: Kuldeep Kumar Yadav\nOperated by: Kuldeep Digital Services.")
 }
 
 @Composable
@@ -1246,7 +1284,7 @@ private fun AppLockScreen(onVerify: (CharArray) -> Boolean) {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 modifier = Modifier.fillMaxWidth()
             )
-            Button(onClick = {
+            Button(onClick = { NivaraSoundEffects.playClick(); 
                 if (pin.length != 6) message = "Enter all six digits."
                 else {
                     val valid = onVerify(pin.toCharArray())
@@ -1263,7 +1301,7 @@ private fun AppLockScreen(onVerify: (CharArray) -> Boolean) {
 private fun ChoiceRow(options: List<String>, selected: String, onSelect: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         options.forEach { option ->
-            OutlinedButton(onClick = { onSelect(option) }, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = { NivaraSoundEffects.playClick();  onSelect(option) }, modifier = Modifier.fillMaxWidth()) {
                 Text(if (selected == option) option + ". Selected" else option)
             }
         }
@@ -1289,7 +1327,7 @@ private fun DatePickerField(label: String, value: String, onDateSelected: (Strin
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
         )
-        OutlinedButton(onClick = { showPicker = true }, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { NivaraSoundEffects.playClick();  showPicker = true }, modifier = Modifier.fillMaxWidth()) {
             Text("Choose $label")
         }
     }
@@ -1297,7 +1335,7 @@ private fun DatePickerField(label: String, value: String, onDateSelected: (Strin
         DatePickerDialog(
             onDismissRequest = { showPicker = false },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(onClick = { NivaraSoundEffects.playClick(); 
                     pickerState.selectedDateMillis?.let { millis ->
                         val selected = java.time.Instant.ofEpochMilli(millis)
                             .atZone(java.time.ZoneOffset.UTC).toLocalDate()
@@ -1307,7 +1345,7 @@ private fun DatePickerField(label: String, value: String, onDateSelected: (Strin
                 }) { Text("Use selected date") }
             },
             dismissButton = {
-                TextButton(onClick = { showPicker = false }) { Text("Cancel") }
+                TextButton(onClick = { NivaraSoundEffects.playClick();  showPicker = false }) { Text("Cancel") }
             }
         ) {
             DatePicker(state = pickerState)

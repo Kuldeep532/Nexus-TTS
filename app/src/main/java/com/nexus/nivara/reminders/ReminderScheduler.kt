@@ -4,6 +4,10 @@ import com.nexus.nivara.MainActivity
 import com.nexus.nivara.data.EncryptedWellnessStore
 import com.nexus.nivara.logic.CycleCalculator
 import android.app.AlarmManager
+import android.media.AudioAttributes
+import android.net.Uri
+import com.nexus.nivara.R
+import com.nexus.nivara.audio.NivaraSoundEffects
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -19,7 +23,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 object ReminderScheduler {
-    private const val CHANNEL_ID = "nivara_private_reminders"
+    private const val CHANNEL_SOUND_ID = "nivara_private_reminders_sound_v2"
+    private const val CHANNEL_SILENT_ID = "nivara_private_reminders_silent_v2"
     private const val REQUEST_CODE = 7314
 
     fun schedule(context: Context, date: LocalDate, hour: Int = 9, minute: Int = 0) {
@@ -78,13 +83,26 @@ object ReminderScheduler {
         ) return
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= 26) {
-            manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Private reminders", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "Reminders created inside Nivara"
-                    setLockscreenVisibility(android.app.Notification.VISIBILITY_PRIVATE)
+        val soundEnabled = NivaraSoundEffects.isEnabled(context)
+        val channelId = if (soundEnabled) CHANNEL_SOUND_ID else CHANNEL_SILENT_ID
+        if (Build.VERSION.SDK_INT >= 26 && manager.getNotificationChannel(channelId) == null) {
+            val channel = NotificationChannel(
+                channelId, "Private reminders", NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = "Private reminders created inside Nivara"
+                setLockscreenVisibility(android.app.Notification.VISIBILITY_PRIVATE)
+                if (soundEnabled) {
+                    val soundUri = Uri.parse("android.resource://${context.packageName}/${R.raw.soft_mar_notification}")
+                    val audioAttributes = AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                    setSound(soundUri, audioAttributes)
+                } else {
+                    setSound(null, null)
                 }
-            )
+            }
+            manager.createNotificationChannel(channel)
         }
         val openAppIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -93,7 +111,7 @@ object ReminderScheduler {
             context, REQUEST_CODE + 1, openAppIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentIntent(openAppPendingIntent)
             .setContentTitle("Nivara reminder")

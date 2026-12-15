@@ -31,7 +31,8 @@ Nivara is being developed for women, with particular attention to blind and low-
 - Accessible date picker for cycle and symptom entries.
 - Local period reminders using Android notifications at the time selected in the profile. The reminder text is intentionally general so sensitive information is not shown on the lock screen. Android may delay delivery to save battery.
 - Optional six-digit app lock. The current PIN is required before the lock can be disabled.
-- Individual record deletion and a permanent delete-all-records option. Full Privacy Policy, Terms and Contact pages are intentionally deferred until the feature implementation is complete.
+- Individual record deletion and a permanent delete-all-records option.
+- In-app Privacy Policy, Terms and Conditions, and About Nivara pages; matching public static pages are in the `docs/` folder.
 - Portable, password-protected encrypted backup and restore. The backup can be moved to another device; the password is never saved by Nivara.
 - AES-GCM encrypted local records with a key protected by Android Keystore.
 - No TTS engines, voice models, speech services, internet permission, sign-in, analytics or cloud integration.
@@ -51,6 +52,15 @@ Portable backups use a separate password-based encryption key, allowing restorat
 If the phone is reset, the app is uninstalled, or the protected key becomes unavailable, locally stored records may become unrecoverable unless an encrypted backup has been made.
 
 Cycle, ovulation and fertile-window dates are approximate calendar estimates. They may be inaccurate, especially when cycles are irregular or there are few recorded dates. They must not be used to avoid pregnancy or make medical decisions. Nivara is not a medical device and does not diagnose or replace professional care.
+
+## Public legal pages
+
+The Privacy Policy, Terms and Conditions and About Nivara pages are provided as static files in `docs/`. To publish them for Google Play, merge the branch to `main`, enable GitHub Pages with **GitHub Actions** as the source in repository Settings > Pages, and manually run **Publish Nivara legal pages**. The expected URLs are:
+
+- `https://kuldeep532.github.io/Nexus-TTS/privacy-policy.html`
+- `https://kuldeep532.github.io/Nexus-TTS/terms-and-conditions.html`
+
+Do not submit the expected URLs to Play Console until the pages have been deployed and opened successfully in a browser. The contact method currently points to the public repository issue page; never post personal health information there.
 
 ## Release and signing workflows
 
