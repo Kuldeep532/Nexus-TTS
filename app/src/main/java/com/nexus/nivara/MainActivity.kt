@@ -128,6 +128,43 @@ private fun NivaraApp() {
         }
     }
 
+    fun persistProfile(updated: UserProfile) {
+        val isFirstSetup = profile == null
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    store.saveProfile(updated)
+                    if (updated.lastPeriodStart.isNotBlank() &&
+                        store.readCycles().none { it.event == "start" && it.date == updated.lastPeriodStart }
+                    ) {
+                        store.saveCycle(CycleRecord(
+                            date = updated.lastPeriodStart,
+                            event = "start",
+                            flow = "Not recorded",
+                            notes = "Added during profile setup"
+                        ))
+                    }
+                }
+                profile = updated
+                if (updated.remindersEnabled) {
+                    context.getSharedPreferences("nivara_reminder_preferences", android.content.Context.MODE_PRIVATE)
+                        .edit().putBoolean("period_reminder_enabled", true)
+                        .putInt("period_reminder_days", updated.reminderDaysBefore).apply()
+                } else {
+                    ReminderScheduler.cancel(context)
+                    context.getSharedPreferences("nivara_reminder_preferences", android.content.Context.MODE_PRIVATE)
+                        .edit().putBoolean("period_reminder_enabled", false).apply()
+                }
+                refresh()
+                screen = if (isFirstSetup) Screen.HOME else Screen.SETTINGS
+                notice = if (isFirstSetup) "Your profile has been saved securely on this phone. Welcome to Nivara."
+                    else "Your profile has been updated on this phone."
+            } catch (_: Exception) {
+                notice = "Your profile could not be saved. Your previous information has been kept."
+            }
+        }
+    }
+
     fun refresh() {
         scope.launch {
             try {
@@ -199,7 +236,13 @@ private fun NivaraApp() {
                         CircularProgressIndicator()
                         Text("Opening your private information.")
                     } else when (screen) {
+                        Screen.PROFILE_SETUP, Screen.PROFILE -> ProfileSetupScreen(
+                            existing = profile,
+                            firstRun = screen == Screen.PROFILE_SETUP,
+                            onSave = { persistProfile(it) }
+                        )
                         Screen.HOME -> HomeScreen(
+                            profileName = profile?.displayName.orEmpty(),
                             onOpen = { screen = it; notice = "" },
                             today = wellness.firstOrNull { it.date == LocalDate.now().toString() },
                             lastPeriod = cycles.firstOrNull { it.event == "start" }
@@ -287,9 +330,13 @@ private fun NivaraApp() {
                                 }
                             )
                         }
-                        Screen.REMINDERS -> RemindersScreen(cycles)
+                        Screen.REMINDERS -> profile?.let { currentProfile ->
+                            RemindersScreen(cycles, currentProfile, onProfileChange = { persistProfile(it) })
+                        }
                         Screen.REPORTS -> ReportsScreen(wellness, cycles, symptoms)
                         Screen.SETTINGS -> SettingsScreen(
+                            profile = profile,
+                            onEditProfile = { screen = Screen.PROFILE },
                             theme = theme,
                             onTheme = { theme = it; preferences.edit().putString("theme", it).apply() },
                             lockEnabled = lockEnabled,
