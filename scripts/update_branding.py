@@ -46,8 +46,14 @@ def main():
     source_dir = ROOT / "app/src/main/java/com/nexus/nivara"
     target_dir = ROOT / "app/src/main/java" / Path(*args.package_name.split("."))
     if source_dir.exists() and source_dir != target_dir:
+        if target_dir.exists():
+            raise SystemExit("The destination package folder already exists; move or remove it before renaming.")
+        temporary_dir = source_dir.with_name("nivara-package-temp")
+        if temporary_dir.exists():
+            raise SystemExit("A temporary package folder already exists; inspect it before retrying.")
+        source_dir.rename(temporary_dir)
         target_dir.parent.mkdir(parents=True, exist_ok=True)
-        source_dir.rename(target_dir)
+        temporary_dir.rename(target_dir)
         for parent in [source_dir.parent, source_dir.parent.parent, source_dir.parent.parent.parent]:
             try:
                 parent.rmdir()
