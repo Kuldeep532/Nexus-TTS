@@ -41,7 +41,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 private val LightColors = lightColorScheme(
@@ -542,12 +541,8 @@ private fun RemindersScreen(cycles: List<CycleRecord>) {
     var enabled by remember { mutableStateOf(preferences.getBoolean("period_reminder_enabled", false)) }
     var daysBefore by remember { mutableStateOf(preferences.getInt("period_reminder_days", 3)) }
     var message by remember { mutableStateOf("") }
-    val starts = cycles.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }.sorted()
-    val gaps = starts.zipWithNext { first, second ->
-        ChronoUnit.DAYS.between(first, second).toInt()
-    }.filter { it in 15..60 }.takeLast(6)
-    val medianGap = medianValue(gaps)
-    val predictedPeriod = if (medianGap != null) starts.last().plusDays(medianGap.toLong()) else null
+    val starts = cycles.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }
+    val predictedPeriod = CycleCalculator.forecast(starts)?.nextPeriodStart
 
     val scheduleReminder: () -> Unit = {
         val reminderDate = predictedPeriod?.minusDays(daysBefore.toLong())
