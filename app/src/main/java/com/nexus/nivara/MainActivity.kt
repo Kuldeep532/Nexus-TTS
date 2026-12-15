@@ -248,7 +248,7 @@ private fun HomeScreen(onOpen: (Screen) -> Unit, today: WellnessEntry?, lastPeri
     FeatureButton("Symptoms", "Record symptoms and their severity.", Screen.SYMPTOMS, onOpen)
     FeatureButton("Calendar", "Review your recorded cycle and symptom dates.", Screen.CALENDAR, onOpen)
     FeatureButton("Journal", "Read your private daily notes.", Screen.JOURNAL, onOpen)
-    FeatureButton("Reminders", "Manage private reminders. Scheduling is being prepared.", Screen.REMINDERS, onOpen)
+    FeatureButton("Reminders", "Set a private reminder before your estimated next period.", Screen.REMINDERS, onOpen)
     FeatureButton("Reports", "Review summaries of information you have recorded.", Screen.REPORTS, onOpen)
     FeatureButton("Settings", "Appearance, privacy and accessibility information.", Screen.SETTINGS, onOpen)
 }
@@ -552,12 +552,37 @@ private fun RemindersScreen(cycles: List<CycleRecord>) {
 
 @Composable
 private fun ReportsScreen(wellness: List<WellnessEntry>, cycles: List<CycleRecord>, symptoms: List<SymptomRecord>) {
+    val starts = cycles.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }.sorted()
+    val cycleLengths = starts.zipWithNext { first, second ->
+        ChronoUnit.DAYS.between(first, second).toInt()
+    }.filter { it in 15..60 }
+    val sortedLengths = cycleLengths.sorted()
+    val medianLength = if (sortedLengths.isEmpty()) null else sortedLengths[sortedLengths.size / 2]
+    val symptomCounts = symptoms.flatMap { it.symptoms }.groupingBy { it }.eachCount()
+        .entries.sortedByDescending { it.value }
+
     Section("Your recorded information", "A plain-language summary of information saved on this device.") {
         Text("Daily check-ins: " + wellness.size)
-        Text("Period start dates: " + cycles.count { it.event == "start" })
+        Text("Period start dates: " + starts.size)
         Text("Period end dates: " + cycles.count { it.event == "end" })
         Text("Symptom records: " + symptoms.size)
-        Text("These counts describe only the records you entered. They are not health assessments.")
+        Text("Journal entries with notes: " + wellness.count { it.notes.isNotBlank() })
+    }
+    Section("Cycle history", "Cycle lengths are calculated from the dates you entered. They are not a diagnosis.") {
+        if (cycleLengths.isEmpty()) {
+            Text("Add at least two period start dates to see cycle-length information.")
+        } else {
+            Text("Recorded cycle intervals: " + cycleLengths.size)
+            Text("Shortest recorded interval: " + sortedLengths.first() + " days")
+            Text("Longest recorded interval: " + sortedLengths.last() + " days")
+            Text("Middle recorded interval: " + medianLength + " days")
+            Text("These are summaries of your entries, not a prediction of fertility or a medical assessment.")
+        }
+    }
+    Section("Symptoms you have recorded", "This list counts the symptom names in your saved entries.") {
+        if (symptomCounts.isEmpty()) Text("No named symptoms have been recorded yet.")
+        symptomCounts.forEach { (name, count) -> Text("$name: $count records") }
+        Text("Counts do not indicate severity, cause or diagnosis.")
     }
 }
 
