@@ -939,11 +939,11 @@ private fun PrivacyPolicyScreen() {
         Text("Nivara is designed to keep your personal wellness information on your device. The app does not require an account.")
     }
     Section("Information stored on your phone", "The app stores only information you choose to enter or settings needed for app features.") {
-        Text("This may include period dates, flow notes, symptoms, daily mood and energy check-ins, sleep hours, journal notes, reminder preferences, appearance settings and a salted PIN verification value if you enable the app lock.")
+        Text("This may include period dates, flow notes, optional contraception notes, symptoms, daily mood and energy check-ins, sleep hours, journal notes, reminder preferences, appearance settings and a salted PIN verification value if you enable the app lock.")
     }
     Section("How information is protected", "Wellness records are encrypted with AES-GCM. The encryption key is protected by Android Keystore. Your app-lock PIN is not stored as plain text; Nivara stores a salted password-derived verification value.")
     Section("Backups", "If you export a backup, Nivara creates an encrypted file protected by a password you choose. You decide where to save or share that file. Nivara does not upload it. The backup password is not saved and cannot be recovered by the developer.")
-    Section("Reminders", "Period reminders are scheduled locally by Android. A general notification is used so period information is not displayed on the lock screen. Android may delay delivery to save battery.")
+    Section("Reminders", "If you enable period reminders, Android notification permission is requested. Reminders are scheduled locally by Android and recalculated from your encrypted cycle records after a device restart. A general notification is used so period information is not displayed on the lock screen. Android may delay delivery to save battery.")
     Section("Information not collected", "Nivara has no internet permission and does not send your wellness records to the developer or a third party. The app does not use advertising, analytics, AI services, location, contacts, microphone or camera access.")
     Section("Your choices", "You can review and delete individual records, delete all personal records, turn off reminders, disable the app lock after confirming your PIN, or create an encrypted backup. Uninstalling the app or resetting the phone may permanently remove records if you have not saved a backup.")
     Section("Health information", "Cycle, ovulation and fertile-window dates are approximate calendar estimates only. They are not contraception advice, diagnosis or medical guidance. Nivara is not a medical device and does not replace professional care.")
