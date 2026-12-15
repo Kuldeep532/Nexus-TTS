@@ -361,12 +361,13 @@ private fun CheckInScreen(existing: WellnessEntry?, saving: Boolean, onSave: (We
         OutlinedTextField(sleep, { value -> if (value.length <= 5 && value.all { it.isDigit() || it == '.' }) sleep = value },
             label = { Text("Sleep hours, optional") }, supportingText = { Text("Enter 0 to 24, for example 7.5") },
             modifier = Modifier.fillMaxWidth(), singleLine = true)
-        Text("Water servings today: " + waterServings)
+        Text("Water servings today: " + waterServings,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite; stateDescription = waterServings.toString() + " servings" })
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             OutlinedButton(onClick = { waterServings = (waterServings - 1).coerceAtLeast(0) },
-                enabled = waterServings > 0, modifier = Modifier.weight(1f)) { Text("Remove one") }
+                enabled = waterServings > 0, modifier = Modifier.weight(1f)) { Text("Remove one water serving") }
             Button(onClick = { waterServings = (waterServings + 1).coerceAtMost(20) },
-                enabled = waterServings < 20, modifier = Modifier.weight(1f)) { Text("Add one") }
+                enabled = waterServings < 20, modifier = Modifier.weight(1f)) { Text("Add one water serving") }
         }
         Text("Count your own usual servings. Serving sizes vary; this is a personal log, not a hydration target.")
         OutlinedTextField(notes, { if (it.length <= 3000) notes = it },
