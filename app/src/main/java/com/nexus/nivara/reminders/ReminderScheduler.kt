@@ -113,6 +113,8 @@ object ReminderScheduler {
 class ReminderNotificationReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         ReminderScheduler.showPrivateNotification(context)
+        context.getSharedPreferences("nivara_reminder_preferences", Context.MODE_PRIVATE)
+            .edit().putBoolean("period_reminder_enabled", false).apply()
     }
 }
 
