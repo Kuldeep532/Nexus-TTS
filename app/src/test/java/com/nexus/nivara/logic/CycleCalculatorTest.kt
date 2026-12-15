@@ -32,9 +32,7 @@ class CycleCalculatorTest {
             LocalDate.parse("2026-02-26")
         )
 
-        val forecast = CycleCalculator.forecast(starts)
-
-        requireNotNull(forecast)
+        val forecast = requireNotNull(CycleCalculator.forecast(starts))
         assertEquals(LocalDate.parse("2026-03-26"), forecast.nextPeriodStart)
         assertEquals(LocalDate.parse("2026-03-12"), forecast.ovulationDate)
         assertEquals(LocalDate.parse("2026-03-07"), forecast.fertileWindowStart)
