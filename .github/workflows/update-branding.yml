@@ -26,7 +26,6 @@ on:
 
 permissions:
   contents: write
-  administration: write
 
 jobs:
   update-branding:
@@ -63,9 +62,14 @@ jobs:
 
       - name: Rename GitHub repository
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.NIVARA_REPO_ADMIN_TOKEN }}
           REPOSITORY_NAME: ${{ inputs.repository_name }}
         run: |
-          if [ -n "$REPOSITORY_NAME" ] && [ "$REPOSITORY_NAME" != "${GITHUB_REPOSITORY#*/}" ]; then
-            gh api --method PATCH "repos/$GITHUB_REPOSITORY" -f name="$REPOSITORY_NAME"
+          if [ -z "$REPOSITORY_NAME" ] || [ "$REPOSITORY_NAME" = "${GITHUB_REPOSITORY#*/}" ]; then
+            exit 0
           fi
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::App branding was updated, but repository renaming was skipped. Add a repository secret named NIVARA_REPO_ADMIN_TOKEN with repository administration permission to enable this step."
+            exit 0
+          fi
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY" -f name="$REPOSITORY_NAME"
