@@ -372,8 +372,8 @@ private fun NivaraApp() {
 }
 
 @Composable
-private fun HomeScreen(onOpen: (Screen) -> Unit, today: WellnessEntry?, lastPeriod: CycleRecord?) {
-    Section("Welcome to Nivara", "A private women's wellness companion designed to be used with a screen reader.") {
+private fun HomeScreen(profileName: String, onOpen: (Screen) -> Unit, today: WellnessEntry?, lastPeriod: CycleRecord?) {
+    Section("Welcome, " + profileName, "A private women's wellness companion designed to be used with a screen reader.") {
         Text(if (today == null) "You have not added today's check-in." else "Today's check-in is saved.")
         if (today != null) Text("Water servings recorded today: " + today.waterServings)
         Text(if (lastPeriod == null) "No period start has been recorded yet." else "Your latest recorded period start is " + formatDate(lastPeriod.date) + ".")
