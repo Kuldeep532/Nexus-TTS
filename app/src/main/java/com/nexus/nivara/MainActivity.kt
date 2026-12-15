@@ -7,6 +7,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.nexus.nivara.reminders.ReminderScheduler
+import com.nexus.nivara.security.AppLockManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
@@ -76,6 +83,16 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun NivaraApp() {
     val context = LocalContext.current
+    val lockManager = remember { AppLockManager(context) }
+    var locked by remember { mutableStateOf(lockManager.isEnabled()) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP && lockManager.isEnabled()) locked = true
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val preferences = remember { context.getSharedPreferences("nivara_preferences", android.content.Context.MODE_PRIVATE) }
     val store = remember { EncryptedWellnessStore(context.filesDir.resolve("private_wellness.bin")) }
     val scope = rememberCoroutineScope()
@@ -108,10 +125,21 @@ private fun NivaraApp() {
             notice = "Your saved information could not be opened. Existing information has not been changed."
         } finally { loading = false }
     }
-    BackHandler(enabled = screen != Screen.HOME) { screen = Screen.HOME; notice = "" }
+    BackHandler(enabled = locked) { }
+    BackHandler(enabled = !locked && screen != Screen.HOME) { screen = Screen.HOME; notice = "" }
 
     MaterialTheme(colorScheme = if (dark) DarkColors else LightColors) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            if (locked) {
+                AppLockScreen { pin ->
+                    if (lockManager.verifyPin(pin)) {
+                        locked = false
+                        notice = ""
+                    } else {
+                        notice = "That PIN is not correct. Please try again."
+                    }
+                }
+            } else {
             Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
                 Column(
                     Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
@@ -184,14 +212,19 @@ private fun NivaraApp() {
                         Screen.JOURNAL -> JournalScreen(wellness)
                         Screen.REMINDERS -> RemindersScreen(cycles)
                         Screen.REPORTS -> ReportsScreen(wellness, cycles, symptoms)
-                        Screen.SETTINGS -> SettingsScreen(theme) {
-                            theme = it; preferences.edit().putString("theme", it).apply()
-                        }
+                        Screen.SETTINGS -> SettingsScreen(
+                            theme = theme,
+                            onTheme = { theme = it; preferences.edit().putString("theme", it).apply() },
+                            lockEnabled = lockManager.isEnabled(),
+                            onSetPin = { pin -> lockManager.setPin(pin); notice = "Your app lock has been enabled." },
+                            onDisablePin = { lockManager.clearPin(); notice = "Your app lock has been turned off." }
+                        )
                     }
                     if (notice.isNotBlank()) Text(notice, color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                     Text("Nivara is a women's wellness companion. It does not diagnose conditions or replace medical care.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+            }
             }
         }
     }
@@ -523,7 +556,16 @@ private fun ReportsScreen(wellness: List<WellnessEntry>, cycles: List<CycleRecor
 }
 
 @Composable
-private fun SettingsScreen(theme: String, onTheme: (String) -> Unit) {
+private fun SettingsScreen(
+    theme: String,
+    onTheme: (String) -> Unit,
+    lockEnabled: Boolean,
+    onSetPin: (CharArray) -> Unit,
+    onDisablePin: () -> Unit
+) {
+    var pin by remember { mutableStateOf("") }
+    var confirmation by remember { mutableStateOf("") }
+    var lockMessage by remember { mutableStateOf("") }
     Section("Appearance", "Choose how the app looks. The default follows your phone setting.") {
         listOf("system" to "Use device setting", "light" to "Light theme", "dark" to "Dark theme").forEach { (value, label) ->
             OutlinedButton(onClick = { onTheme(value) }, modifier = Modifier.fillMaxWidth()) {
@@ -531,15 +573,77 @@ private fun SettingsScreen(theme: String, onTheme: (String) -> Unit) {
             }
         }
     }
+    Section("App lock", "Protect your private records with a six-digit PIN. Nivara asks for it when you return to the app.") {
+        if (lockEnabled) {
+            Text("A PIN lock is enabled.")
+            OutlinedButton(onClick = {
+                onDisablePin()
+                pin = ""; confirmation = ""; lockMessage = ""
+            }, modifier = Modifier.fillMaxWidth()) { Text("Turn off app lock") }
+        } else {
+            OutlinedTextField(
+                value = pin, onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) pin = it },
+                label = { Text("Create a six-digit PIN") }, singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = confirmation, onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) confirmation = it },
+                label = { Text("Confirm your PIN") }, singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Button(onClick = {
+                if (pin.length != 6) lockMessage = "Your PIN must contain exactly six digits."
+                else if (pin != confirmation) lockMessage = "The two PIN entries do not match."
+                else {
+                    onSetPin(pin.toCharArray())
+                    pin = ""; confirmation = ""; lockMessage = "App lock enabled."
+                }
+            }, modifier = Modifier.fillMaxWidth()) { Text("Enable app lock") }
+        }
+        if (lockMessage.isNotBlank()) Text(lockMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        Text("Keep your PIN somewhere safe. If you forget it, your private records cannot be unlocked with the PIN.")
+    }
     Section("Accessibility", "Nivara is being designed for blind and low-vision women.") {
         Text("Every feature has a separate screen with a clear screen title.")
         Text("Controls use text labels instead of icon-only buttons.")
         Text("Form fields have spoken labels and instructions.")
-        Text("Dates are shown in a readable list, not only as a visual calendar.")
-        Text("TalkBack testing is required before this app is considered ready.")
+        Text("The calendar includes a written history as an alternative to the monthly view.")
+        Text("TalkBack testing with blind women is required before release.")
     }
     Section("Privacy", "Your personal records are encrypted on this phone. The app does not require an account, use AI or send health records to a server.")
     Section("About Nivara", "Nivara is a women's wellness companion. It is not a medical device and does not provide diagnosis or contraception advice.")
+}
+
+@Composable
+private fun AppLockScreen(onVerify: (CharArray) -> Unit) {
+    var pin by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    Column(
+        Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text("Nivara is locked", style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.semantics { heading() })
+        Text("Enter your six-digit PIN to open your private wellness information.")
+        OutlinedTextField(
+            value = pin, onValueChange = {
+                if (it.length <= 6 && it.all(Char::isDigit)) { pin = it; message = "" }
+            },
+            label = { Text("Six-digit PIN") }, singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Button(onClick = {
+            if (pin.length != 6) message = "Enter all six digits."
+            else { onVerify(pin.toCharArray()); pin = "" }
+        }, enabled = pin.length == 6, modifier = Modifier.fillMaxWidth()) { Text("Unlock Nivara") }
+        if (message.isNotBlank()) Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    }
 }
 
 @Composable
