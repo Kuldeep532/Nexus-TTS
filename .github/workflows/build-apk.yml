@@ -1,4 +1,4 @@
-name: Build Nexus TTS APK
+name: Build Nivara APK
 
 on:
   workflow_dispatch:
@@ -9,7 +9,6 @@ permissions:
 jobs:
   build:
     name: Build debug APK
-    # Never compile on a code push; only an explicit manual request may build an APK.
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
@@ -26,15 +25,7 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           accept-android-sdk-licenses: true
-          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
-
-      - name: Download official Sherpa ONNX Android library
-        run: |
-          mkdir -p app/libs
-          curl --fail --location --retry 3 \
-            https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-2.0.4.aar \
-            --output app/libs/sherpa-onnx-2.0.4.aar
-          test -s app/libs/sherpa-onnx-2.0.4.aar
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -48,7 +39,7 @@ jobs:
       - name: Save APK for download
         uses: actions/upload-artifact@v4
         with:
-          name: Nexus-TTS-debug-apk
+          name: Nivara-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 3
