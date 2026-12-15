@@ -168,11 +168,14 @@ private fun NivaraApp() {
     fun refresh() {
         scope.launch {
             try {
-                val data = withContext(Dispatchers.IO) { listOf(store.readAll(), store.readCycles(), store.readSymptoms(), store.readProfile()) }
-                wellness = data[0] as List<WellnessEntry>
-                cycles = data[1] as List<CycleRecord>
-                symptoms = data[2] as List<SymptomRecord>
-                profile = data[3] as UserProfile?
+                val data = withContext(Dispatchers.IO) {
+                    val records = Triple(store.readAll(), store.readCycles(), store.readSymptoms())
+                    records to store.readProfile()
+                }
+                wellness = data.first.first
+                cycles = data.first.second
+                symptoms = data.first.third
+                profile = data.second
                 if (profile == null) screen = Screen.PROFILE_SETUP
                 updateScheduledPeriodReminder(cycles, profile)
             } catch (_: Exception) {
@@ -183,18 +186,20 @@ private fun NivaraApp() {
 
     LaunchedEffect(Unit) {
         try {
-            val data = withContext(Dispatchers.IO) { listOf(store.readAll(), store.readCycles(), store.readSymptoms(), store.readProfile()) }
-            wellness = data[0] as List<WellnessEntry>
-            cycles = data[1] as List<CycleRecord>
-            symptoms = data[2] as List<SymptomRecord>
-            profile = data[3] as UserProfile?
+            val data = withContext(Dispatchers.IO) {
+                val records = Triple(store.readAll(), store.readCycles(), store.readSymptoms())
+                records to store.readProfile()
+            }
+            wellness = data.first.first
+            cycles = data.first.second
+            symptoms = data.first.third
+            profile = data.second
             if (profile == null) screen = Screen.PROFILE_SETUP
             updateScheduledPeriodReminder(cycles, profile)
         } catch (_: Exception) {
             notice = "Your saved information could not be opened. Existing information has not been changed."
         } finally { loading = false }
     }
-    BackHandler(enabled = locked) { }
     BackHandler(enabled = profile == null || locked) { }
     BackHandler(enabled = !locked && profile != null && screen != Screen.HOME && screen != Screen.PROFILE_SETUP) {
         when (screen) {
@@ -262,7 +267,7 @@ private fun NivaraApp() {
                                 }
                             }
                         )
-                        Screen.CYCLE -> CycleScreen(cycles, saving, { record ->
+                        Screen.CYCLE -> CycleScreen(cycles, profile?.usualCycleLength, saving, { record ->
                             saving = true
                             scope.launch {
                                 try {
@@ -437,7 +442,7 @@ private fun CheckInScreen(existing: WellnessEntry?, saving: Boolean, onSave: (We
 }
 
 @Composable
-private fun CycleScreen(records: List<CycleRecord>, saving: Boolean, onSave: (CycleRecord) -> Unit, onDelete: (CycleRecord) -> Unit) {
+private fun CycleScreen(records: List<CycleRecord>, usualCycleLength: Int?, saving: Boolean, onSave: (CycleRecord) -> Unit, onDelete: (CycleRecord) -> Unit) {
     var date by remember { mutableStateOf(LocalDate.now().toString()) }
     val existingCycleRecord = records.firstOrNull { it.date == date }
     var flow by remember(date, records) { mutableStateOf(existingCycleRecord?.flow ?: "Medium") }
@@ -447,7 +452,7 @@ private fun CycleScreen(records: List<CycleRecord>, saving: Boolean, onSave: (Cy
     var notes by remember(date, records) { mutableStateOf(existingCycleRecord?.notes ?: "") }
     var error by remember { mutableStateOf("") }
     val starts = records.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }
-    val forecast = CycleCalculator.forecast(starts)
+    val forecast = CycleCalculator.forecast(starts, usualCycleLength)
     val estimate = forecast?.nextPeriodStart
     Section("Cycle tracking", "Record period dates. Estimates use only dates you enter and may not match your body's pattern.") {
         Text("Choose a date using the accessible date picker.")
@@ -483,7 +488,7 @@ private fun CycleScreen(records: List<CycleRecord>, saving: Boolean, onSave: (Cy
         }, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text("Record spotting") }
     }
     Section("Your cycle estimate", "A simple calendar estimate only. It is not medical advice or contraception guidance.") {
-        if (estimate == null) Text("Add at least two period start dates to see an estimated next start date.")
+        if (estimate == null) Text("Add your last period start date to see an estimated next start date. Nivara uses your usual cycle length until enough recorded dates are available.")
         else {
             Text("Estimated next period start: " + formatDate(estimate),
                 style = MaterialTheme.typography.titleMedium)
