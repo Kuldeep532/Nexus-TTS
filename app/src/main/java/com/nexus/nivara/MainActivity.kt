@@ -102,6 +102,7 @@ private fun NivaraApp() {
     var theme by remember { mutableStateOf(preferences.getString("theme", "system") ?: "system") }
     val dark = when (theme) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
     var screen by remember { mutableStateOf(Screen.HOME) }
+    var previousScreen by remember { mutableStateOf(Screen.HOME) }
     var editingEntry by remember { mutableStateOf<WellnessEntry?>(null) }
     var wellness by remember { mutableStateOf<List<WellnessEntry>>(emptyList()) }
     var cycles by remember { mutableStateOf<List<CycleRecord>>(emptyList()) }
@@ -151,6 +152,8 @@ private fun NivaraApp() {
         if (screen == Screen.JOURNAL_EDIT) {
             screen = Screen.JOURNAL
             editingEntry = null
+        } else if (screen == Screen.PRIVACY) {
+            screen = previousScreen
         } else {
             screen = Screen.HOME
         }
@@ -173,9 +176,17 @@ private fun NivaraApp() {
                         if (screen == Screen.JOURNAL_EDIT) {
                             screen = Screen.JOURNAL
                             editingEntry = null
+                        } else if (screen == Screen.PRIVACY) {
+                            screen = previousScreen
                         } else screen = Screen.HOME
                         notice = ""
-                    }) { Text(if (screen == Screen.JOURNAL_EDIT) "Back to journal" else "Back to home") }
+                    }) {
+                        Text(when (screen) {
+                            Screen.JOURNAL_EDIT -> "Back to journal"
+                            Screen.PRIVACY -> "Back to settings"
+                            else -> "Back to home"
+                        })
+                    }
                     Text("NIVARA", color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                     Text(screen.title, style = MaterialTheme.typography.headlineMedium,
@@ -277,7 +288,7 @@ private fun NivaraApp() {
                         Screen.SETTINGS -> SettingsScreen(
                             theme = theme,
                             onTheme = { theme = it; preferences.edit().putString("theme", it).apply() },
-                            onOpenPrivacy = { screen = Screen.PRIVACY },
+                            onOpenPrivacy = { previousScreen = screen; screen = Screen.PRIVACY },
                             lockEnabled = lockEnabled,
                             store = store,
                             onDataChanged = { refresh() },
