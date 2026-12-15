@@ -122,6 +122,15 @@ private fun NivaraApp() {
         }
     }
 
+    LaunchedEffect(entries) {
+        entries.firstOrNull { it.date == LocalDate.now().toString() }?.let { today ->
+            mood = today.mood
+            energy = today.energy.toFloat().coerceIn(1f, 5f)
+            sleepHours = today.sleepHours
+            notes = today.notes
+        }
+    }
+
     MaterialTheme(colorScheme = if (darkTheme) NivaraDark else NivaraLight) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Scaffold(
@@ -184,7 +193,7 @@ private fun NivaraApp() {
                                         value = sleepHours,
                                         onValueChange = { value -> if (value.length <= 5 && value.all { it.isDigit() || it == '.' }) sleepHours = value },
                                         label = { Text("Sleep hours (optional)") },
-                                        supportingText = { Text("For example, 7.5") },
+                                        supportingText = { Text("Enter a value from 0 to 24, for example 7.5") },
                                         modifier = Modifier.fillMaxWidth(),
                                         singleLine = true
                                     )
@@ -218,7 +227,7 @@ private fun NivaraApp() {
                                                 }
                                             }
                                         },
-                                        enabled = !isSaving,
+                                        enabled = !isSaving && isSleepInputValid(sleepHours),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Text(if (isSaving) "Saving securely…" else "Save today's check-in")
@@ -326,6 +335,12 @@ private fun SectionCard(
             content?.invoke()
         }
     }
+}
+
+private fun isSleepInputValid(value: String): Boolean {
+    if (value.isBlank()) return true
+    val hours = value.toDoubleOrNull() ?: return false
+    return hours in 0.0..24.0
 }
 
 private fun formatDate(value: String): String = try {
