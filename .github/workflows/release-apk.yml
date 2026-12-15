@@ -88,7 +88,7 @@ jobs:
           CONFIRM_PRODUCTION: ${{ inputs.confirm_production }}
           PLAY_SERVICE_ACCOUNT: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
-          test -s signing-input/nivara-upload-key.jks
+          test -s signing-input/nivara-upload-key.p12
           test -n "$STORE_PASSWORD"
           test -n "$KEY_PASSWORD"
           case "$VERSION_CODE" in ''|*[!0-9]*) echo "Version code must be a positive number."; exit 1;; esac
