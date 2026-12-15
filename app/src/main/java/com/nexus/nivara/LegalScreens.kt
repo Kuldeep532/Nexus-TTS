@@ -1,0 +1,155 @@
+package com.nexus.nivara
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.platform.LocalContext
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+
+@Composable
+private fun LegalPage(content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) { content() }
+}
+
+@Composable
+private fun LegalBlock(title: String, body: String) {
+    Surface(modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface,
+        shape = MaterialTheme.shapes.large, tonalElevation = 1.dp) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() })
+            Text(body, style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+}
+
+@Composable
+fun PrivacyPolicyScreen() {
+    LegalPage {
+        Text("Last updated: 15 December 2026", style = MaterialTheme.typography.bodyMedium)
+        LegalBlock("1. Who this policy covers",
+            "This Privacy Policy applies to the Nivara Android application (package name: com.nexus.nivara). Nivara is developed by Kuldeep Kumar Yadav as an independent personal project in India.")
+        LegalBlock("2. Our privacy approach",
+            "Nivara is designed to work offline. The app does not require an account and does not send your health or profile records to the developer or to a Nivara server. The current app build has no internet permission, advertising SDK, analytics SDK, crash-reporting service, AI service or cloud-sync service.")
+        LegalBlock("3. Information saved on your phone",
+            "Depending on the features you choose, Nivara can save your display name; usual cycle length and period duration; optional last period start date; period start and end dates; spotting dates; flow details; optional cycle notes and contraception notes; symptoms, severity and notes; daily mood, energy, sleep duration, water-serving counts and journal notes; reminder preferences; and app appearance and sound preferences. If you enable the app lock, Nivara stores a salted, derived verifier for your six-digit PIN rather than the PIN itself.")
+        LegalBlock("4. Why this information is used",
+            "The information is used only on your device to display your records, calculate approximate calendar estimates, prepare reports, show your private journal and schedule reminders that you request. It is not used for advertising, profiling, sale, AI training or automated medical decisions.")
+        LegalBlock("5. Storage and security",
+            "Wellness records and your profile are encrypted on the device using AES-GCM. The encryption key is protected by Android Keystore. The optional app-lock PIN verifier is derived using PBKDF2 with a random salt. Android automatic app-data backup is disabled for Nivara. These safeguards reduce risk but cannot guarantee that every device, operating system or backup location is secure.")
+        LegalBlock("6. Reminders and permissions",
+            "If you enable reminders, Android may ask permission to show notifications. Reminders are scheduled locally on your phone. Their notification text is intentionally general and does not state period or symptom information. Nivara also uses the Android boot notification to reschedule a reminder after the phone restarts. You can turn reminders off in the app or in Android notification settings.")
+        LegalBlock("7. Exported backups",
+            "You may create a portable, password-protected backup and choose where Android saves it. Nivara encrypts the backup before handing it to the Android file picker. Nivara does not receive the backup file or its password. If you choose a cloud-backed folder or share the file, that storage or sharing provider handles the copy under its own terms. Keep the backup password safe; Nivara cannot recover it.")
+        LegalBlock("8. Sharing and third parties",
+            "The app does not send your wellness records to the developer and does not share them with advertisers, data brokers or analytics providers. Android itself handles operating-system functions such as notifications and file selection. Google Play separately handles app distribution and store activity under Google's own privacy terms; Nivara does not receive your Google account or Play payment details.")
+        LegalBlock("9. Retention and deletion",
+            "Your records remain in the app's private storage until you delete them or remove the app. Use Settings, then Delete personal records, to erase the saved profile, check-ins, journal notes, cycle records and symptom records from this phone. This action does not erase backup files that you previously exported, and it does not remove general app preferences or the optional app-lock PIN. Delete exported copies separately using the storage location where you saved them. Uninstalling the app removes its private app data through Android; an exported backup remains wherever you saved it.")
+        LegalBlock("10. Children",
+            "Nivara is intended for adults aged 18 and over and is not designed for children. The app does not knowingly collect information from children through a server because it does not transmit personal records to a server.")
+        LegalBlock("11. Your choices and questions",
+            "You can choose what to enter, turn reminders and sounds off, export an encrypted backup, and delete records from within the app. For privacy questions, email kuldeepky538@gmail.com. Please do not send unnecessary sensitive health details by email.")
+        LegalBlock("12. Changes to this policy",
+            "If app features or data practices change, this policy will be updated before the changed practice is introduced. The latest version will be available in Nivara and on the public Nivara policy website.")
+        LegalBlock("13. Applicable law",
+            "This policy is intended to be read with applicable Indian data-protection and consumer-protection laws, including the Digital Personal Data Protection Act, 2023 and the rules and commencement notifications applicable from time to time.")
+    }
+}
+
+@Composable
+fun TermsAndConditionsScreen() {
+    LegalPage {
+        Text("Last updated: 15 December 2026", style = MaterialTheme.typography.bodyMedium)
+        LegalBlock("1. Agreement",
+            "These Terms and Conditions apply to your use of the Nivara Android application (com.nexus.nivara), developed by Kuldeep Kumar Yadav as an independent personal project. By installing or using Nivara, you agree to these terms. If you do not agree, do not use the app.")
+        LegalBlock("2. Intended users",
+            "Nivara is intended for adults aged 18 and over. It is not designed or marketed as an app for children.")
+        LegalBlock("3. What Nivara does",
+            "Nivara provides private, on-device tools for recording menstrual dates, spotting, symptoms, daily wellness notes and reminders. It can display approximate cycle, next-period, ovulation and fertile-window calendar estimates based on information you enter.")
+        LegalBlock("4. Not medical advice",
+            "Nivara is a personal tracking and information tool. It is not a medical device, healthcare provider or substitute for a qualified doctor. It does not diagnose, treat, cure or prevent any disease or condition. Estimates are not medical predictions and may be inaccurate, especially when cycles are irregular or there are few recorded dates. Do not use cycle, ovulation or fertile-window estimates to prevent pregnancy, plan contraception, confirm pregnancy or make medical decisions. Seek advice from a qualified healthcare professional for medical questions, unusual symptoms, severe pain, heavy bleeding or concerns about your health. In an emergency, contact local emergency services.")
+        LegalBlock("5. Your entries and responsibility",
+            "You are responsible for the accuracy of information you enter and for reviewing your records. Nivara's estimates depend on the dates and details you provide. You may edit or delete your records. Do not rely on the app as the only record of important health information.")
+        LegalBlock("6. Local storage, app lock and backups",
+            "Your records are stored on your device. You are responsible for protecting access to your phone and any app-lock PIN you set. Encrypted backups are protected by the password you choose. If you forget that password, Nivara cannot restore the backup. Restoring a backup replaces the records currently stored in the app. You are responsible for keeping backup files and passwords in a safe place.")
+        LegalBlock("7. Acceptable use",
+            "Use Nivara lawfully and do not attempt to disrupt, damage, reverse engineer or misuse the app, except to the extent such restriction is not permitted by applicable law. Do not use Nivara to make decisions that require professional medical assessment.")
+        LegalBlock("8. Availability and changes",
+            "Nivara is provided as a personal software project. Features may be updated, changed, suspended or discontinued. We will take reasonable care when making changes, but cannot promise uninterrupted operation or compatibility with every device or Android version.")
+        LegalBlock("9. Intellectual property",
+            "The Nivara name, app interface, original text and original app materials are owned by or used by the developer to the extent permitted by law. Android and other third-party names and marks belong to their respective owners.")
+        LegalBlock("10. Disclaimers and liability",
+            "To the maximum extent permitted by applicable law, Nivara is provided without a promise that estimates will be accurate, uninterrupted or suitable for every purpose. Nothing in these terms excludes rights or remedies that cannot legally be excluded. To the extent permitted by law, the developer is not responsible for losses caused by inaccurate user entries, reliance on estimates for contraception or medical decisions, forgotten backup passwords, loss of access to a device or user-controlled backup location, or events outside reasonable control.")
+        LegalBlock("11. Privacy",
+            "Your use of Nivara is also covered by the Nivara Privacy Policy, available from Settings in the app and on the public Nivara policy website.")
+        LegalBlock("12. Governing law",
+            "These terms are governed by the laws of India. Disputes will be subject to the jurisdiction of competent courts in India, subject to any mandatory consumer rights and legal protections that apply.")
+        LegalBlock("13. Contact",
+            "For questions about these terms, email kuldeepky538@gmail.com. Please do not send unnecessary sensitive health details by email.")
+    }
+}
+
+
+@Composable
+private fun SocialProfiles() {
+    val context = LocalContext.current
+    val profiles = listOf(
+        "Instagram" to "https://www.instagram.com/_kuldeep_kumar_yadav",
+        "Facebook" to "https://www.facebook.com/share/1AHw1AevM5/",
+        "X" to "https://x.com/kuldeep8577",
+        "LinkedIn" to "https://www.linkedin.com/in/kuldeep-kumar-yadav-36042421b",
+        "Discord" to "https://discord.gg/zm9UHNwu",
+        "Snapchat" to "https://www.snapchat.com/add/kuldeep81710688"
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Social profiles", style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() })
+        profiles.forEach { (label, url) ->
+            OutlinedButton(
+                onClick = {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                    context.startActivity(intent)
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Open $label profile") }
+        }
+    }
+}
+
+@Composable
+fun AboutNivaraScreen() {
+    LegalPage {
+        LegalBlock("Nivara",
+            "A private women's menstrual and everyday wellness companion, built around the idea that personal health records should remain under the user's control.")
+        LegalBlock("What you can do",
+            "Record period dates and spotting; track symptoms and daily check-ins; keep a private journal; view cycle calendars and approximate estimates; set local reminders; protect the app with an optional PIN; and create a password-protected backup.")
+        LegalBlock("Privacy by design",
+            "Nivara works offline. Your wellness records are encrypted and stored on your phone. The app does not require sign-in, cloud sync, AI, advertising or analytics.")
+        LegalBlock("Accessibility",
+            "Nivara is being built with TalkBack and blind and low-vision users in mind. It uses text-labelled controls and written alternatives to visual calendar information. Real-device accessibility testing with blind users is still required before accessibility can be described as fully verified.")
+        LegalBlock("Health information",
+            "Nivara is not a medical device and does not provide diagnosis, treatment or contraception advice. Calendar estimates are approximate and should not replace professional healthcare.")
+        LegalBlock("Developer",
+            "Developed by Kuldeep Kumar Yadav, Independent Professional Android Developer. Nivara is an independently developed personal project."
+        )
+        LegalBlock("Location", "Sarvamangalanagar, Durpa, Korba, Chhattisgarh, India.")
+        LegalBlock("Support", "Email: kuldeepky538@gmail.com")
+        SocialProfiles()
+        LegalBlock("App information",
+            "App name: Nivara\nPackage name: com.nexus.nivara\nMinimum Android version: Android 9 (API 28)")
+    }
+}

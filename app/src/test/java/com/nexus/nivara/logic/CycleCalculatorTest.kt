@@ -41,6 +41,20 @@ class CycleCalculatorTest {
     }
 
     @Test
+    fun firstCycleCanUseProfileLengthWhenOnlyOneStartDateExists() {
+        val start = LocalDate.parse("2026-12-01")
+        val forecast = requireNotNull(CycleCalculator.forecast(listOf(start), 30))
+        assertEquals(LocalDate.parse("2026-12-31"), forecast.nextPeriodStart)
+        assertEquals(30, forecast.medianCycleLength)
+    }
+
+    @Test
+    fun invalidProfileCycleLengthDoesNotCreateForecast() {
+        val start = LocalDate.parse("2026-12-01")
+        assertNull(CycleCalculator.forecast(listOf(start), 14))
+    }
+
+    @Test
     fun forecastNeedsAtLeastTwoUsablePeriodStarts() {
         assertNull(CycleCalculator.forecast(listOf(LocalDate.parse("2026-01-01"))))
         assertNull(CycleCalculator.forecast(listOf(

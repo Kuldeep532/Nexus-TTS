@@ -28,9 +28,12 @@ object CycleCalculator {
         else (sorted[middle - 1] + sorted[middle]) / 2
     }
 
-    fun forecast(periodStarts: List<LocalDate>): CycleForecast? {
+    fun forecast(periodStarts: List<LocalDate>, usualCycleLength: Int? = null): CycleForecast? {
         val sortedStarts = periodStarts.distinct().sorted()
-        val median = medianCycleLength(sortedStarts) ?: return null
+        val median = medianCycleLength(sortedStarts)
+            ?: usualCycleLength?.takeIf { it in 15..60 }
+            ?: return null
+        if (sortedStarts.isEmpty()) return null
         val nextStart = sortedStarts.last().plusDays(median.toLong())
         val ovulation = nextStart.minusDays(14)
         return CycleForecast(
