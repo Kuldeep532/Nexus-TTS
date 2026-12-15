@@ -139,7 +139,7 @@ class EncryptedWellnessStore(file: File) {
 
     private fun writeData(data: PrivateWellnessData) {
         val root = JSONObject().apply {
-            put("version", 2)
+            put("version", 3)
             put("wellness", JSONArray().apply {
                 data.wellness.forEach { entry ->
                     put(JSONObject().apply {
