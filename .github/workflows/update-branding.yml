@@ -1,0 +1,71 @@
+name: Update Nivara Branding
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_name:
+        description: App display name
+        required: true
+        default: Nivara
+        type: string
+      package_name:
+        description: Android package name
+        required: true
+        default: com.nexus.nivara
+        type: string
+      tagline:
+        description: App tagline
+        required: true
+        default: Private by nature. Designed around you.
+        type: string
+      repository_name:
+        description: GitHub repository name
+        required: true
+        default: Nivara
+        type: string
+
+permissions:
+  contents: write
+  administration: write
+
+jobs:
+  update-branding:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get project files
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Apply app branding
+        env:
+          APP_NAME: ${{ inputs.app_name }}
+          PACKAGE_NAME: ${{ inputs.package_name }}
+          TAGLINE: ${{ inputs.tagline }}
+        run: |
+          python scripts/update_branding.py \
+            --app-name "$APP_NAME" \
+            --package-name "$PACKAGE_NAME" \
+            --tagline "$TAGLINE"
+
+      - name: Save branding changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Update app branding"
+            git push
+          fi
+
+      - name: Rename GitHub repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY_NAME: ${{ inputs.repository_name }}
+        run: |
+          if [ -n "$REPOSITORY_NAME" ] && [ "$REPOSITORY_NAME" != "${GITHUB_REPOSITORY#*/}" ]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY" -f name="$REPOSITORY_NAME"
+          fi
