@@ -36,10 +36,22 @@ data class SymptomRecord(
     val notes: String
 )
 
+data class UserProfile(
+    val displayName: String,
+    val usualCycleLength: Int = 28,
+    val usualPeriodLength: Int = 5,
+    val lastPeriodStart: String = "",
+    val remindersEnabled: Boolean = false,
+    val reminderDaysBefore: Int = 3,
+    val reminderHour: Int = 9,
+    val reminderMinute: Int = 0
+)
+
 data class PrivateWellnessData(
     val wellness: List<WellnessEntry> = emptyList(),
     val cycles: List<CycleRecord> = emptyList(),
-    val symptoms: List<SymptomRecord> = emptyList()
+    val symptoms: List<SymptomRecord> = emptyList(),
+    val profile: UserProfile? = null
 )
 
 class EncryptedWellnessStore(file: File) {
@@ -62,6 +74,20 @@ class EncryptedWellnessStore(file: File) {
 
     @Synchronized
     fun readSymptoms(): List<SymptomRecord> = readData().symptoms.sortedByDescending { it.date }
+
+    @Synchronized
+    fun readProfile(): UserProfile? = readData().profile
+
+    @Synchronized
+    fun saveProfile(profile: UserProfile) {
+        require(profile.displayName.isNotBlank() && profile.displayName.length <= 60)
+        require(profile.usualCycleLength in 15..60)
+        require(profile.usualPeriodLength in 2..10)
+        require(profile.reminderDaysBefore in 1..7)
+        require(profile.reminderHour in 0..23 && profile.reminderMinute in 0..59)
+        val data = readData()
+        writeData(data.copy(profile = profile))
+    }
 
     @Synchronized
     fun save(entry: WellnessEntry) {
@@ -142,7 +168,8 @@ class EncryptedWellnessStore(file: File) {
         return PrivateWellnessData(
             wellness = root.optJSONArray("wellness").toWellness(),
             cycles = root.optJSONArray("cycles").toCycles(),
-            symptoms = root.optJSONArray("symptoms").toSymptoms()
+            symptoms = root.optJSONArray("symptoms").toSymptoms(),
+            profile = root.optJSONObject("profile")?.toProfile()
         )
     }
 
@@ -182,6 +209,7 @@ class EncryptedWellnessStore(file: File) {
                     })
                 }
             })
+            data.profile?.let { put("profile", it.toJson()) }
         }
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
@@ -194,6 +222,28 @@ class EncryptedWellnessStore(file: File) {
             storage.failWrite(stream)
             throw error
         }
+    }
+
+    private fun JSONObject.toProfile(): UserProfile = UserProfile(
+        displayName = optString("displayName"),
+        usualCycleLength = optInt("usualCycleLength", 28).coerceIn(15, 60),
+        usualPeriodLength = optInt("usualPeriodLength", 5).coerceIn(2, 10),
+        lastPeriodStart = optString("lastPeriodStart"),
+        remindersEnabled = optBoolean("remindersEnabled", false),
+        reminderDaysBefore = optInt("reminderDaysBefore", 3).coerceIn(1, 7),
+        reminderHour = optInt("reminderHour", 9).coerceIn(0, 23),
+        reminderMinute = optInt("reminderMinute", 0).coerceIn(0, 59)
+    )
+
+    private fun UserProfile.toJson(): JSONObject = JSONObject().apply {
+        put("displayName", displayName)
+        put("usualCycleLength", usualCycleLength)
+        put("usualPeriodLength", usualPeriodLength)
+        put("lastPeriodStart", lastPeriodStart)
+        put("remindersEnabled", remindersEnabled)
+        put("reminderDaysBefore", reminderDaysBefore)
+        put("reminderHour", reminderHour)
+        put("reminderMinute", reminderMinute)
     }
 
     private fun JSONArray?.toWellness(): List<WellnessEntry> {
@@ -312,6 +362,7 @@ class EncryptedWellnessStore(file: File) {
                 })
             }
         })
+        data.profile?.let { put("profile", it.toJson()) }
     }.toString()
 
     private fun parseBackupJson(json: String): PrivateWellnessData {
