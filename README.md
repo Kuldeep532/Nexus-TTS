@@ -41,9 +41,9 @@ Nivara is being developed for women, with particular attention to blind and low-
 
 The app now has optional sound controls and playback hooks. The three audio resources still need to be copied into the Android resource folder before the project can compile:
 
-- `gentle_reminder.ogg`
-- `secure_click.ogg`
-- `soft_mar_notification.ogg`
+- `gentle_reminder.mp3`
+- `secure_click.mp3`
+- `soft_mar_notification.mp3`
 
 Place them in `app/src/main/res/raw/`. The app uses Secure Click for button feedback, Gentle Reminder for the preview button, and Soft Mar Notification for the private reminder notification channel. Sound effects can be turned off in Settings. Do not start a build until all three files are present.
 
