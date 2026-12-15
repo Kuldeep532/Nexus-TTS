@@ -328,6 +328,7 @@ private fun CheckInScreen(existing: WellnessEntry?, saving: Boolean, onSave: (We
 private fun CycleScreen(records: List<CycleRecord>, saving: Boolean, onSave: (CycleRecord) -> Unit, onDelete: (CycleRecord) -> Unit) {
     var date by remember { mutableStateOf(LocalDate.now().toString()) }
     var flow by remember { mutableStateOf("Medium") }
+    var contraception by remember { mutableStateOf("Not recorded") }
     var notes by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
     val starts = records.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }.sorted()
@@ -338,6 +339,11 @@ private fun CycleScreen(records: List<CycleRecord>, saving: Boolean, onSave: (Cy
         DatePickerField("Period date", date) { date = it; error = "" }
         Text("Flow intensity")
         ChoiceRow(listOf("Light", "Medium", "Heavy"), flow) { flow = it }
+        Text("Contraception use, optional")
+        ChoiceRow(
+            listOf("Not recorded", "Barrier method", "Hormonal method", "IUD", "Other", "Prefer not to say"),
+            contraception
+        ) { contraception = it }
         OutlinedTextField(notes, { if (it.length <= 1000) notes = it },
             label = { Text("Notes, optional") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
@@ -345,14 +351,14 @@ private fun CycleScreen(records: List<CycleRecord>, saving: Boolean, onSave: (Cy
             val parsed = parseDate(date)
             if (parsed == null || parsed.isAfter(LocalDate.now())) error = "Enter a valid date that is today or earlier."
             else if (starts.lastOrNull()?.isAfter(parsed) == true) error = "This date is earlier than your latest period start. Please check it."
-            else onSave(CycleRecord(date, "start", flow, notes.trim()))
+            else onSave(CycleRecord(date, "start", flow, notes.trim(), if (contraception == "Not recorded") "" else contraception))
         }, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text("Record period start") }
         OutlinedButton(onClick = {
             val parsed = parseDate(date)
             val latest = starts.lastOrNull()
             if (parsed == null || parsed.isAfter(LocalDate.now())) error = "Enter a valid date that is today or earlier."
             else if (latest == null || parsed.isBefore(latest)) error = "Record a period start before recording its end."
-            else onSave(CycleRecord(date, "end", flow, notes.trim()))
+            else onSave(CycleRecord(date, "end", flow, notes.trim(), if (contraception == "Not recorded") "" else contraception))
         }, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text("Record period end") }
     }
     Section("Your cycle estimate", "A simple calendar estimate only. It is not medical advice or contraception guidance.") {
@@ -372,6 +378,8 @@ private fun CycleScreen(records: List<CycleRecord>, saving: Boolean, onSave: (Cy
         records.sortedByDescending { it.date }.forEach { item ->
             Text(formatDate(item.date) + ". " + if (item.event == "start") "Period started." else "Period ended.")
             Text("Flow: " + item.flow + ".")
+            if (item.contraception.isNotBlank()) Text("Contraception noted: " + item.contraception + ".")
+            if (item.notes.isNotBlank()) Text(item.notes)
             TextButton(onClick = { onDelete(item) }) { Text("Delete record for " + formatDate(item.date)) }
         }
     }
@@ -482,6 +490,7 @@ private fun CalendarScreen(cycles: List<CycleRecord>, symptoms: List<SymptomReco
             if (dayCycles.isEmpty() && daySymptoms.isEmpty()) Text("No records for this date.")
             dayCycles.forEach { record ->
                 Text(if (record.event == "start") "Period started. Flow: " + record.flow + "." else "Period ended. Flow: " + record.flow + ".")
+                if (record.contraception.isNotBlank()) Text("Contraception noted: " + record.contraception + ".")
                 if (record.notes.isNotBlank()) Text(record.notes)
             }
             daySymptoms.forEach { record ->
@@ -492,7 +501,7 @@ private fun CalendarScreen(cycles: List<CycleRecord>, symptoms: List<SymptomReco
     }
 
     Section("Complete written history", "This list can be read from top to bottom with TalkBack.") {
-        val events = (cycles.map { Triple(it.date, if (it.event == "start") "Period started" else "Period ended", it.flow) } +
+        val events = (cycles.map { Triple(it.date, if (it.event == "start") "Period started" else "Period ended", it.flow + if (it.contraception.isBlank()) "" else ", contraception: " + it.contraception) } +
             symptoms.map { Triple(it.date, "Symptoms: " + it.symptoms.joinToString().ifBlank { "Note" }, it.severity) })
             .sortedByDescending { it.first }
         if (events.isEmpty()) Text("No cycle or symptom dates recorded yet.")
