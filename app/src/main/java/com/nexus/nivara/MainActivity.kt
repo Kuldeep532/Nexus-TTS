@@ -835,7 +835,8 @@ private fun ProfileSetupScreen(
         ) { Text(if (remindersEnabled) "Period reminders: on" else "Period reminders: off") }
         if (remindersEnabled) {
             Text("How many days before the estimated date?")
-            ChoiceRow(listOf(1, 2, 3, 5, 7).map { "$it days" }, "$reminderDays days") {
+            ChoiceRow(listOf("1 day", "2 days", "3 days", "5 days", "7 days"),
+                if (reminderDays == 1) "1 day" else "$reminderDays days") {
                 reminderDays = it.substringBefore(" ").toInt()
             }
             Text("Preferred reminder time")
@@ -932,8 +933,8 @@ private fun RemindersScreen(
             Text("Estimated next period date: " + formatDate(predictedPeriod))
             Text("Estimate based on your recorded dates and your usual cycle length of " + profile.usualCycleLength + " days.")
             Text("How many days before should Nivara remind you?")
-            ChoiceRow(listOf("1", "2", "3", "5", "7").map { if (it == "1") "1 day" else "$it days" },
-                "$daysBefore days") { daysBefore = it.substringBefore(" ").toInt() }
+            ChoiceRow(listOf("1 day", "2 days", "3 days", "5 days", "7 days"),
+                if (daysBefore == 1) "1 day" else "$daysBefore days") { daysBefore = it.substringBefore(" ").toInt() }
             Text("Reminder time: " + formatReminderTime(profile.reminderHour, profile.reminderMinute))
             Button(onClick = {
                 if (Build.VERSION.SDK_INT >= 33 &&
@@ -946,8 +947,10 @@ private fun RemindersScreen(
                 Text(if (profile.remindersEnabled) "Update period reminder" else "Turn on period reminder")
             }
         }
-        if (profile.remindersEnabled) {
+        if (profile.remindersEnabled && predictedPeriod != null) {
             Text("A reminder is enabled. Nivara recalculates its date when your cycle records or profile settings change.")
+        } else if (profile.remindersEnabled) {
+            Text("Your reminder preference is on. Add a last period start date to schedule the first reminder.")
             OutlinedButton(onClick = {
                 onProfileChange(profile.copy(remindersEnabled = false))
                 message = "Your period reminder has been turned off."
