@@ -65,12 +65,7 @@ Cycle, ovulation and fertile-window dates are approximate calendar estimates. Th
 
 ## Public legal pages
 
-The Privacy Policy, Terms and Conditions and About Nivara pages are provided as static files in `docs/`. To publish them for Google Play, merge the branch to `main`, enable GitHub Pages with **GitHub Actions** as the source in repository Settings > Pages, and manually run **Publish Nivara legal pages**. The expected URLs are:
-
-- `https://kuldeep532.github.io/Nexus-TTS/privacy-policy.html`
-- `https://kuldeep532.github.io/Nexus-TTS/terms-and-conditions.html`
-
-Do not submit the expected URLs to Play Console until the pages have been deployed and opened successfully in a browser. The contact method currently points to the public repository issue page; never post personal health information there.
+The Privacy Policy, Terms and Conditions and About Nivara pages are provided as static HTML files in `docs/` for a separate Vercel-hosted legal website. The intended Vercel project name is `nivara-legal`, with `docs/` as its root directory. Publish the site and verify each page over HTTPS before entering its Privacy Policy URL in Google Play Console. Support email: `kuldeepky538@gmail.com`. The About page includes the developer's public social profile links.
 
 ## Release and signing workflows
 
