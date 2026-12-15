@@ -225,7 +225,14 @@ private fun NivaraApp() {
                             }
                         })
                         Screen.CALENDAR -> CalendarScreen(cycles, symptoms)
-                        Screen.JOURNAL -> JournalScreen(wellness)
+                        Screen.JOURNAL -> JournalScreen(wellness) { entry ->
+                            scope.launch {
+                                try {
+                                    withContext(Dispatchers.IO) { store.delete(entry.date) }
+                                    refresh(); notice = "The journal entry has been deleted."
+                                } catch (_: Exception) { notice = "The journal entry could not be deleted." }
+                            }
+                        }
                         Screen.REMINDERS -> RemindersScreen(cycles)
                         Screen.REPORTS -> ReportsScreen(wellness, cycles, symptoms)
                         Screen.PRIVACY -> PrivacyPolicyScreen()
@@ -494,13 +501,14 @@ private fun CalendarScreen(cycles: List<CycleRecord>, symptoms: List<SymptomReco
 }
 
 @Composable
-private fun JournalScreen(entries: List<WellnessEntry>) {
+private fun JournalScreen(entries: List<WellnessEntry>, onDelete: (WellnessEntry) -> Unit) {
     Section("Private journal", "Your daily notes are stored encrypted on this phone.") {
         if (entries.none { it.notes.isNotBlank() }) Text("You have not written any journal notes yet.")
         entries.filter { it.notes.isNotBlank() }.forEach { entry ->
             Text(formatDate(entry.date), style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
             Text(entry.notes)
+            TextButton(onClick = { onDelete(entry) }) { Text("Delete journal entry for " + formatDate(entry.date)) }
         }
     }
 }
