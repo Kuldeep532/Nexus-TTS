@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""Update Nivara's app name and Android package in one controlled operation."""
+
+import argparse
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+OLD_NAME = "Nivara"
+OLD_PACKAGE = "com.nexus.nivara"
+OLD_TAGLINE = "Private by nature. Designed around you."
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--app-name", required=True)
+    parser.add_argument("--package-name", required=True)
+    parser.add_argument("--tagline", required=True)
+    args = parser.parse_args()
+
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*){1,}", args.package_name):
+        raise SystemExit("Package name must contain at least two valid dot-separated parts.")
+
+    replacements = {
+        OLD_PACKAGE: args.package_name,
+        OLD_NAME: args.app_name,
+        OLD_NAME.upper(): args.app_name.upper(),
+        OLD_TAGLINE: args.tagline,
+    }
+    paths = [
+        ROOT / "app/build.gradle.kts",
+        ROOT / "app/src/main/AndroidManifest.xml",
+        ROOT / "app/src/main/java/com/nexus/nivara/MainActivity.kt",
+        ROOT / "settings.gradle.kts",
+        ROOT / "README.md",
+        ROOT / ".github/workflows/build-apk.yml",
+    ]
+
+    for path in paths:
+        if not path.exists():
+            continue
+        content = path.read_text(encoding="utf-8")
+        for old, new in replacements.items():
+            content = content.replace(old, new)
+        path.write_text(content, encoding="utf-8")
+
+    source_dir = ROOT / "app/src/main/java/com/nexus/nivara"
+    target_dir = ROOT / "app/src/main/java" / Path(*args.package_name.split("."))
+    if source_dir.exists() and source_dir != target_dir:
+        target_dir.parent.mkdir(parents=True, exist_ok=True)
+        source_dir.rename(target_dir)
+        for parent in [source_dir.parent, source_dir.parent.parent, source_dir.parent.parent.parent]:
+            try:
+                parent.rmdir()
+            except OSError:
+                pass
+
+if __name__ == "__main__":
+    main()
