@@ -17,7 +17,8 @@ data class WellnessEntry(
     val mood: String,
     val energy: Int,
     val sleepHours: String,
-    val notes: String
+    val notes: String,
+    val waterServings: Int = 0
 )
 
 data class CycleRecord(
@@ -122,7 +123,8 @@ class EncryptedWellnessStore(file: File) {
                     mood = item.optString("mood"),
                     energy = item.optInt("energy", 3),
                     sleepHours = item.optString("sleepHours"),
-                    notes = item.optString("notes")
+                    notes = item.optString("notes"),
+                    waterServings = item.optInt("waterServings", 0)
                 )
             }
             return PrivateWellnessData(wellness = entries)
@@ -146,6 +148,7 @@ class EncryptedWellnessStore(file: File) {
                         put("energy", entry.energy)
                         put("sleepHours", entry.sleepHours)
                         put("notes", entry.notes)
+                        put("waterServings", entry.waterServings.coerceIn(0, 20))
                     })
                 }
             })
@@ -189,7 +192,7 @@ class EncryptedWellnessStore(file: File) {
         return (0 until length()).map { index ->
             val item = getJSONObject(index)
             WellnessEntry(item.optString("date"), item.optString("mood"), item.optInt("energy", 3),
-                item.optString("sleepHours"), item.optString("notes"))
+                item.optString("sleepHours"), item.optString("notes"), item.optInt("waterServings", 0))
         }
     }
 
@@ -279,6 +282,7 @@ class EncryptedWellnessStore(file: File) {
                 put(JSONObject().apply {
                     put("date", entry.date); put("mood", entry.mood); put("energy", entry.energy)
                     put("sleepHours", entry.sleepHours); put("notes", entry.notes)
+                    put("waterServings", entry.waterServings.coerceIn(0, 20))
                 })
             }
         })
