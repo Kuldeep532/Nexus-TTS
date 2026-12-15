@@ -4,6 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.platform.LocalContext
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -58,7 +64,7 @@ fun PrivacyPolicyScreen() {
         LegalBlock("10. Children",
             "Nivara is intended for adults aged 18 and over and is not designed for children. The app does not knowingly collect information from children through a server because it does not transmit personal records to a server.")
         LegalBlock("11. Your choices and questions",
-            "You can choose what to enter, turn reminders and sounds off, export an encrypted backup, and delete records from within the app. For privacy questions or requests for information about this policy, use github.com/Kuldeep532/Nexus-TTS/issues. Do not post period dates, symptoms, journal entries or other sensitive health information in a public issue.")
+            "You can choose what to enter, turn reminders and sounds off, export an encrypted backup, and delete records from within the app. For privacy questions, email kuldeepky538@gmail.com. Please do not send unnecessary sensitive health details by email.")
         LegalBlock("12. Changes to this policy",
             "If app features or data practices change, this policy will be updated before the changed practice is introduced. The latest version will be available in Nivara and on the public Nivara policy website.")
         LegalBlock("13. Applicable law",
@@ -95,7 +101,34 @@ fun TermsAndConditionsScreen() {
         LegalBlock("12. Governing law",
             "These terms are governed by the laws of India. Disputes will be subject to the jurisdiction of competent courts in India, subject to any mandatory consumer rights and legal protections that apply.")
         LegalBlock("13. Contact",
-            "For questions about these terms, use github.com/Kuldeep532/Nexus-TTS/issues. Do not post private health information in a public repository issue.")
+            "For questions about these terms, email kuldeepky538@gmail.com. Please do not send unnecessary sensitive health details by email.")
+    }
+}
+
+
+@Composable
+private fun SocialProfiles() {
+    val context = LocalContext.current
+    val profiles = listOf(
+        "Instagram" to "https://www.instagram.com/_kuldeep_kumar_yadav",
+        "Facebook" to "https://www.facebook.com/share/1AHw1AevM5/",
+        "X" to "https://x.com/kuldeep8577",
+        "LinkedIn" to "https://www.linkedin.com/in/kuldeep-kumar-yadav-36042421b",
+        "Discord" to "https://discord.gg/zm9UHNwu",
+        "Snapchat" to "https://www.snapchat.com/add/kuldeep81710688"
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Social profiles", style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() })
+        profiles.forEach { (label, url) ->
+            OutlinedButton(
+                onClick = {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                    context.startActivity(intent)
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Open $label profile") }
+        }
     }
 }
 
@@ -113,9 +146,13 @@ fun AboutNivaraScreen() {
         LegalBlock("Health information",
             "Nivara is not a medical device and does not provide diagnosis, treatment or contraception advice. Calendar estimates are approximate and should not replace professional healthcare.")
         LegalBlock("Developer",
-            "Developed by Kuldeep Kumar Yadav, Independent Android Developer. Nivara is a personal project and is not developed or operated by a company.")
+            "Developed by Kuldeep Kumar Yadav, Independent Professional Android Developer. Nivara is an independently developed personal project."
+        )
+        LegalBlock("Location", "Sarvamangalanagar, Durpa, Korba, Chhattisgarh, India.")
+        LegalBlock("Support", "Email: kuldeepky538@gmail.com")
+        SocialProfiles())
         LegalBlock("Contact",
-            "Project and privacy enquiries: github.com/Kuldeep532/Nexus-TTS. Please do not share private health information in public repository discussions.")
+            "Project and privacy enquiries: kuldeepky538@gmail.com. Please do not email unnecessary sensitive health details.")
         LegalBlock("App information",
             "App name: Nivara\nPackage name: com.nexus.nivara\nMinimum Android version: Android 9 (API 28)")
     }
