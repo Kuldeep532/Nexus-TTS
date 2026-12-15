@@ -251,7 +251,7 @@ private fun NivaraApp() {
                             onDelete = { entry ->
                                 scope.launch {
                                     try {
-                                        withContext(Dispatchers.IO) { store.delete(entry.date) }
+                                        withContext(Dispatchers.IO) { store.deleteJournalNote(entry.date) }
                                         refresh(); notice = "The journal entry has been deleted."
                                     } catch (_: Exception) { notice = "The journal entry could not be deleted." }
                                 }
@@ -261,7 +261,7 @@ private fun NivaraApp() {
                             JournalEditScreen(
                                 entry = entry,
                                 saving = saving,
-                                onCancel = { screen = Screen.JOURNAL },
+                                onCancel = { editingEntry = null; screen = Screen.JOURNAL },
                                 onSave = { updated ->
                                     saving = true
                                     scope.launch {
