@@ -318,6 +318,7 @@ private fun NivaraApp() {
 private fun HomeScreen(onOpen: (Screen) -> Unit, today: WellnessEntry?, lastPeriod: CycleRecord?) {
     Section("Welcome to Nivara", "A private women's wellness companion designed to be used with a screen reader.") {
         Text(if (today == null) "You have not added today's check-in." else "Today's check-in is saved.")
+        if (today != null) Text("Water servings recorded today: " + today.waterServings)
         Text(if (lastPeriod == null) "No period start has been recorded yet." else "Your latest recorded period start is " + formatDate(lastPeriod.date) + ".")
     }
     Text("Choose a feature. Each feature opens on its own screen.", style = MaterialTheme.typography.bodyLarge)
@@ -348,6 +349,7 @@ private fun CheckInScreen(existing: WellnessEntry?, saving: Boolean, onSave: (We
     var mood by remember(existing) { mutableStateOf(existing?.mood ?: "Okay") }
     var energy by remember(existing) { mutableStateOf((existing?.energy ?: 3).toFloat().coerceIn(1f, 5f)) }
     var sleep by remember(existing) { mutableStateOf(existing?.sleepHours ?: "") }
+    var waterServings by remember(existing) { mutableIntStateOf(existing?.waterServings?.coerceIn(0, 20) ?: 0) }
     var notes by remember(existing) { mutableStateOf(existing?.notes ?: "") }
     Section("Daily check-in", "Your answers are saved in encrypted storage on this phone.") {
         Text("How are you feeling today?")
@@ -357,9 +359,17 @@ private fun CheckInScreen(existing: WellnessEntry?, saving: Boolean, onSave: (We
         OutlinedTextField(sleep, { value -> if (value.length <= 5 && value.all { it.isDigit() || it == '.' }) sleep = value },
             label = { Text("Sleep hours, optional") }, supportingText = { Text("Enter 0 to 24, for example 7.5") },
             modifier = Modifier.fillMaxWidth(), singleLine = true)
+        Text("Water servings today: " + waterServings)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = { waterServings = (waterServings - 1).coerceAtLeast(0) },
+                enabled = waterServings > 0, modifier = Modifier.weight(1f)) { Text("Remove one") }
+            Button(onClick = { waterServings = (waterServings + 1).coerceAtMost(20) },
+                enabled = waterServings < 20, modifier = Modifier.weight(1f)) { Text("Add one") }
+        }
+        Text("Count your own usual servings. Serving sizes vary; this is a personal log, not a hydration target.")
         OutlinedTextField(notes, { if (it.length <= 3000) notes = it },
             label = { Text("Personal notes, optional") }, modifier = Modifier.fillMaxWidth(), minLines = 4)
-        Button(onClick = { onSave(WellnessEntry(LocalDate.now().toString(), mood, energy.toInt(), sleep, notes.trim())) },
+        Button(onClick = { onSave(WellnessEntry(LocalDate.now().toString(), mood, energy.toInt(), sleep, notes.trim(), waterServings)) },
             enabled = !saving && validSleep(sleep), modifier = Modifier.fillMaxWidth()) {
             Text(if (saving) "Saving securely" else "Save daily check-in")
         }
@@ -706,6 +716,7 @@ private fun ReportsScreen(wellness: List<WellnessEntry>, cycles: List<CycleRecor
 
     Section("Your recorded information", "A plain-language summary of information saved on this device.") {
         Text("Daily check-ins: " + wellness.size)
+        Text("Water servings recorded: " + wellness.sumOf { it.waterServings })
         Text("Period start dates: " + starts.size)
         Text("Period end dates: " + cycles.count { it.event == "end" })
         Text("Spotting records: " + cycles.count { it.event == "spotting" })
