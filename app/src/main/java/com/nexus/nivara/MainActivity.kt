@@ -71,6 +71,7 @@ private val DarkColors = darkColorScheme(
 )
 
 private enum class Screen(val title: String) {
+    PROFILE_SETUP("Set up your profile"), PROFILE("Your profile"),
     HOME("Nivara home"), CHECK_IN("Daily check-in"), CYCLE("Cycle tracking"),
     SYMPTOMS("Symptoms"), CALENDAR("Cycle calendar"), CYCLE_GUIDE("Cycle guide"), JOURNAL("Private journal"),
     REMINDERS("Reminders"), REPORTS("Reports"), SETTINGS("Settings"), JOURNAL_EDIT("Edit journal entry")
@@ -103,6 +104,7 @@ private fun NivaraApp() {
     var theme by remember { mutableStateOf(preferences.getString("theme", "system") ?: "system") }
     val dark = when (theme) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
     var screen by remember { mutableStateOf(Screen.HOME) }
+    var profile by remember { mutableStateOf<UserProfile?>(null) }
     var editingEntry by remember { mutableStateOf<WellnessEntry?>(null) }
     var wellness by remember { mutableStateOf<List<WellnessEntry>>(emptyList()) }
     var cycles by remember { mutableStateOf<List<CycleRecord>>(emptyList()) }
@@ -111,27 +113,30 @@ private fun NivaraApp() {
     var saving by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf("") }
 
-    fun updateScheduledPeriodReminder(records: List<CycleRecord>) {
-        val reminderPreferences = context.getSharedPreferences("nivara_reminder_preferences", android.content.Context.MODE_PRIVATE)
-        if (!reminderPreferences.getBoolean("period_reminder_enabled", false)) return
+    fun updateScheduledPeriodReminder(records: List<CycleRecord>, userProfile: UserProfile?) {
+        if (userProfile?.remindersEnabled != true) {
+            ReminderScheduler.cancel(context)
+            return
+        }
         val starts = records.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }
-        val predicted = CycleCalculator.forecast(starts)?.nextPeriodStart
-        val days = reminderPreferences.getInt("period_reminder_days", 3)
-        val reminderDate = predicted?.minusDays(days.toLong())
+        val predicted = CycleCalculator.forecast(starts, userProfile.usualCycleLength)?.nextPeriodStart
+        val reminderDate = predicted?.minusDays(userProfile.reminderDaysBefore.toLong())
         if (reminderDate != null && reminderDate.isAfter(LocalDate.now())) {
-            ReminderScheduler.schedule(context, reminderDate)
+            ReminderScheduler.schedule(context, reminderDate, userProfile.reminderHour, userProfile.reminderMinute)
         } else {
             ReminderScheduler.cancel(context)
-            reminderPreferences.edit().putBoolean("period_reminder_enabled", false).apply()
         }
     }
 
     fun refresh() {
         scope.launch {
             try {
-                val data = withContext(Dispatchers.IO) { Triple(store.readAll(), store.readCycles(), store.readSymptoms()) }
-                wellness = data.first; cycles = data.second; symptoms = data.third
-                updateScheduledPeriodReminder(data.second)
+                val data = withContext(Dispatchers.IO) { listOf(store.readAll(), store.readCycles(), store.readSymptoms(), store.readProfile()) }
+                wellness = data[0] as List<WellnessEntry>
+                cycles = data[1] as List<CycleRecord>
+                symptoms = data[2] as List<SymptomRecord>
+                profile = data[3] as UserProfile?
+                updateScheduledPeriodReminder(cycles, profile)
             } catch (_: Exception) {
                 notice = "Your saved information could not be opened. Existing information has not been changed."
             }
@@ -140,20 +145,24 @@ private fun NivaraApp() {
 
     LaunchedEffect(Unit) {
         try {
-            val data = withContext(Dispatchers.IO) { Triple(store.readAll(), store.readCycles(), store.readSymptoms()) }
-            wellness = data.first; cycles = data.second; symptoms = data.third
-            updateScheduledPeriodReminder(data.second)
+            val data = withContext(Dispatchers.IO) { listOf(store.readAll(), store.readCycles(), store.readSymptoms(), store.readProfile()) }
+            wellness = data[0] as List<WellnessEntry>
+            cycles = data[1] as List<CycleRecord>
+            symptoms = data[2] as List<SymptomRecord>
+            profile = data[3] as UserProfile?
+            if (profile == null) screen = Screen.PROFILE_SETUP
+            updateScheduledPeriodReminder(cycles, profile)
         } catch (_: Exception) {
             notice = "Your saved information could not be opened. Existing information has not been changed."
         } finally { loading = false }
     }
     BackHandler(enabled = locked) { }
-    BackHandler(enabled = !locked && screen != Screen.HOME) {
-        if (screen == Screen.JOURNAL_EDIT) {
-            screen = Screen.JOURNAL
-            editingEntry = null
-        } else {
-            screen = Screen.HOME
+    BackHandler(enabled = profile == null || locked) { }
+    BackHandler(enabled = !locked && profile != null && screen != Screen.HOME && screen != Screen.PROFILE_SETUP) {
+        when (screen) {
+            Screen.JOURNAL_EDIT -> { screen = Screen.JOURNAL; editingEntry = null }
+            Screen.PROFILE -> screen = Screen.SETTINGS
+            else -> screen = Screen.HOME
         }
         notice = ""
     }
