@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.nexus.nivara.reminders.ReminderScheduler
 import com.nexus.nivara.security.AppLockManager
+import com.nexus.nivara.logic.CycleCalculator
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -111,12 +112,8 @@ private fun NivaraApp() {
     fun updateScheduledPeriodReminder(records: List<CycleRecord>) {
         val reminderPreferences = context.getSharedPreferences("nivara_reminder_preferences", android.content.Context.MODE_PRIVATE)
         if (!reminderPreferences.getBoolean("period_reminder_enabled", false)) return
-        val starts = records.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }.sorted()
-        val gaps = starts.zipWithNext { first, second ->
-            ChronoUnit.DAYS.between(first, second).toInt()
-        }.filter { it in 15..60 }.takeLast(6)
-        val medianGap = medianValue(gaps)
-        val predicted = if (medianGap != null) starts.last().plusDays(medianGap.toLong()) else null
+        val starts = records.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }
+        val predicted = CycleCalculator.forecast(starts)?.nextPeriodStart
         val days = reminderPreferences.getInt("period_reminder_days", 3)
         val reminderDate = predicted?.minusDays(days.toLong())
         if (reminderDate != null && reminderDate.isAfter(LocalDate.now())) {
@@ -335,10 +332,9 @@ private fun CycleScreen(records: List<CycleRecord>, saving: Boolean, onSave: (Cy
     }
     var notes by remember(date, records) { mutableStateOf(existingCycleRecord?.notes ?: "") }
     var error by remember { mutableStateOf("") }
-    val starts = records.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }.sorted()
-    val gaps = starts.zipWithNext { a, b -> ChronoUnit.DAYS.between(a, b).toInt() }.filter { it in 15..60 }.takeLast(6)
-    val medianGap = medianValue(gaps)
-    val estimate = if (medianGap != null) starts.last().plusDays(medianGap.toLong()) else null
+    val starts = records.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }
+    val forecast = CycleCalculator.forecast(starts)
+    val estimate = forecast?.nextPeriodStart
     Section("Cycle tracking", "Record period dates. Estimates use only dates you enter and may not match your body's pattern.") {
         Text("Choose a date using the accessible date picker.")
         DatePickerField("Period date", date) { date = it; error = "" }
@@ -370,11 +366,10 @@ private fun CycleScreen(records: List<CycleRecord>, saving: Boolean, onSave: (Cy
     Section("Your cycle estimate", "A simple calendar estimate only. It is not medical advice or contraception guidance.") {
         if (estimate == null) Text("Add at least two period start dates to see an estimated next start date.")
         else {
-            val ovulation = estimate.minusDays(14)
             Text("Estimated next period start: " + formatDate(estimate),
                 style = MaterialTheme.typography.titleMedium)
-            Text("Estimated ovulation date: " + formatDate(ovulation))
-            Text("Estimated fertile window: " + formatDate(ovulation.minusDays(5)) + " to " + formatDate(ovulation.plusDays(1)))
+            Text("Estimated ovulation date: " + formatDate(forecast!!.ovulationDate))
+            Text("Estimated fertile window: " + formatDate(forecast.fertileWindowStart) + " to " + formatDate(forecast.fertileWindowEnd))
             Text("These dates are approximate calendar estimates only. They must never be used as contraception or to make medical decisions.")
             Text("The estimate uses the median gap between recent recorded period starts. Cycles can naturally vary.")
         }
@@ -615,12 +610,10 @@ private fun RemindersScreen(cycles: List<CycleRecord>) {
 
 @Composable
 private fun ReportsScreen(wellness: List<WellnessEntry>, cycles: List<CycleRecord>, symptoms: List<SymptomRecord>) {
-    val starts = cycles.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }.sorted()
-    val cycleLengths = starts.zipWithNext { first, second ->
-        ChronoUnit.DAYS.between(first, second).toInt()
-    }.filter { it in 15..60 }
+    val starts = cycles.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }
+    val cycleLengths = CycleCalculator.cycleIntervals(starts)
     val sortedLengths = cycleLengths.sorted()
-    val medianLength = medianValue(sortedLengths)
+    val medianLength = CycleCalculator.medianOf(sortedLengths)
     val symptomCounts = symptoms.flatMap { it.symptoms }.groupingBy { it }.eachCount()
         .entries.sortedByDescending { it.value }
 
@@ -979,14 +972,6 @@ private fun Section(title: String, description: String, content: @Composable () 
             content()
         }
     }
-}
-
-private fun medianValue(values: List<Int>): Int? {
-    if (values.isEmpty()) return null
-    val sorted = values.sorted()
-    val middle = sorted.size / 2
-    return if (sorted.size % 2 == 1) sorted[middle]
-    else (sorted[middle - 1] + sorted[middle]) / 2
 }
 
 private fun validSleep(value: String): Boolean {
