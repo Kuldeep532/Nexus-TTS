@@ -3,7 +3,6 @@ package com.nexus.nivara.audio
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.SoundPool
-import com.nexus.nivara.R
 
 /** Optional, gentle sounds for short interface and reminder feedback. */
 object NivaraSoundEffects {
@@ -31,8 +30,10 @@ object NivaraSoundEffects {
                 if (status == 0) loaded.add(sampleId)
             }
             pool = soundPool
-            clickId = soundPool.load(context, R.raw.secure_click, 1)
-            reminderId = soundPool.load(context, R.raw.gentle_reminder, 1)
+            val clickResource = context.resources.getIdentifier("secure_click", "raw", context.packageName)
+            val reminderResource = context.resources.getIdentifier("gentle_reminder", "raw", context.packageName)
+            if (clickResource != 0) clickId = soundPool.load(context, clickResource, 1)
+            if (reminderResource != 0) reminderId = soundPool.load(context, reminderResource, 1)
         }
     }
 

@@ -6,7 +6,6 @@ import com.nexus.nivara.logic.CycleCalculator
 import android.app.AlarmManager
 import android.media.AudioAttributes
 import android.net.Uri
-import com.nexus.nivara.R
 import com.nexus.nivara.audio.NivaraSoundEffects
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -84,15 +83,19 @@ object ReminderScheduler {
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val soundEnabled = NivaraSoundEffects.isEnabled(context)
-        val channelId = if (soundEnabled) CHANNEL_SOUND_ID else CHANNEL_SILENT_ID
+        val notificationSoundResource = context.resources.getIdentifier(
+            "soft_mar_notification", "raw", context.packageName
+        )
+        val useNotificationSound = soundEnabled && notificationSoundResource != 0
+        val channelId = if (useNotificationSound) CHANNEL_SOUND_ID else CHANNEL_SILENT_ID
         if (Build.VERSION.SDK_INT >= 26 && manager.getNotificationChannel(channelId) == null) {
             val channel = NotificationChannel(
                 channelId, "Private reminders", NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
                 description = "Private reminders created inside Nivara"
                 setLockscreenVisibility(android.app.Notification.VISIBILITY_PRIVATE)
-                if (soundEnabled) {
-                    val soundUri = Uri.parse("android.resource://${context.packageName}/${R.raw.soft_mar_notification}")
+                if (useNotificationSound) {
+                    val soundUri = Uri.parse("android.resource://${context.packageName}/${notificationSoundResource}")
                     val audioAttributes = AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_NOTIFICATION)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
