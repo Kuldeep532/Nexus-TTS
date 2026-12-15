@@ -216,7 +216,7 @@ private fun NivaraApp() {
                         .padding(horizontal = 20.dp, vertical = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    if (screen != Screen.HOME) TextButton(onClick = {
+                    if (screen != Screen.HOME && screen != Screen.PROFILE_SETUP) TextButton(onClick = {
                         if (screen == Screen.JOURNAL_EDIT) {
                             screen = Screen.JOURNAL
                             editingEntry = null
@@ -750,6 +750,141 @@ private fun JournalEditScreen(
         }
         OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
     }
+}
+
+@Composable
+private fun ProfileSetupScreen(
+    existing: UserProfile?,
+    firstRun: Boolean,
+    onSave: (UserProfile) -> Unit
+) {
+    val context = LocalContext.current
+    var displayName by remember(existing) { mutableStateOf(existing?.displayName.orEmpty()) }
+    var cycleLength by remember(existing) { mutableStateOf((existing?.usualCycleLength ?: 28).toString()) }
+    var periodLength by remember(existing) { mutableStateOf((existing?.usualPeriodLength ?: 5).toString()) }
+    var includeLastPeriod by remember(existing) { mutableStateOf(existing?.lastPeriodStart?.isNotBlank() == true) }
+    var lastPeriodStart by remember(existing) { mutableStateOf(existing?.lastPeriodStart?.takeIf { it.isNotBlank() } ?: LocalDate.now().toString()) }
+    var remindersEnabled by remember(existing) { mutableStateOf(existing?.remindersEnabled ?: false) }
+    var reminderDays by remember(existing) { mutableStateOf(existing?.reminderDaysBefore ?: 3) }
+    val timeOptions = listOf("8:00 AM", "9:00 AM", "10:00 AM", "6:00 PM")
+    var reminderTime by remember(existing) {
+        mutableStateOf(existing?.let { formatReminderTime(it.reminderHour, it.reminderMinute) } ?: "9:00 AM")
+    }
+    var message by remember { mutableStateOf("") }
+    var pendingProfile by remember { mutableStateOf<UserProfile?>(null) }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val candidate = pendingProfile
+        if (candidate != null) {
+            onSave(if (granted) candidate else candidate.copy(remindersEnabled = false))
+            message = if (granted) "" else "Your profile is saved. You can enable notifications later in your phone settings."
+            pendingProfile = null
+        }
+    }
+
+    Section(
+        if (firstRun) "Create your private profile" else "Your personal details",
+        if (firstRun) "This one-time setup is required before using Nivara. Your information is encrypted and stays on this phone."
+        else "Update the information Nivara uses for your personal cycle estimates and reminders."
+    ) {
+        OutlinedTextField(
+            value = displayName,
+            onValueChange = { if (it.length <= 60) displayName = it },
+            label = { Text("What should Nivara call you?") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = cycleLength,
+            onValueChange = { if (it.length <= 2 && it.all(Char::isDigit)) cycleLength = it },
+            label = { Text("Usual cycle length in days") },
+            supportingText = { Text("Use a number from 15 to 60. The initial default is 28 days.") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = periodLength,
+            onValueChange = { if (it.length <= 2 && it.all(Char::isDigit)) periodLength = it },
+            label = { Text("Usual period duration in days") },
+            supportingText = { Text("Use a number from 2 to 10. This is only your personal reference.") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text(if (includeLastPeriod) "Last period start date" else "Last period start date is optional.")
+        OutlinedButton(
+            onClick = { includeLastPeriod = !includeLastPeriod },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(if (includeLastPeriod) "Remove last period date" else "Add last period date") }
+        if (includeLastPeriod) {
+            DatePickerField("Last period start date", lastPeriodStart) { lastPeriodStart = it }
+        }
+    }
+    Section("Private reminders", "Choose whether you want a local reminder. Notifications use a general message and do not mention menstrual information on the lock screen.") {
+        OutlinedButton(
+            onClick = { remindersEnabled = !remindersEnabled },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(if (remindersEnabled) "Period reminders: on" else "Period reminders: off") }
+        if (remindersEnabled) {
+            Text("How many days before the estimated date?")
+            ChoiceRow(listOf(1, 2, 3, 5, 7).map { "$it days" }, "$reminderDays days") {
+                reminderDays = it.substringBefore(" ").toInt()
+            }
+            Text("Preferred reminder time")
+            ChoiceRow(timeOptions, reminderTime) { reminderTime = it }
+        }
+    }
+    Section("Your information stays private", "Nivara does not need your phone number, email address, home address, contacts, location or date of birth for these features. Your profile and health records are saved locally in encrypted storage. They are included in your encrypted backup.") {
+        Text("You can edit your profile later in Settings or erase it using Delete all personal records.")
+        Text("Cycle dates and reminders are estimates, not medical advice or contraception guidance.")
+    }
+    if (message.isNotBlank()) Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    Button(onClick = {
+        val cycle = cycleLength.toIntOrNull()
+        val duration = periodLength.toIntOrNull()
+        val lastDate = if (includeLastPeriod) parseDate(lastPeriodStart) else null
+        if (displayName.isBlank()) message = "Enter the name you would like Nivara to use."
+        else if (cycle == null || cycle !in 15..60) message = "Enter a usual cycle length from 15 to 60 days."
+        else if (duration == null || duration !in 2..10) message = "Enter a usual period duration from 2 to 10 days."
+        else if (includeLastPeriod && (lastDate == null || lastDate.isAfter(LocalDate.now()))) {
+            message = "Choose a valid last period start date that is today or earlier."
+        } else {
+            val selectedTime = when (reminderTime) {
+                "8:00 AM" -> 8 to 0
+                "10:00 AM" -> 10 to 0
+                "6:00 PM" -> 18 to 0
+                else -> 9 to 0
+            }
+            val candidate = UserProfile(
+                displayName = displayName.trim(),
+                usualCycleLength = cycle,
+                usualPeriodLength = duration,
+                lastPeriodStart = if (includeLastPeriod) lastPeriodStart else "",
+                remindersEnabled = remindersEnabled,
+                reminderDaysBefore = reminderDays,
+                reminderHour = selectedTime.first,
+                reminderMinute = selectedTime.second
+            )
+            message = ""
+            if (candidate.remindersEnabled && Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED
+            ) {
+                pendingProfile = candidate
+                permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            } else onSave(candidate)
+        }
+    }, modifier = Modifier.fillMaxWidth()) {
+        Text(if (firstRun) "Save profile and continue" else "Save profile")
+    }
+}
+
+private fun formatReminderTime(hour: Int, minute: Int): String {
+    val suffix = if (hour < 12) "AM" else "PM"
+    val displayHour = when (hour % 12) { 0 -> 12; else -> hour % 12 }
+    return "$displayHour:${minute.toString().padStart(2, '0')} $suffix"
 }
 
 @Composable
