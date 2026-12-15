@@ -86,6 +86,7 @@ private fun NivaraApp() {
     val context = LocalContext.current
     val lockManager = remember { AppLockManager(context) }
     var locked by remember { mutableStateOf(lockManager.isEnabled()) }
+    var lockEnabled by remember { mutableStateOf(lockManager.isEnabled()) }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -210,13 +211,17 @@ private fun NivaraApp() {
                         Screen.SETTINGS -> SettingsScreen(
                             theme = theme,
                             onTheme = { theme = it; preferences.edit().putString("theme", it).apply() },
-                            lockEnabled = lockManager.isEnabled(),
+                            lockEnabled = lockEnabled,
                             store = store,
                             onDataChanged = { refresh() },
-                            onSetPin = { pin -> lockManager.setPin(pin); notice = "Your app lock has been enabled." },
+                            onSetPin = { pin -> lockManager.setPin(pin); lockEnabled = true; notice = "Your app lock has been enabled." },
                             onDisablePin = { pin ->
                                 val valid = lockManager.verifyPin(pin)
-                                if (valid) lockManager.clearPin()
+                                if (valid) {
+                                    lockManager.clearPin()
+                                    lockEnabled = false
+                                    notice = "Your app lock has been turned off."
+                                }
                                 valid
                             }
                         )
@@ -767,31 +772,33 @@ private fun SettingsScreen(
 private fun AppLockScreen(onVerify: (CharArray) -> Boolean) {
     var pin by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
-    Column(
-        Modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text("Nivara is locked", style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.semantics { heading() })
-        Text("Enter your six-digit PIN to open your private wellness information.")
-        OutlinedTextField(
-            value = pin, onValueChange = {
-                if (it.length <= 6 && it.all(Char::isDigit)) { pin = it; message = "" }
-            },
-            label = { Text("Six-digit PIN") }, singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-            modifier = Modifier.fillMaxWidth()
-        )
-        Button(onClick = {
-            if (pin.length != 6) message = "Enter all six digits."
-            else {
-                val valid = onVerify(pin.toCharArray())
-                pin = ""
-                message = if (valid) "" else "That PIN is not correct. Please try again."
-            }
-        }, enabled = pin.length == 6, modifier = Modifier.fillMaxWidth()) { Text("Unlock Nivara") }
-        if (message.isNotBlank()) Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(
+            Modifier.fillMaxSize().padding(24.dp),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text("Nivara is locked", style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.semantics { heading() })
+            Text("Enter your six-digit PIN to open your private wellness information.")
+            OutlinedTextField(
+                value = pin, onValueChange = {
+                    if (it.length <= 6 && it.all(Char::isDigit)) { pin = it; message = "" }
+                },
+                label = { Text("Six-digit PIN") }, singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Button(onClick = {
+                if (pin.length != 6) message = "Enter all six digits."
+                else {
+                    val valid = onVerify(pin.toCharArray())
+                    pin = ""
+                    message = if (valid) "" else "That PIN is not correct. Please try again."
+                }
+            }, enabled = pin.length == 6, modifier = Modifier.fillMaxWidth()) { Text("Unlock Nivara") }
+            if (message.isNotBlank()) Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
     }
 }
 
