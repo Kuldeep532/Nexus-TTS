@@ -107,7 +107,7 @@ jobs:
 
       - name: Build signed APK and App Bundle
         env:
-          NIVARA_KEYSTORE_FILE: ${{ github.workspace }}/signing-input/nivara-upload-key.jks
+          NIVARA_KEYSTORE_FILE: ${{ github.workspace }}/signing-input/nivara-upload-key.p12
           NIVARA_KEYSTORE_PASSWORD: ${{ secrets.NIVARA_KEYSTORE_PASSWORD }}
           NIVARA_KEY_ALIAS: nivara-upload
           NIVARA_KEY_PASSWORD: ${{ secrets.NIVARA_KEY_PASSWORD }}
