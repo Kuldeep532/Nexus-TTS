@@ -910,6 +910,7 @@ private fun ChoiceRow(options: List<String>, selected: String, onSelect: (String
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DatePickerField(label: String, value: String, onDateSelected: (String) -> Unit) {
     var showPicker by remember { mutableStateOf(false) }
