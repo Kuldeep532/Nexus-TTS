@@ -210,13 +210,17 @@ class EncryptedWellnessStore(file: File) {
      */
     @Synchronized
     fun exportEncryptedBackup(passphrase: CharArray): ByteArray {
-        require(passphrase.size >= 8) { "Use a backup password with at least 8 characters." }
-        val salt = ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }
-        val key = deriveBackupKey(passphrase, salt)
-        val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.ENCRYPT_MODE, key)
-        val encrypted = cipher.doFinal(backupJson(readData()).toByteArray(Charsets.UTF_8))
-        return BACKUP_MAGIC + salt + cipher.iv + encrypted
+        try {
+            require(passphrase.size >= 8) { "Use a backup password with at least 8 characters." }
+            val salt = ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }
+            val key = deriveBackupKey(passphrase, salt)
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(Cipher.ENCRYPT_MODE, key)
+            val encrypted = cipher.doFinal(backupJson(readData()).toByteArray(Charsets.UTF_8))
+            return BACKUP_MAGIC + salt + cipher.iv + encrypted
+        } finally {
+            passphrase.fill('\\u0000')
+        }
     }
 
     /**
@@ -225,20 +229,24 @@ class EncryptedWellnessStore(file: File) {
      */
     @Synchronized
     fun importEncryptedBackup(backup: ByteArray, passphrase: CharArray) {
-        require(passphrase.size >= 8) { "Enter the password used when this backup was created." }
-        val headerSize = BACKUP_MAGIC.size + 16 + NONCE_LENGTH
-        require(backup.size > headerSize && backup.copyOfRange(0, BACKUP_MAGIC.size).contentEquals(BACKUP_MAGIC)) {
-            "This file is not a supported Nivara backup."
+        try {
+            require(passphrase.size >= 8) { "Enter the password used when this backup was created." }
+            val headerSize = BACKUP_MAGIC.size + 16 + NONCE_LENGTH
+            require(backup.size > headerSize && backup.copyOfRange(0, BACKUP_MAGIC.size).contentEquals(BACKUP_MAGIC)) {
+                "This file is not a supported Nivara backup."
+            }
+            val saltStart = BACKUP_MAGIC.size
+            val salt = backup.copyOfRange(saltStart, saltStart + 16)
+            val nonce = backup.copyOfRange(saltStart + 16, headerSize)
+            val encrypted = backup.copyOfRange(headerSize, backup.size)
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(Cipher.DECRYPT_MODE, deriveBackupKey(passphrase, salt), GCMParameterSpec(128, nonce))
+            val json = String(cipher.doFinal(encrypted), Charsets.UTF_8)
+            val restored = parseBackupJson(json)
+            writeData(restored)
+        } finally {
+            passphrase.fill('\\u0000')
         }
-        val saltStart = BACKUP_MAGIC.size
-        val salt = backup.copyOfRange(saltStart, saltStart + 16)
-        val nonce = backup.copyOfRange(saltStart + 16, headerSize)
-        val encrypted = backup.copyOfRange(headerSize, backup.size)
-        val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.DECRYPT_MODE, deriveBackupKey(passphrase, salt), GCMParameterSpec(128, nonce))
-        val json = String(cipher.doFinal(encrypted), Charsets.UTF_8)
-        val restored = parseBackupJson(json)
-        writeData(restored)
     }
 
     private fun deriveBackupKey(passphrase: CharArray, salt: ByteArray): javax.crypto.SecretKey {
