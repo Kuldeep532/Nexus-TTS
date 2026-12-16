@@ -2008,8 +2008,8 @@ private fun AppLockScreen(onVerify: (CharArray) -> Boolean) {
 private fun ChoiceRow(
     options: List<String>,
     selected: String,
-    onSelect: (String) -> Unit,
-    label: String = "Choose an option"
+    label: String = "Choose an option",
+    onSelect: (String) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(
