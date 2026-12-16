@@ -235,6 +235,7 @@ private fun NivaraApp() {
                     }) {
                         Text(when (screen) {
                             Screen.JOURNAL_EDIT -> "Back to journal"
+                            Screen.PROFILE, Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT -> "Back to settings"
                             else -> "Back to home"
                         })
                     }
@@ -1114,24 +1115,29 @@ private fun SettingsScreen(
         }
         Button(onClick = onEditProfile, modifier = Modifier.fillMaxWidth()) { Text("Edit your profile") }
     }
-    Section("Sound effects", "Optional, gentle sounds for button interactions and reminder previews. Sound is never required to use Nivara.") {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text("Enable sound effects", modifier = Modifier.weight(1f))
-            Switch(
-                checked = soundEnabled,
-                onCheckedChange = {
-                    soundEnabled = it
-                    NivaraSoundEffects.setEnabled(context, it)
-                },
-                modifier = Modifier.semantics { contentDescription = "Enable or disable Nivara sound effects" }
-            )
+    val hasPreviewSounds =
+        context.resources.getIdentifier("secure_click", "raw", context.packageName) != 0 &&
+        context.resources.getIdentifier("gentle_reminder", "raw", context.packageName) != 0
+    if (hasPreviewSounds) {
+        Section("Sound effects", "Optional, gentle sounds for button interactions and reminder previews. Sound is never required to use Nivara.") {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text("Enable sound effects", modifier = Modifier.weight(1f))
+                Switch(
+                    checked = soundEnabled,
+                    onCheckedChange = {
+                        soundEnabled = it
+                        NivaraSoundEffects.setEnabled(context, it)
+                    },
+                    modifier = Modifier.semantics { contentDescription = "Enable or disable Nivara sound effects" }
+                )
+            }
+            Button(onClick = { NivaraSoundEffects.playClick(); NivaraSoundEffects.playReminderPreview() },
+                enabled = soundEnabled, modifier = Modifier.fillMaxWidth()) {
+                Text("Preview gentle reminder sound")
+            }
+            Text("You can also control notification sounds in your Android notification settings.")
         }
-        Button(onClick = { NivaraSoundEffects.playClick();  NivaraSoundEffects.playReminderPreview() },
-            enabled = soundEnabled, modifier = Modifier.fillMaxWidth()) {
-            Text("Preview gentle reminder sound")
-        }
-        Text("You can also control notification sounds in your Android notification settings.")
     }
     Section("Appearance", "Choose how the app looks. The default follows your phone setting.")
         listOf("system" to "Use device setting", "light" to "Light theme", "dark" to "Dark theme").forEach { (value, label) ->
