@@ -219,6 +219,7 @@ private fun NivaraApp() {
                 screen = if (isFirstSetup) Screen.HOME else Screen.SETTINGS
                 notice = if (isFirstSetup) "Your profile is ready. Welcome to Nivara."
                     else "Your profile has been updated."
+                NivaraSoundEffects.playConfirmation()
             } catch (_: Exception) {
                 notice = "Your profile was not saved. Please try again."
             }
@@ -398,7 +399,7 @@ private fun NivaraApp() {
                                 scope.launch {
                                     try {
                                         withContext(Dispatchers.IO) { store.save(entry.copy(notes = OfflineMessageTemplates.withDescription(OfflineMessageTemplates.dailyCheckIn(entry.mood, entry.energy, entry.sleepHours), entry.notes))) }
-                                        refresh(); notice = "Your check-in is saved."
+                                        refresh(); notice = "Your check-in is saved."; NivaraSoundEffects.playConfirmation()
                                     } catch (_: Exception) { notice = "Your check-in was not saved. Please try again." }
                                     finally { saving = false }
                                 }
@@ -409,7 +410,7 @@ private fun NivaraApp() {
                             scope.launch {
                                 try {
                                     withContext(Dispatchers.IO) { store.saveCycle(record.copy(notes = OfflineMessageTemplates.withDescription(OfflineMessageTemplates.cycle(record.event), record.notes))) }
-                                    refresh(); notice = "Your period record is saved."
+                                    refresh(); notice = "Your period record is saved."; NivaraSoundEffects.playConfirmation()
                                 } catch (_: Exception) { notice = "Your period record was not saved. Please try again." }
                                 finally { saving = false }
                             }
@@ -417,7 +418,7 @@ private fun NivaraApp() {
                             scope.launch {
                                 try {
                                     withContext(Dispatchers.IO) { store.deleteCycle(record.date, record.event) }
-                                    refresh(); notice = "The cycle record has been deleted."
+                                    refresh(); notice = "The cycle record has been deleted."; NivaraSoundEffects.playConfirmation()
                                 } catch (_: Exception) { notice = "This record was not deleted. Please try again." }
                             }
                         })
@@ -426,7 +427,7 @@ private fun NivaraApp() {
                             scope.launch {
                                 try {
                                     withContext(Dispatchers.IO) { store.saveSymptoms(record.copy(notes = OfflineMessageTemplates.withDescription(OfflineMessageTemplates.symptoms(record.symptoms, record.severity), record.notes))) }
-                                    refresh(); notice = "Your symptom is saved."
+                                    refresh(); notice = "Your symptom is saved."; NivaraSoundEffects.playConfirmation()
                                 } catch (_: Exception) { notice = "Your symptom was not saved. Please try again." }
                                 finally { saving = false }
                             }
@@ -434,7 +435,7 @@ private fun NivaraApp() {
                             scope.launch {
                                 try {
                                     withContext(Dispatchers.IO) { store.deleteSymptoms(record.date) }
-                                    refresh(); notice = "The symptom record has been deleted."
+                                    refresh(); notice = "The symptom record has been deleted."; NivaraSoundEffects.playConfirmation()
                                 } catch (_: Exception) { notice = "This symptom was not deleted. Please try again." }
                             }
                         })
@@ -455,6 +456,7 @@ private fun NivaraApp() {
                                         withContext(Dispatchers.IO) { store.save(updated) }
                                         refresh()
                                         notice = "Your sentence has been saved."
+                                        NivaraSoundEffects.playConfirmation()
                                     } catch (_: Exception) {
                                         notice = "Your sentence was not saved. Please try again."
                                     }
@@ -465,7 +467,7 @@ private fun NivaraApp() {
                                 scope.launch {
                                     try {
                                         withContext(Dispatchers.IO) { store.deleteJournalNote(entry.date) }
-                                        refresh(); notice = "The journal entry has been deleted."
+                                        refresh(); notice = "The journal entry has been deleted."; NivaraSoundEffects.playConfirmation()
                                     } catch (_: Exception) { notice = "This note was not deleted. Please try again." }
                                 }
                             }
@@ -484,6 +486,7 @@ private fun NivaraApp() {
                                             editingEntry = null
                                             screen = Screen.JOURNAL
                                             notice = "Your journal entry has been updated."
+                                            NivaraSoundEffects.playConfirmation()
                                         } catch (_: Exception) {
                                             notice = "Your note was not updated. Please try again."
                                         } finally { saving = false }
@@ -541,7 +544,13 @@ private fun NivaraApp() {
                             },
                             store = store,
                             onDataChanged = { refresh() },
-                            onSetPin = { pin -> lockManager.setPin(pin); pinEnabled = true; lockEnabled = true; notice = "Your password is ready as another unlock option." },
+                            onSetPin = { pin ->
+                                lockManager.setPin(pin)
+                                pinEnabled = true
+                                lockEnabled = true
+                                notice = "Your password is ready as another unlock option."
+                                NivaraSoundEffects.playConfirmation()
+                            },
                             onDisablePin = { pin ->
                                 val valid = lockManager.verifyPin(pin)
                                 if (valid) {
@@ -1607,6 +1616,7 @@ private fun SettingsScreen(
                         output.use { it.write(bytes) }
                     }
                     backupMessage = "Your password-protected backup has been saved."
+                    NivaraSoundEffects.playConfirmation()
                 } catch (_: Exception) {
                     backupMessage = "The backup was not saved. Please try another location."
                 } finally {
@@ -1632,6 +1642,7 @@ private fun SettingsScreen(
                     withContext(Dispatchers.IO) { store.importEncryptedBackup(bytes, password.toCharArray()) }
                     onDataChanged()
                     backupMessage = "Your password-protected backup has been restored to this phone."
+                    NivaraSoundEffects.playConfirmation()
                 } catch (_: Exception) {
                     backupMessage = "The backup was not restored. Check the file and password, then try again."
                 } finally {
