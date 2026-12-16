@@ -1377,7 +1377,7 @@ private fun SettingsScreen(
             "Pregnancy-mode reminder check",
             "Symptom and mood reminder delivery",
             "Monthly cycle calculation simulation",
-            "Reports and private-data reminder check",
+            "Encrypted records and backup restore",
             "Final notification delivery check"
         )
         Section("Testing mode", "These tools appear only in testing builds. They do not change your saved health records.") {
@@ -1399,6 +1399,18 @@ private fun SettingsScreen(
                             try {
                             testStages.forEachIndexed { index, stage ->
                                 if (index > 0) kotlinx.coroutines.delay(50_000)
+                                if (index == 2) {
+                                    val regularProfile = profile?.copy(remindersEnabled = true, pregnancyModeEnabled = false)
+                                    val pregnancyProfile = profile?.copy(remindersEnabled = true, pregnancyModeEnabled = true)
+                                    if (regularProfile == null ||
+                                        !ReminderScheduler.isPeriodReminderAllowed(regularProfile) ||
+                                        ReminderScheduler.isPeriodReminderAllowed(pregnancyProfile)
+                                    ) {
+                                        allSent = false
+                                        testingMessage = "The pregnancy reminder pause check did not pass. Your saved profile was not changed."
+                                        return@launch
+                                    }
+                                }
                                 if (index == 4) {
                                     val sampleStarts = (0..5).map { LocalDate.now().minusDays(it * 28L) }
                                     val sampleForecast = CycleCalculator.forecast(sampleStarts, 28)
