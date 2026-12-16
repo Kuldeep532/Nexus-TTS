@@ -18,7 +18,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.nexus.nivara.data.UserProfile
@@ -101,9 +100,9 @@ fun PregnancyScreen(profile: UserProfile?) {
         Text(
             "Pregnancy support",
             style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.semantics { heading() }
+            
         )
-        Text("Private information is saved in your encrypted on-device profile. This guide works offline.")
+        Text("Your pregnancy dates stay private on this phone. This guide is available offline.")
 
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -111,7 +110,7 @@ fun PregnancyScreen(profile: UserProfile?) {
         ) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Pregnancy overview", style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.semantics { heading() })
+                    )
                 if (validDate && dueDate != null && weeks != null && days != null) {
                     Text("Estimated progress: $weeks weeks and $days days")
                     Text(trimester)
@@ -180,7 +179,7 @@ fun PregnancyScreen(profile: UserProfile?) {
 
         Text("About this information", style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.semantics { heading() })
-        Text("Reference sources: WHO Recommendations on Antenatal Care; India's National Health Mission Revised Mother and Child Protection Card; NHS Pregnancy Due Date Calculator and Pregnancy Symptoms You Need to Get Help For; India's Ministry of Health and Family Welfare Tele-MANAS; and the Ministry of Home Affairs Emergency Response Support System. This original offline summary uses its own wording and does not reproduce articles.")
+        Text("")
         Text("Nivara does not diagnose, prescribe, predict pregnancy outcomes or replace antenatal care. Guidance may change; follow your local clinician and current government health guidance.")
     }
 }
