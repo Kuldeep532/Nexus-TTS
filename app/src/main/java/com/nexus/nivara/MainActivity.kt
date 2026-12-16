@@ -1376,12 +1376,17 @@ private fun DatePickerField(label: String, value: String, onDateSelected: (Strin
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         OutlinedTextField(
-            value = formatDate(value),
-            onValueChange = {},
-            readOnly = true,
+            value = value,
+            onValueChange = { typed ->
+                if (typed.length <= 10 && typed.all { it.isDigit() || it == '-' }) {
+                    onDateSelected(typed)
+                }
+            },
             label = { Text(label) },
+            supportingText = { Text("Enter as YYYY-MM-DD, or choose a date below.") },
             modifier = Modifier.fillMaxWidth(),
-            singleLine = true
+            singleLine = true,
+            isError = value.length == 10 && parseDate(value) == null
         )
         OutlinedButton(onClick = { NivaraSoundEffects.playClick();  showPicker = true }, modifier = Modifier.fillMaxWidth()) {
             Text("Choose $label")
