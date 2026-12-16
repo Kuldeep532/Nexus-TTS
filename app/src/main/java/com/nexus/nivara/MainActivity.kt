@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -190,7 +191,7 @@ private fun NivaraApp() {
             if (profile == null) screen = Screen.PROFILE_SETUP
             updateScheduledPeriodReminder(cycles, profile)
         } catch (_: Exception) {
-            notice = "Your saved information could not be opened. Existing information has not been changed."
+            notice = "Your information is unavailable right now. Please try again."
         } finally { loading = false }
     }
     BackHandler(enabled = profile == null || locked) { }
@@ -253,11 +254,11 @@ private fun NivaraApp() {
                         Text("Nivara", color = MaterialTheme.colorScheme.primary,
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.SemiBold,
-                            )
+                            modifier = Modifier.semantics { heading() })
                     }
                     if (loading) {
                         CircularProgressIndicator()
-                        Text("Opening your private information.")
+                        Text("Please wait.")
                     } else when (screen) {
                         Screen.PROFILE_SETUP, Screen.PROFILE -> ProfileSetupScreen(
                             existing = profile,
@@ -469,7 +470,7 @@ private fun CheckInScreen(existing: WellnessEntry?, saving: Boolean, onSave: (We
     var sleep by remember(existing) { mutableStateOf(existing?.sleepHours ?: "") }
     var waterServings by remember(existing) { mutableIntStateOf(existing?.waterServings?.coerceIn(0, 20) ?: 0) }
     var notes by remember(existing) { mutableStateOf(existing?.notes ?: "") }
-    Section("Daily check-in", "Your answers are saved in encrypted storage on this phone.") {
+    Section("Daily check-in", "Your answers stay private on this phone.") {
         Text("How are you feeling today?")
         ChoiceRow(listOf("Low", "Okay", "Good", "Great"), mood) { mood = it }
         Text("Energy level: " + energy.toInt() + " out of 5")
@@ -771,12 +772,12 @@ private fun JournalScreen(
     onEdit: (WellnessEntry) -> Unit,
     onDelete: (WellnessEntry) -> Unit
 ) {
-    Section("Private journal", "Your daily notes are stored encrypted on this phone.") {
+    Section("Private journal", "Your notes stay private on this phone.") {
         if (entries.none { it.notes.isNotBlank() }) Text("You have not written any journal notes yet.")
         entries.filter { it.notes.isNotBlank() }.forEach { entry ->
             var confirmDelete by remember(entry.date) { mutableStateOf(false) }
             Text(formatDate(entry.date), style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+                fontWeight = FontWeight.SemiBold, )
             Text(entry.notes)
             Button(onClick = { NivaraSoundEffects.playClick();  onEdit(entry) }, modifier = Modifier.fillMaxWidth()) {
                 Text("Edit journal entry for " + formatDate(entry.date))
@@ -866,11 +867,11 @@ private fun ProfileSetupScreen(
                     remindersEnabled = true
                     reminderDays = 3
                     reminderTime = "9:00 AM"
-                    message = "Fictional testing values are filled in. Review and edit every field before saving."
+                    message = "Example details are filled in. You can change them before saving."
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Fill sample testing profile") }
-            Text("Testing only: these sample details are fictional and are not based on a real person. You can edit every field before saving.")
+            ) { Text("Fill example details") }
+            Text("These are example details. Review them before saving.")
         }
         OutlinedButton(
             onClick = {
@@ -1183,7 +1184,7 @@ private fun SettingsScreen(
                     }
                     backupMessage = "Your encrypted backup has been saved."
                 } catch (_: Exception) {
-                    backupMessage = "The backup could not be saved. Check the selected location and try again."
+                    backupMessage = "The backup was not saved. Please try another location."
                 } finally {
                     pendingBackupPassword = ""; backupPassword = ""
                 }
@@ -1237,7 +1238,7 @@ private fun SettingsScreen(
         )
     }
 
-    Section("Your profile", "Your profile is stored in encrypted local records and used for cycle estimates and reminder preferences.") {
+    Section("Your profile", "Update the details used for your cycle estimates and reminders.") {
         Text("Name: " + (profile?.displayName ?: "Not set"))
         Text("Usual cycle length: " + (profile?.usualCycleLength?.toString() ?: "Not set") + " days")
         Text("Usual period duration: " + (profile?.usualPeriodLength?.toString() ?: "Not set") + " days")
@@ -1855,7 +1856,7 @@ private fun VisitSummaryScreen(
                 output.use { it.write(report.toByteArray(Charsets.UTF_8)) }
                 "Your visit summary has been saved."
             } catch (_: Exception) {
-                "The report could not be saved. Please choose another location and try again."
+                "The report was not saved. Please try again."
             }
         }
     }
@@ -1883,7 +1884,7 @@ private fun AppLockScreen(onVerify: (CharArray) -> Boolean) {
             verticalArrangement = Arrangement.Center
         ) {
             Text("Nivara is locked", style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.semantics { heading() })
+                )
             Text("Enter your six-digit PIN to open your private wellness information.")
             OutlinedTextField(
                 value = pin, onValueChange = {
