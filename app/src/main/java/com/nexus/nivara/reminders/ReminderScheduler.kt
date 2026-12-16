@@ -85,11 +85,15 @@ object ReminderScheduler {
         }
         val starts = records.filter { it.event == "start" }
             .mapNotNull { try { LocalDate.parse(it.date) } catch (_: Exception) { null } }
+        if (profile.pregnancyModeEnabled) {
+            cancel(context)
+            return
+        }
         val forecast = CycleCalculator.forecast(starts, profile.usualCycleLength)
-        var reminderDate = forecast?.nextPeriodStart?.minusDays(profile.reminderDaysBefore.toLong())
+        val reminderDate = forecast?.nextPeriodStart?.minusDays(profile.reminderDaysBefore.toLong())
         val cycleLength = forecast?.medianCycleLength
         if (reminderDate != null && cycleLength != null) {
-            var nextReminderDate = reminderDate
+            var nextReminderDate: LocalDate = reminderDate
             while (!nextReminderDate.isAfter(LocalDate.now())) {
                 nextReminderDate = nextReminderDate.plusDays(cycleLength.toLong())
             }
