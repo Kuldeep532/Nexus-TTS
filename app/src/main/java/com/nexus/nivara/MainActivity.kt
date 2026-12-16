@@ -32,12 +32,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import com.nexus.nivara.data.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -134,7 +134,7 @@ private fun NivaraApp() {
                 if (profile == null) screen = Screen.PROFILE_SETUP
                 updateScheduledPeriodReminder(cycles, profile)
             } catch (_: Exception) {
-                notice = "Your saved information could not be opened. Existing information has not been changed."
+                notice = "Your information is unavailable right now. Please try again."
             }
         }
     }
@@ -172,7 +172,7 @@ private fun NivaraApp() {
                 notice = if (isFirstSetup) "Your profile has been saved securely on this phone. Welcome to Nivara."
                     else "Your profile has been updated on this phone."
             } catch (_: Exception) {
-                notice = "Your profile could not be saved. Your previous information has been kept."
+                notice = "Your profile was not saved. Please try again."
             }
         }
     }
@@ -253,7 +253,7 @@ private fun NivaraApp() {
                         Text("Nivara", color = MaterialTheme.colorScheme.primary,
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.semantics { heading() })
+                            )
                     }
                     if (loading) {
                         CircularProgressIndicator()
@@ -288,7 +288,7 @@ private fun NivaraApp() {
                                     try {
                                         withContext(Dispatchers.IO) { store.save(entry) }
                                         refresh(); notice = "Your daily check-in has been saved securely on this device."
-                                    } catch (_: Exception) { notice = "Your check-in could not be saved. Your previous information has been kept." }
+                                    } catch (_: Exception) { notice = "Your check-in was not saved. Please try again." }
                                     finally { saving = false }
                                 }
                             }
@@ -299,7 +299,7 @@ private fun NivaraApp() {
                                 try {
                                     withContext(Dispatchers.IO) { store.saveCycle(record) }
                                     refresh(); notice = "Your cycle record has been saved securely on this device."
-                                } catch (_: Exception) { notice = "Your cycle record could not be saved. Please try again." }
+                                } catch (_: Exception) { notice = "Your period record was not saved. Please try again." }
                                 finally { saving = false }
                             }
                         }, { record ->
@@ -307,7 +307,7 @@ private fun NivaraApp() {
                                 try {
                                     withContext(Dispatchers.IO) { store.deleteCycle(record.date, record.event) }
                                     refresh(); notice = "The cycle record has been deleted."
-                                } catch (_: Exception) { notice = "The record could not be deleted." }
+                                } catch (_: Exception) { notice = "This record was not deleted. Please try again." }
                             }
                         })
                         Screen.SYMPTOMS -> SymptomsScreen(symptoms, saving, { record ->
@@ -316,7 +316,7 @@ private fun NivaraApp() {
                                 try {
                                     withContext(Dispatchers.IO) { store.saveSymptoms(record) }
                                     refresh(); notice = "Your symptom record has been saved securely on this device."
-                                } catch (_: Exception) { notice = "Your symptom record could not be saved. Please try again." }
+                                } catch (_: Exception) { notice = "Your symptom was not saved. Please try again." }
                                 finally { saving = false }
                             }
                         }, { record ->
@@ -324,7 +324,7 @@ private fun NivaraApp() {
                                 try {
                                     withContext(Dispatchers.IO) { store.deleteSymptoms(record.date) }
                                     refresh(); notice = "The symptom record has been deleted."
-                                } catch (_: Exception) { notice = "The symptom record could not be deleted." }
+                                } catch (_: Exception) { notice = "This symptom was not deleted. Please try again." }
                             }
                         })
                         Screen.CALENDAR -> CalendarScreen(cycles, symptoms)
@@ -337,7 +337,7 @@ private fun NivaraApp() {
                                     try {
                                         withContext(Dispatchers.IO) { store.deleteJournalNote(entry.date) }
                                         refresh(); notice = "The journal entry has been deleted."
-                                    } catch (_: Exception) { notice = "The journal entry could not be deleted." }
+                                    } catch (_: Exception) { notice = "This note was not deleted. Please try again." }
                                 }
                             }
                         )
@@ -356,7 +356,7 @@ private fun NivaraApp() {
                                             screen = Screen.JOURNAL
                                             notice = "Your journal entry has been updated."
                                         } catch (_: Exception) {
-                                            notice = "Your journal entry could not be updated. Your previous entry has been kept."
+                                            notice = "Your note was not updated. Please try again."
                                         } finally { saving = false }
                                     }
                                 }
@@ -451,16 +451,17 @@ private fun HomeScreen(profileName: String, onOpen: (Screen) -> Unit, today: Wel
 
 @Composable
 private fun FeatureButton(title: String, description: String, destination: Screen, onOpen: (Screen) -> Unit) {
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.semantics { heading() })
-            Text(description)
-            Button(onClick = { NivaraSoundEffects.playClick();  onOpen(destination) }, modifier = Modifier.fillMaxWidth()) { Text("Open $title") }
+    Card(
+        onClick = { NivaraSoundEffects.playClick(); onOpen(destination) },
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
-
 @Composable
 private fun CheckInScreen(existing: WellnessEntry?, saving: Boolean, onSave: (WellnessEntry) -> Unit) {
     var mood by remember(existing) { mutableStateOf(existing?.mood ?: "Okay") }
@@ -669,7 +670,7 @@ private fun CalendarScreen(cycles: List<CycleRecord>, symptoms: List<SymptomReco
             }
         }
         Text(visibleMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())),
-            style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+            style = MaterialTheme.typography.titleLarge, )
         Row(modifier = Modifier.fillMaxWidth()) {
             listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday").forEach { day ->
                 Text(day.take(2), modifier = Modifier.weight(1f).semantics { contentDescription = day },
@@ -934,7 +935,7 @@ private fun ProfileSetupScreen(
             ChoiceRow(timeOptions, reminderTime) { reminderTime = it }
         }
     }
-    Section("Your information stays private", "Nivara does not need your phone number, email address, home address, contacts, location or date of birth for these features. Your profile and health records are saved locally in encrypted storage. They are included in your encrypted backup.") {
+    Section("Your privacy", "Nivara does not need your phone number, email address, home address, contacts, location or date of birth for these features. Your profile and health records are saved locally in encrypted storage. They are included in your encrypted backup.") {
         Text("You can edit your profile later in Settings or erase it using Delete all personal records.")
         Text("Cycle dates and reminders are estimates, not medical advice or contraception guidance.")
     }
@@ -1069,7 +1070,7 @@ private fun ReportsScreen(wellness: List<WellnessEntry>, cycles: List<CycleRecor
     val symptomCounts = symptoms.flatMap { it.symptoms }.groupingBy { it }.eachCount()
         .entries.sortedByDescending { it.value }
 
-    Section("Your recorded information", "A plain-language summary of information saved on this device.") {
+    Section("Your recorded information", "Your saved health information.") {
         Text("Daily check-ins: " + wellness.size)
         Text("Water servings recorded: " + wellness.sumOf { it.waterServings })
         Text("Period start dates: " + starts.size)
@@ -1380,7 +1381,7 @@ private fun SettingsScreen(
             "Final notification delivery check"
         )
         Section("Testing mode", "These tools appear only in testing builds. They do not change your saved health records.") {
-            Text("Run the reminder rehearsal to receive seven labelled test notifications over about five minutes. Keep Nivara open and allow notifications during the test.")
+            Text("Check reminders and saved information in one short test. Keep Nivara open and allow notifications.")
             OutlinedButton(
                 onClick = {
                     if (Build.VERSION.SDK_INT >= 33 &&
@@ -1969,16 +1970,29 @@ private fun DatePickerField(label: String, value: String, onDateSelected: (Strin
 
 @Composable
 private fun Section(title: String, description: String, content: @Composable () -> Unit) {
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.semantics { heading() })
-            Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            content()
+    val shortDescription = description.takeUnless {
+        it.contains("plain-language summary", ignoreCase = true) ||
+            it.contains("saved on this device", ignoreCase = true) ||
+            it.contains("saved on this phone", ignoreCase = true) ||
+            it.contains("stored in encrypted", ignoreCase = true) ||
+            it.contains("stored encrypted", ignoreCase = true) ||
+            it.contains("This list can be read", ignoreCase = true) ||
+            it.contains("TalkBack", ignoreCase = true)
+    }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        if (!shortDescription.isNullOrBlank()) {
+            Text(
+                shortDescription,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
         }
+        content()
     }
 }
-
 private fun readBackupBytes(input: InputStream): ByteArray {
     val output = ByteArrayOutputStream()
     val buffer = ByteArray(8192)
