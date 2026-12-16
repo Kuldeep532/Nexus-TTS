@@ -141,7 +141,7 @@ class EncryptedWellnessStore(file: File) {
     }
 
     private fun readData(): PrivateWellnessData {
-        if (!storage.exists()) return PrivateWellnessData()
+        if (!storage.baseFile.exists()) return PrivateWellnessData()
         val bytes = storage.openRead().use { it.readBytes() }
         require(bytes.size > NONCE_LENGTH) { "Stored information could not be read." }
         val nonce = bytes.copyOfRange(0, NONCE_LENGTH)
