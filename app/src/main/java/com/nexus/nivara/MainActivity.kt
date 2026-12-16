@@ -556,7 +556,6 @@ private fun CycleScreen(records: List<CycleRecord>, usualCycleLength: Int?, preg
     val forecast = if (pregnancyModeEnabled) null else CycleCalculator.forecast(starts, usualCycleLength)
     val estimate = forecast?.nextPeriodStart
     Section("Cycle tracking", "Record period dates. Estimates use only dates you enter and may not match your body's pattern.", isHeading = true) {
-        Text("Choose a date using the accessible date picker.")
         DatePickerField("Period date", date) { date = it; error = "" }
         ChoiceRow(
             options = listOf("Period start", "Period end", "Spotting"),
