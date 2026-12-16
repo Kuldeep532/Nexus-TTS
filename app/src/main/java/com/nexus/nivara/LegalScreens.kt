@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 private fun LegalPage(content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
+    Column(Modifier.fillMaxWidth().padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) { content() }
 }
 
@@ -122,7 +122,7 @@ private fun SocialProfiles() {
             OutlinedButton(
                 onClick = {
                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                    context.startActivity(intent)
+                    runCatching { context.startActivity(intent) }
                 },
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Open $label profile") }
