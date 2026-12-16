@@ -2,6 +2,7 @@ package com.nexus.nivara
 
 import android.os.Bundle
 import android.app.Activity
+import android.app.TimePickerDialog
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import android.os.Build
@@ -1432,6 +1433,16 @@ private fun ProfileSetupScreen(
             }
             Text("Preferred reminder time")
             ChoiceRow(timeOptions, reminderTime) { reminderTime = it }
+            Text("Selected time: \$reminderTime")
+            OutlinedButton(
+                onClick = {
+                    val selected = parseReminderTime(reminderTime)
+                    TimePickerDialog(context, { _, hour, minute ->
+                        reminderTime = formatReminderTime(hour, minute)
+                    }, selected.first, selected.second, false).show()
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Choose custom time") }
         }
     }
     Section("Your privacy and app protection", "Your personal information stays on this phone.") {
@@ -1466,12 +1477,7 @@ private fun ProfileSetupScreen(
         else if (includeLastPeriod && (lastDate == null || lastDate.isAfter(LocalDate.now()))) {
             message = "Choose a valid last period start date that is today or earlier."
         } else {
-            val selectedTime = when (reminderTime) {
-                "8:00 AM" -> 8 to 0
-                "10:00 AM" -> 10 to 0
-                "6:00 PM" -> 18 to 0
-                else -> 9 to 0
-            }
+            val selectedTime = parseReminderTime(reminderTime)
             val candidate = UserProfile(
                 displayName = displayName.trim(),
                 usualCycleLength = cycle,
@@ -1500,6 +1506,15 @@ private fun formatReminderTime(hour: Int, minute: Int): String {
     val suffix = if (hour < 12) "AM" else "PM"
     val displayHour = when (hour % 12) { 0 -> 12; else -> hour % 12 }
     return "$displayHour:${minute.toString().padStart(2, '0')} $suffix"
+}
+
+private fun parseReminderTime(value: String): Pair<Int, Int> {
+    val match = Regex("""(\\d{1,2}):(\\d{2})\\s*(AM|PM)""", RegexOption.IGNORE_CASE)
+        .matchEntire(value.trim()) ?: return 9 to 0
+    val displayHour = match.groupValues[1].toIntOrNull()?.coerceIn(1, 12) ?: 9
+    val minute = match.groupValues[2].toIntOrNull()?.coerceIn(0, 59) ?: 0
+    val isPm = match.groupValues[3].equals("PM", ignoreCase = true)
+    return (displayHour % 12 + if (isPm) 12 else 0) to minute
 }
 
 @Composable
@@ -1546,6 +1561,15 @@ private fun RemindersScreen(
             ChoiceRow(listOf("1 day", "2 days", "3 days", "5 days", "7 days"),
                 if (daysBefore == 1) "1 day" else "$daysBefore days") { daysBefore = it.substringBefore(" ").toInt() }
             Text("Reminder time: " + formatReminderTime(profile.reminderHour, profile.reminderMinute))
+            OutlinedButton(
+                onClick = {
+                    TimePickerDialog(context, { _, hour, minute ->
+                        onProfileChange(profile.copy(reminderHour = hour, reminderMinute = minute))
+                        message = "Your preferred reminder time has been updated."
+                    }, profile.reminderHour, profile.reminderMinute, false).show()
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Choose custom time") }
             Button(onClick = { NivaraSoundEffects.playClick(); 
                 if (Build.VERSION.SDK_INT >= 33 &&
                     ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
@@ -1665,11 +1689,7 @@ private fun SettingsScreen(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
-            val selectedTime = when (dailyReminderTime) {
-                "8:00 AM" -> 8 to 0
-                "6:00 PM" -> 18 to 0
-                else -> 9 to 0
-            }
+            val selectedTime = parseReminderTime(dailyReminderTime)
             dailyReminderEnabled = true
             ReminderScheduler.scheduleDailyCheckIn(context, true, selectedTime.first, selectedTime.second)
         } else {
@@ -2174,11 +2194,7 @@ private fun SettingsScreen(
                                     ) {
                                         dailyReminderPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                                     } else {
-                                        val selectedTime = when (dailyReminderTime) {
-                                            "8:00 AM" -> 8 to 0
-                                            "6:00 PM" -> 18 to 0
-                                            else -> 9 to 0
-                                        }
+                                        val selectedTime = parseReminderTime(dailyReminderTime)
                                         dailyReminderEnabled = true
                                         ReminderScheduler.scheduleDailyCheckIn(context, true, selectedTime.first, selectedTime.second)
                                     }
@@ -2198,13 +2214,22 @@ private fun SettingsScreen(
                         ChoiceRow(listOf("8:00 AM", "9:00 AM", "6:00 PM"), dailyReminderTime) { selected ->
                             dailyReminderTime = selected
                             notificationPreferences.edit().putString("daily_checkin_time", selected).apply()
-                            val selectedTime = when (selected) {
-                                "8:00 AM" -> 8 to 0
-                                "6:00 PM" -> 18 to 0
-                                else -> 9 to 0
-                            }
+                            val selectedTime = parseReminderTime(selected)
                             ReminderScheduler.scheduleDailyCheckIn(context, true, selectedTime.first, selectedTime.second)
                         }
+                        Text("Selected time: \$dailyReminderTime")
+                        OutlinedButton(
+                            onClick = {
+                                val selected = parseReminderTime(dailyReminderTime)
+                                TimePickerDialog(context, { _, hour, minute ->
+                                    val customTime = formatReminderTime(hour, minute)
+                                    dailyReminderTime = customTime
+                                    notificationPreferences.edit().putString("daily_checkin_time", customTime).apply()
+                                    ReminderScheduler.scheduleDailyCheckIn(context, true, hour, minute)
+                                }, selected.first, selected.second, false).show()
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Choose custom time") }
                     }
                 }
             },
