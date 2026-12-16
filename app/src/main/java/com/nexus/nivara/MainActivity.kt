@@ -1515,15 +1515,17 @@ private fun SettingsScreen(
             "dark" -> "Dark"
             else -> "Device preference"
         }
-        OutlinedButton(onClick = { showAppearanceDialog = true }, modifier = Modifier.fillMaxWidth()) {
-            Text("Appearance: $themeLabel")
-        }
-        DropdownMenu(expanded = showAppearanceDialog, onDismissRequest = { showAppearanceDialog = false }) {
-            listOf("system" to "Device preference", "light" to "Light", "dark" to "Dark").forEach { (value, label) ->
-                DropdownMenuItem(
-                    text = { Text(if (theme == value) "$label, selected" else label) },
-                    onClick = { onTheme(value); showAppearanceDialog = false }
-                )
+        Box {
+            OutlinedButton(onClick = { showAppearanceDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                Text("Appearance: $themeLabel")
+            }
+            DropdownMenu(expanded = showAppearanceDialog, onDismissRequest = { showAppearanceDialog = false }) {
+                listOf("system" to "Device preference", "light" to "Light", "dark" to "Dark").forEach { (value, label) ->
+                    DropdownMenuItem(
+                        text = { Text(if (theme == value) "$label, selected" else label) },
+                        onClick = { onTheme(value); showAppearanceDialog = false }
+                    )
+                }
             }
         }
     }
