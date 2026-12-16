@@ -135,6 +135,10 @@ fun AboutNivaraScreen() {
     LegalPage {
         LegalBlock("Nivara",
             "A private women's menstrual and everyday wellness companion, built around the idea that personal health records should remain under the user's control.")
+        LegalBlock("The story behind Nivara",
+            "Nivara began with an ordinary conversation with a close friend. She wanted a simple way to keep track of period dates and everyday wellbeing, but maintaining separate notes and spreadsheets felt inconvenient. She was also uncomfortable with the idea of placing personal health notes in an online account. That conversation led to a practical question: could a small, straightforward app keep these records organised on the phone, without asking for an account or sending them to a cloud service? Nivara is an independent project shaped by that everyday need. The friend's identity and private details are not shared.")
+        LegalBlock("निवारा की शुरुआत",
+            "निवारा की शुरुआत एक करीबी मित्र के साथ हुई सामान्य बातचीत से हुई। उन्हें मासिक धर्म की तारीख़ों और रोज़मर्रा की सेहत से जुड़ी बातों को व्यवस्थित रखने का आसान तरीका चाहिए था, लेकिन अलग-अलग नोट्स और स्प्रेडशीट संभालना सुविधाजनक नहीं लग रहा था। वे अपनी निजी स्वास्थ्य जानकारी किसी ऑनलाइन खाते में रखने को लेकर भी सहज नहीं थीं। इसी बातचीत से एक व्यावहारिक विचार आया: क्या ऐसा सरल ऐप बनाया जा सकता है जो जानकारी को फ़ोन पर ही व्यवस्थित रखे, खाता बनाने की माँग न करे और उसे किसी क्लाउड सेवा पर न भेजे? निवारा इसी रोज़मर्रा की ज़रूरत से प्रेरित एक स्वतंत्र परियोजना है। मित्र की पहचान और उनकी निजी जानकारी साझा नहीं की जाती।")
         LegalBlock("What you can do",
             "Record period dates and spotting; track symptoms and daily check-ins; keep a private journal; view cycle calendars and approximate estimates; set local reminders; protect the app with an optional PIN; and create a password-protected backup.")
         LegalBlock("Privacy by design",

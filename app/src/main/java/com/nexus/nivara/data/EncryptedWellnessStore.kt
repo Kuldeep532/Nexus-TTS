@@ -55,7 +55,8 @@ data class PrivateWellnessData(
 )
 
 class EncryptedWellnessStore(file: File) {
-    private val storage = AtomicFile(file)
+    private val baseFile = file
+    private val storage = AtomicFile(baseFile)
 
     companion object {
         private const val KEY_ALIAS = "nivara_wellness_v1"
@@ -141,7 +142,7 @@ class EncryptedWellnessStore(file: File) {
     }
 
     private fun readData(): PrivateWellnessData {
-        if (!storage.exists()) return PrivateWellnessData()
+        if (!baseFile.exists() && !File(baseFile.path + ".bak").exists()) return PrivateWellnessData()
         val bytes = storage.openRead().use { it.readBytes() }
         require(bytes.size > NONCE_LENGTH) { "Stored information could not be read." }
         val nonce = bytes.copyOfRange(0, NONCE_LENGTH)
@@ -373,7 +374,8 @@ class EncryptedWellnessStore(file: File) {
         return PrivateWellnessData(
             wellness = root.optJSONArray("wellness").toWellness(),
             cycles = root.optJSONArray("cycles").toCycles(),
-            symptoms = root.optJSONArray("symptoms").toSymptoms()
+            symptoms = root.optJSONArray("symptoms").toSymptoms(),
+            profile = root.optJSONObject("profile")?.toProfile()
         )
     }
 

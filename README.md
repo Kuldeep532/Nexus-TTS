@@ -39,19 +39,21 @@ Nivara is being developed for women, with particular attention to blind and low-
 
 ## Sound effects
 
-The app now has optional sound controls and playback hooks. The three audio resources still need to be copied into the Android resource folder before the project can compile:
+The app includes optional sound controls in Settings. The sound files are not currently included in this repository.
 
-- `gentle_reminder.mp3`
-- `secure_click.mp3`
-- `soft_mar_notification.mp3`
+Place these files in `app/src/main/res/raw/` (create the `raw` folder if it does not exist):
 
-Place them in `app/src/main/res/raw/`. The app uses Secure Click for button feedback, Gentle Reminder for the preview button, and Soft Mar Notification for the private reminder notification channel. Sound effects can be turned off in Settings. Do not start a build until all three files are present.
+- `secure_click.mp3` — short button feedback inside the app.
+- `gentle_reminder.mp3` — reminder preview inside Settings.
+- `soft_mar_notification.mp3` — sound for Android reminder notifications.
+
+Use lowercase file names and underscores only. The Sound effects switch in Settings turns app and reminder notification sounds on or off. Missing sound files do not prevent the project from compiling; the Settings section remains available and explains which files are missing.
 
 ## Accessibility and release status
 
 The interface includes TalkBack-oriented labels, headings, status announcements, large text-first controls, separate spotting records, and a written alternative to the monthly calendar. However, **real-device TalkBack testing with blind women has not yet been completed**. Accessibility should not be described as fully verified until that testing and any resulting fixes are complete.
 
-Automated unit tests have been added for cycle interval filtering, median calculations, calendar forecasts and first-cycle estimates from the saved profile. Android instrumentation tests have also been added for encrypted local storage, profile backup restoration, portable backup restoration and wrong-password protection. These tests have not yet been run. The app has not yet been compiled or tested after the latest feature work. Compilation and testing are intentionally being held until the remaining implementation and repository review are complete.
+Automated unit tests cover cycle interval filtering, median calculations, calendar forecasts and first-cycle estimates from the saved profile. Android instrumentation tests cover encrypted local storage, profile backup restoration, portable backup restoration and wrong-password protection. A GitHub Actions validation workflow now runs unit tests, builds a debug APK and runs the Android instrumentation tests in an emulator for pull requests to main. A successful run is required before release.
 
 ## Privacy and safety
 

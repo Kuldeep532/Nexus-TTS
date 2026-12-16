@@ -131,6 +131,26 @@ private fun NivaraApp() {
         }
     }
 
+    fun refresh() {
+        scope.launch {
+            try {
+                val data = withContext(Dispatchers.IO) {
+                    val records = Triple(store.readAll(), store.readCycles(), store.readSymptoms())
+                    records to store.readProfile()
+                }
+                wellness = data.first.first
+                cycles = data.first.second
+                symptoms = data.first.third
+                profile = data.second
+                if (profile == null) screen = Screen.PROFILE_SETUP
+                updateScheduledPeriodReminder(cycles, profile)
+            } catch (_: Exception) {
+                notice = "Your saved information could not be opened. Existing information has not been changed."
+            }
+        }
+    }
+
+
     fun persistProfile(updated: UserProfile) {
         val isFirstSetup = profile == null
         scope.launch {
@@ -164,25 +184,6 @@ private fun NivaraApp() {
                     else "Your profile has been updated on this phone."
             } catch (_: Exception) {
                 notice = "Your profile could not be saved. Your previous information has been kept."
-            }
-        }
-    }
-
-    fun refresh() {
-        scope.launch {
-            try {
-                val data = withContext(Dispatchers.IO) {
-                    val records = Triple(store.readAll(), store.readCycles(), store.readSymptoms())
-                    records to store.readProfile()
-                }
-                wellness = data.first.first
-                cycles = data.first.second
-                symptoms = data.first.third
-                profile = data.second
-                if (profile == null) screen = Screen.PROFILE_SETUP
-                updateScheduledPeriodReminder(cycles, profile)
-            } catch (_: Exception) {
-                notice = "Your saved information could not be opened. Existing information has not been changed."
             }
         }
     }
@@ -235,6 +236,7 @@ private fun NivaraApp() {
                     }) {
                         Text(when (screen) {
                             Screen.JOURNAL_EDIT -> "Back to journal"
+                            Screen.PROFILE, Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT -> "Back to settings"
                             else -> "Back to home"
                         })
                     }
@@ -802,6 +804,35 @@ private fun ProfileSetupScreen(
         if (firstRun) "This one-time setup is required before using Nivara. Your information is encrypted and stays on this phone."
         else "Update the information Nivara uses for your personal cycle estimates and reminders."
     ) {
+        OutlinedButton(
+            onClick = {
+                displayName = "Nivara Demo"
+                cycleLength = "29"
+                periodLength = "5"
+                includeLastPeriod = true
+                lastPeriodStart = LocalDate.now().minusDays(29).toString()
+                remindersEnabled = false
+                reminderDays = 3
+                reminderTime = "9:00 AM"
+                message = "Fictional testing values are filled in. Review and edit every field before saving."
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Fill sample testing profile") }
+        Text("Testing only: these sample details are fictional and are not based on a real person. You can edit every field before saving.")
+        OutlinedButton(
+            onClick = {
+                displayName = existing?.displayName.orEmpty()
+                cycleLength = (existing?.usualCycleLength ?: 28).toString()
+                periodLength = (existing?.usualPeriodLength ?: 5).toString()
+                includeLastPeriod = existing?.lastPeriodStart?.isNotBlank() == true
+                lastPeriodStart = existing?.lastPeriodStart?.takeIf { it.isNotBlank() } ?: LocalDate.now().toString()
+                remindersEnabled = existing?.remindersEnabled ?: false
+                reminderDays = existing?.reminderDaysBefore ?: 3
+                reminderTime = existing?.let { formatReminderTime(it.reminderHour, it.reminderMinute) } ?: "9:00 AM"
+                message = "The form has been reset to its previously saved values."
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Restore saved values") }
         OutlinedTextField(
             value = displayName,
             onValueChange = { if (it.length <= 60) displayName = it },
@@ -1114,7 +1145,13 @@ private fun SettingsScreen(
         }
         Button(onClick = onEditProfile, modifier = Modifier.fillMaxWidth()) { Text("Edit your profile") }
     }
-    Section("Sound effects", "Optional, gentle sounds for button interactions and reminder previews. Sound is never required to use Nivara.") {
+    val hasClickSound =
+        context.resources.getIdentifier("secure_click", "raw", context.packageName) != 0
+    val hasReminderSound =
+        context.resources.getIdentifier("gentle_reminder", "raw", context.packageName) != 0
+    val hasNotificationSound =
+        context.resources.getIdentifier("soft_mar_notification", "raw", context.packageName) != 0
+    Section("Sound effects", "Turn optional app sounds on or off. Nivara remains fully usable when sound files are not installed.") {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Text("Enable sound effects", modifier = Modifier.weight(1f))
@@ -1124,18 +1161,37 @@ private fun SettingsScreen(
                     soundEnabled = it
                     NivaraSoundEffects.setEnabled(context, it)
                 },
-                modifier = Modifier.semantics { contentDescription = "Enable or disable Nivara sound effects" }
+                modifier = Modifier.semantics {
+                    contentDescription = "Enable or disable Nivara sound effects"
+                    stateDescription = if (soundEnabled) "On" else "Off"
+                }
             )
         }
-        Button(onClick = { NivaraSoundEffects.playClick();  NivaraSoundEffects.playReminderPreview() },
-            enabled = soundEnabled, modifier = Modifier.fillMaxWidth()) {
-            Text("Preview gentle reminder sound")
+        if (hasClickSound) {
+            OutlinedButton(onClick = { NivaraSoundEffects.playClick() },
+                enabled = soundEnabled, modifier = Modifier.fillMaxWidth()) {
+                Text("Preview button sound")
+            }
+        } else {
+            Text("Button sound not installed yet. Add secure_click.mp3 to app/src/main/res/raw/.")
         }
-        Text("You can also control notification sounds in your Android notification settings.")
+        if (hasReminderSound) {
+            OutlinedButton(onClick = { NivaraSoundEffects.playReminderPreview() },
+                enabled = soundEnabled, modifier = Modifier.fillMaxWidth()) {
+                Text("Preview gentle reminder sound")
+            }
+        } else {
+            Text("Reminder sound not installed yet. Add gentle_reminder.mp3 to app/src/main/res/raw/.")
+        }
+        Text(
+            if (hasNotificationSound) "Private notification sound is installed."
+            else "Notification sound not installed yet. Add soft_mar_notification.mp3 to app/src/main/res/raw/."
+        )
+        Text("This setting controls sounds inside Nivara and its private reminder notifications. Android may also let you change notification sound behaviour in phone settings.")
     }
-    Section("Appearance", "Choose how the app looks. The default follows your phone setting.")
+    Section("Appearance", "Choose how the app looks. The default follows your phone setting.") {
         listOf("system" to "Use device setting", "light" to "Light theme", "dark" to "Dark theme").forEach { (value, label) ->
-            OutlinedButton(onClick = { NivaraSoundEffects.playClick();  onTheme(value) }, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = { NivaraSoundEffects.playClick(); onTheme(value) }, modifier = Modifier.fillMaxWidth()) {
                 Text(if (theme == value) label + ". Selected" else label)
             }
         }
@@ -1320,12 +1376,17 @@ private fun DatePickerField(label: String, value: String, onDateSelected: (Strin
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         OutlinedTextField(
-            value = formatDate(value),
-            onValueChange = {},
-            readOnly = true,
+            value = value,
+            onValueChange = { typed ->
+                if (typed.length <= 10 && typed.all { it.isDigit() || it == '-' }) {
+                    onDateSelected(typed)
+                }
+            },
             label = { Text(label) },
+            supportingText = { Text("Enter as YYYY-MM-DD, or choose a date below.") },
             modifier = Modifier.fillMaxWidth(),
-            singleLine = true
+            singleLine = true,
+            isError = value.length == 10 && parseDate(value) == null
         )
         OutlinedButton(onClick = { NivaraSoundEffects.playClick();  showPicker = true }, modifier = Modifier.fillMaxWidth()) {
             Text("Choose $label")
