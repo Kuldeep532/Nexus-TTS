@@ -862,7 +862,7 @@ private fun ProfileSetupScreen(
                     periodLength = "5"
                     includeLastPeriod = true
                     lastPeriodStart = LocalDate.now().minusDays(29).toString()
-                    remindersEnabled = false
+                    remindersEnabled = true
                     reminderDays = 3
                     reminderTime = "9:00 AM"
                     message = "Fictional testing values are filled in. Review and edit every field before saving."
