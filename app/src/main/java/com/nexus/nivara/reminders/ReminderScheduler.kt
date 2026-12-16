@@ -75,11 +75,25 @@ object ReminderScheduler {
         )
     }
 
-    internal fun showPrivateNotification(context: Context) {
+    fun sendTestNotification(context: Context): Boolean {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED
-        ) return
+        ) return false
+        val notificationManager = NotificationManagerCompat.from(context)
+        if (!notificationManager.areNotificationsEnabled()) return false
+        return showPrivateNotification(context, testNotification = true)
+    }
+
+    internal fun showPrivateNotification(context: Context) {
+        showPrivateNotification(context, testNotification = false)
+    }
+
+    private fun showPrivateNotification(context: Context, testNotification: Boolean): Boolean {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED
+        ) return false
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val soundEnabled = NivaraSoundEffects.isEnabled(context)
@@ -107,6 +121,9 @@ object ReminderScheduler {
             }
             manager.createNotificationChannel(channel)
         }
+        if (Build.VERSION.SDK_INT >= 26 &&
+            manager.getNotificationChannel(channelId)?.importance == NotificationManager.IMPORTANCE_NONE
+        ) return false
         val openAppIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
@@ -117,16 +134,24 @@ object ReminderScheduler {
         val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentIntent(openAppPendingIntent)
-            .setContentTitle("Nivara reminder")
-            .setContentText("Open Nivara to view the private reminder you set.")
+            .setContentTitle(if (testNotification) "Nivara test notification" else "Nivara reminder")
+            .setContentText(
+                if (testNotification) "This is a test message. Your notification settings are working."
+                else "Open Nivara to view the private reminder you set."
+            )
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
             .build()
         try {
-            NotificationManagerCompat.from(context).notify(REQUEST_CODE, notification)
+            NotificationManagerCompat.from(context).notify(
+                if (testNotification) REQUEST_CODE + 2 else REQUEST_CODE,
+                notification
+            )
+            return true
         } catch (_: SecurityException) {
             // Notification access may have been revoked after the reminder was scheduled.
+            return false
         }
     }
 }
