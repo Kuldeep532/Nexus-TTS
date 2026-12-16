@@ -1403,6 +1403,9 @@ private fun SettingsScreen(
     theme: String,
     onTheme: (String) -> Unit,
     lockEnabled: Boolean,
+    biometricEnabled: Boolean,
+    pinEnabled: Boolean,
+    onBiometricToggle: (Boolean) -> Unit,
     store: EncryptedWellnessStore,
     onDataChanged: () -> Unit,
     onSetPin: (CharArray) -> Unit,
@@ -1823,11 +1826,20 @@ private fun SettingsScreen(
             label = "App appearance"
         )
     }
-    SettingsGroup("App lock", "Keep private records protected with an optional six-digit PIN.") {
-        Text(if (lockEnabled) "App lock is on." else "App lock is off.")
-        OutlinedButton(onClick = { showLockDialog = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (lockEnabled) "Manage app lock" else "Set app lock")
+    SettingsGroup("App lock", "Use fingerprint, face unlock or your phone screen lock. A PIN is optional.") {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        ) {
+            Text("Biometric and screen-lock access", modifier = Modifier.weight(1f))
+            Switch(checked = biometricEnabled, onCheckedChange = onBiometricToggle)
         }
+        Text(if (biometricEnabled) "Biometric or phone screen-lock access is on." else "Biometric access is off.")
+        OutlinedButton(onClick = { showLockDialog = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (pinEnabled) "Manage optional PIN" else "Set optional PIN")
+        }
+        Text(if (pinEnabled) "A PIN is available as another way to unlock Nivara." else "You can add a PIN if you want another unlock option.")
     }
     SettingsGroup("Offline description library", "Ready-made descriptions are included in Nivara and work without internet.") {
         Text("Period start: " + OfflineMessageTemplates.cycle("start"))
@@ -1846,8 +1858,8 @@ private fun SettingsScreen(
             title = { Text("App lock") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (lockEnabled) {
-                        Text("Enter your current six-digit PIN to turn off app lock.")
+                    if (pinEnabled) {
+                        Text("Enter your current six-digit PIN to remove it.")
                         OutlinedTextField(
                             value = pin,
                             onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) pin = it },
@@ -1886,7 +1898,7 @@ private fun SettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    if (lockEnabled) {
+                    if (pinEnabled) {
                         if (pin.length != 6) lockMessage = "Enter all six digits."
                         else if (onDisablePin(pin.toCharArray())) {
                             pin = ""; confirmation = ""; lockMessage = ""
@@ -1903,7 +1915,7 @@ private fun SettingsScreen(
                             showLockDialog = false
                         }
                     }
-                }) { Text(if (lockEnabled) "Turn off" else "Enable app lock") }
+                }) { Text(if (pinEnabled) "Remove PIN" else "Set PIN") }
             },
             dismissButton = {
                 TextButton(onClick = {
