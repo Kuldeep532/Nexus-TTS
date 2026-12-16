@@ -73,7 +73,7 @@ private val DarkColors = darkColorScheme(
 
 private enum class Screen(val title: String) {
     PROFILE_SETUP("Set up your profile"), PROFILE("Your profile"),
-    HOME("Nivara home"), HEALTH_GUIDE("Health guide"), RECORDS("Records"), CHECK_IN("Daily check-in"), CYCLE("Cycle tracking"),
+    HOME("Nivara home"), HEALTH_GUIDE("Health guide"), PREGNANCY("Pregnancy support"), RECORDS("Records"), CHECK_IN("Daily check-in"),
     SYMPTOMS("Symptoms"), CALENDAR("Cycle calendar"), CYCLE_GUIDE("Cycle guide"), JOURNAL("Private journal"),
     REMINDERS("Reminders"), REPORTS("Reports"), SETTINGS("Settings"), JOURNAL_EDIT("Edit journal entry"),
     PRIVACY_POLICY("Privacy Policy"), TERMS_AND_CONDITIONS("Terms and Conditions"), ABOUT("About Nivara")
@@ -198,6 +198,7 @@ private fun NivaraApp() {
         when (screen) {
             Screen.JOURNAL_EDIT -> { screen = Screen.JOURNAL; editingEntry = null }
             Screen.HEALTH_GUIDE -> screen = Screen.HOME
+            Screen.PREGNANCY -> screen = Screen.RECORDS
             Screen.PROFILE, Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT -> screen = Screen.SETTINGS
             else -> screen = Screen.HOME
         }
@@ -215,7 +216,7 @@ private fun NivaraApp() {
                         val recordsSelected = screen in setOf(
                             Screen.RECORDS, Screen.CHECK_IN, Screen.CYCLE, Screen.SYMPTOMS,
                             Screen.CALENDAR, Screen.CYCLE_GUIDE, Screen.JOURNAL,
-                            Screen.JOURNAL_EDIT, Screen.REMINDERS, Screen.REPORTS
+                            Screen.JOURNAL_EDIT, Screen.REMINDERS, Screen.REPORTS, Screen.PREGNANCY
                         )
                         NavigationBar {
                             NavigationBarItem(
@@ -251,6 +252,7 @@ private fun NivaraApp() {
                         when (screen) {
                             Screen.JOURNAL_EDIT -> { screen = Screen.JOURNAL; editingEntry = null }
                             Screen.HEALTH_GUIDE -> screen = Screen.HOME
+                            Screen.PREGNANCY -> screen = Screen.RECORDS
                             Screen.PROFILE, Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT -> screen = Screen.SETTINGS
                             else -> screen = Screen.HOME
                         }
@@ -258,6 +260,7 @@ private fun NivaraApp() {
                     }) {
                         Text(when (screen) {
                             Screen.JOURNAL_EDIT -> "Back to journal"
+                            Screen.PREGNANCY -> "Back to records"
                             Screen.PROFILE, Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT -> "Back to settings"
                             else -> "Back to home"
                         })
@@ -285,6 +288,7 @@ private fun NivaraApp() {
                             onOpen = { screen = it; notice = "" }
                         )
                         Screen.HEALTH_GUIDE -> HealthGuideScreen()
+                        Screen.PREGNANCY -> PregnancyScreen(profile)
                         Screen.HOME -> HomeScreen(
                             profileName = profile?.displayName.orEmpty(),
                             onOpen = { screen = it; notice = "" },
@@ -384,6 +388,7 @@ private fun NivaraApp() {
                         Screen.SETTINGS -> SettingsScreen(
                             profile = profile,
                             onEditProfile = { screen = Screen.PROFILE },
+                            onProfileUpdate = { persistProfile(it) },
                             onOpenInfo = { screen = it },
                             theme = theme,
                             onTheme = { theme = it; preferences.edit().putString("theme", it).apply() },
@@ -1095,6 +1100,7 @@ private fun ReportsScreen(wellness: List<WellnessEntry>, cycles: List<CycleRecor
 private fun SettingsScreen(
     profile: UserProfile?,
     onEditProfile: () -> Unit,
+    onProfileUpdate: (UserProfile) -> Unit,
     onOpenInfo: (Screen) -> Unit,
     theme: String,
     onTheme: (String) -> Unit,
@@ -1111,6 +1117,9 @@ private fun SettingsScreen(
     var showAppearanceDialog by remember { mutableStateOf(false) }
     var showReminderDialog by remember { mutableStateOf(false) }
     var showBackupDialog by remember { mutableStateOf(false) }
+    var showPregnancyDialog by remember { mutableStateOf(false) }
+    var pregnancyStartInput by remember { mutableStateOf(profile?.pregnancyStartDate.orEmpty()) }
+    var pregnancyMessage by remember { mutableStateOf("") }
     var showSoundDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -1233,6 +1242,78 @@ private fun SettingsScreen(
             Text("Last period start: " + formatDate(profile.lastPeriodStart))
         }
         Button(onClick = onEditProfile, modifier = Modifier.fillMaxWidth()) { Text("Edit your profile") }
+    }
+    Section("Pregnancy support", "Optional pregnancy tools. Turning this on pauses period predictions and period reminders for up to nine months. Existing cycle records are kept.") {
+        Text(if (profile?.pregnancyModeEnabled == true) "Pregnancy mode is on. Period reminders are paused." else "Pregnancy mode is off.")
+        OutlinedButton(onClick = {
+            pregnancyStartInput = profile?.pregnancyStartDate.orEmpty()
+            pregnancyMessage = ""
+            showPregnancyDialog = true
+        }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (profile?.pregnancyModeEnabled == true) "Manage pregnancy mode" else "Set up pregnancy mode")
+        }
+        if (profile?.pregnancyModeEnabled == true) {
+            OutlinedButton(onClick = { onOpenInfo(Screen.PREGNANCY) }, modifier = Modifier.fillMaxWidth()) {
+                Text("Open pregnancy support")
+            }
+        }
+    }
+    if (showPregnancyDialog) {
+        AlertDialog(
+            onDismissRequest = { showPregnancyDialog = false; pregnancyMessage = "" },
+            title = { Text("Pregnancy mode") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (profile?.pregnancyModeEnabled == true) {
+                        Text("Period predictions and period reminders are paused. Your previous cycle records have not been deleted.")
+                        Text("When you end pregnancy mode, period reminders will remain off. You can choose to turn them on again later.")
+                    } else {
+                        Text("Enter the first day of your last menstrual period. Use YYYY-MM-DD, for example 2026-01-15. Nivara will calculate an approximate timeline and pause period reminders.")
+                        OutlinedTextField(
+                            value = pregnancyStartInput,
+                            onValueChange = { if (it.length <= 10) pregnancyStartInput = it },
+                            label = { Text("First day of last menstrual period") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    if (pregnancyMessage.isNotBlank()) {
+                        Text(pregnancyMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val current = profile
+                    if (current == null) {
+                        pregnancyMessage = "Set up your profile before enabling pregnancy mode."
+                    } else if (current.pregnancyModeEnabled) {
+                        onProfileUpdate(current.copy(
+                            pregnancyModeEnabled = false,
+                            pregnancyStartDate = "",
+                            remindersEnabled = false
+                        ))
+                        showPregnancyDialog = false
+                    } else {
+                        val parsed = runCatching { LocalDate.parse(pregnancyStartInput) }.getOrNull()
+                        if (parsed == null) {
+                            pregnancyMessage = "Enter a valid date in YYYY-MM-DD format."
+                        } else if (parsed.isAfter(LocalDate.now()) || parsed.isBefore(LocalDate.now().minusDays(300))) {
+                            pregnancyMessage = "Enter a date within the last 300 days, not a future date."
+                        } else {
+                            onProfileUpdate(current.copy(
+                                pregnancyModeEnabled = true,
+                                pregnancyStartDate = parsed.toString()
+                            ))
+                            showPregnancyDialog = false
+                        }
+                    }
+                }) { Text(if (profile?.pregnancyModeEnabled == true) "End pregnancy mode" else "Enable pregnancy mode") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPregnancyDialog = false; pregnancyMessage = "" }) { Text("Cancel") }
+            }
+        )
     }
     val hasClickSound =
         context.resources.getIdentifier("secure_click", "raw", context.packageName) != 0
