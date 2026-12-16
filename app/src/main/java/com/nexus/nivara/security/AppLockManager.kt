@@ -22,7 +22,7 @@ class AppLockManager(context: Context) {
 
     fun setPin(pin: CharArray) {
         try {
-            require(pin.size == 6 && pin.all { it.isDigit() }) { "Choose a six-digit PIN." }
+            require(pin.size >= 8 && pin.size <= 64) { "Choose a password with at least eight characters." }
             val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
             val hash = derive(pin, salt)
             preferences.edit()
