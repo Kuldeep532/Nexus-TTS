@@ -1406,7 +1406,7 @@ private fun SettingsScreen(
                     } else {
                         val parsed = runCatching { LocalDate.parse(pregnancyStartInput) }.getOrNull()
                         if (parsed == null) {
-                            pregnancyMessage = "Enter a valid date in YYYY-MM-DD format."
+                            pregnancyMessage = "Choose a date from the calendar."
                         } else if (parsed.isAfter(LocalDate.now()) || parsed.isBefore(LocalDate.now().minusDays(300))) {
                             pregnancyMessage = "Enter a date within the last 300 days, not a future date."
                         } else {
