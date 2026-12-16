@@ -1439,6 +1439,7 @@ private fun RemindersScreen(
             onProfileChange(profile.copy(remindersEnabled = true, reminderDaysBefore = daysBefore))
             message = "Your private reminder preference has been saved. The reminder is scheduled for " +
                 formatDate(reminderDate) + " at " + formatReminderTime(profile.reminderHour, profile.reminderMinute) + "."
+            NivaraSoundEffects.playConfirmation()
         }
     }
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -2209,6 +2210,7 @@ private fun SettingsScreen(
                                     .edit().putBoolean("period_reminder_enabled", false).apply()
                                 onDataChanged()
                                 deleteMessage = "All personal records have been deleted."
+                                NivaraSoundEffects.playConfirmation()
                             } catch (_: Exception) {
                                 deleteMessage = "Your records were not deleted. Please try again."
                             }
@@ -2298,6 +2300,7 @@ private fun VisitSummaryScreen(
                 val output = context.contentResolver.openOutputStream(uri)
                     ?: error("That location is unavailable. Please choose another one.")
                 output.use { it.write(report.toByteArray(Charsets.UTF_8)) }
+                NivaraSoundEffects.playConfirmation()
                 "Your visit summary has been saved."
             } catch (_: Exception) {
                 "The report was not saved. Please try again."
