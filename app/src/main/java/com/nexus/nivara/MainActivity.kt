@@ -1,6 +1,7 @@
 package com.nexus.nivara
 
 import android.os.Bundle
+import android.app.Activity
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import android.os.Build
@@ -95,33 +96,37 @@ private fun showBiometricUnlock(
     onSuccess: () -> Unit,
     onUnavailable: (String) -> Unit
 ) {
-    val authenticators = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
-    val availability = BiometricManager.from(activity).canAuthenticate(authenticators)
-    if (availability != BiometricManager.BIOMETRIC_SUCCESS) {
-        onUnavailable("Set up fingerprint, face unlock or a screen lock in your phone settings, then try again.")
-        return
-    }
-    val prompt = BiometricPrompt(
-        activity,
-        ContextCompat.getMainExecutor(activity),
-        object : BiometricPrompt.AuthenticationCallback() {
-            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                onSuccess()
-            }
-
-            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                if (errorCode != BiometricPrompt.ERROR_USER_CANCELED &&
-                    errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON
-                ) onUnavailable("Authentication was not completed. Please try again.")
-            }
+    try {
+        val authenticators = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
+        val availability = BiometricManager.from(activity).canAuthenticate(authenticators)
+        if (availability != BiometricManager.BIOMETRIC_SUCCESS) {
+            onUnavailable("Set up fingerprint, face unlock or a screen lock in your phone settings, then try again.")
+            return
         }
-    )
-    val promptInfo = BiometricPrompt.PromptInfo.Builder()
-        .setTitle("Unlock Nivara")
-        .setSubtitle("Use your biometric or phone screen lock.")
-        .setAllowedAuthenticators(authenticators)
-        .build()
-    prompt.authenticate(promptInfo)
+        val prompt = BiometricPrompt(
+            activity,
+            ContextCompat.getMainExecutor(activity),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    onSuccess()
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    if (errorCode != BiometricPrompt.ERROR_USER_CANCELED &&
+                        errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON
+                    ) onUnavailable("Authentication was not completed. Please try again.")
+                }
+            }
+        )
+        val promptInfo = BiometricPrompt.PromptInfo.Builder()
+            .setTitle("Unlock Nivara")
+            .setSubtitle("Use your biometric or phone screen lock.")
+            .setAllowedAuthenticators(authenticators)
+            .build()
+        prompt.authenticate(promptInfo)
+    } catch (_: Exception) {
+        onUnavailable("Biometric confirmation could not be opened. Your profile can still be saved without app protection.")
+    }
 }
 
 class MainActivity : FragmentActivity() {
@@ -163,6 +168,7 @@ private fun NivaraApp() {
     var loading by remember { mutableStateOf(true) }
     var saving by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf("") }
+    var showExitConfirmation by remember { mutableStateOf(false) }
 
     fun updateScheduledPeriodReminder(records: List<CycleRecord>, userProfile: UserProfile?) {
         ReminderScheduler.updatePeriodReminder(context, records, userProfile)
@@ -242,16 +248,20 @@ private fun NivaraApp() {
             notice = "Your information is unavailable. Please try again."
         } finally { loading = false }
     }
-    BackHandler(enabled = profile == null || locked) { }
-    BackHandler(enabled = !locked && profile != null && screen != Screen.HOME && screen != Screen.PROFILE_SETUP) {
-        when (screen) {
-            Screen.JOURNAL_EDIT -> { screen = Screen.JOURNAL; editingEntry = null }
-            Screen.HEALTH_GUIDE -> screen = Screen.HOME
-            Screen.PREGNANCY -> screen = Screen.RECORDS
-            Screen.PROFILE, Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT -> screen = Screen.SETTINGS
-            else -> screen = Screen.HOME
+    BackHandler(enabled = locked) { }
+    BackHandler(enabled = !locked) {
+        if (screen != Screen.HOME && screen != Screen.PROFILE_SETUP) {
+            when (screen) {
+                Screen.JOURNAL_EDIT -> { screen = Screen.JOURNAL; editingEntry = null }
+                Screen.HEALTH_GUIDE -> screen = Screen.HOME
+                Screen.PREGNANCY -> screen = Screen.RECORDS
+                Screen.PROFILE, Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT -> screen = Screen.SETTINGS
+                else -> screen = Screen.HOME
+            }
+            notice = ""
+        } else {
+            showExitConfirmation = true
         }
-        notice = ""
     }
 
     MaterialTheme(colorScheme = if (dark) DarkColors else LightColors) {
@@ -569,6 +579,22 @@ private fun NivaraApp() {
                     if (notice.isNotBlank()) Text(notice, color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
 
                 }
+            }
+            if (showExitConfirmation) {
+                AlertDialog(
+                    onDismissRequest = { showExitConfirmation = false },
+                    title = { Text("Do you want to close this app?") },
+                    text = { Text("Your saved information will remain on this phone.") },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            showExitConfirmation = false
+                            (context as? Activity)?.finish()
+                        }) { Text("Close") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showExitConfirmation = false }) { Text("Cancel") }
+                    }
+                )
             }
             if (locked) {
                 AppLockScreen(
