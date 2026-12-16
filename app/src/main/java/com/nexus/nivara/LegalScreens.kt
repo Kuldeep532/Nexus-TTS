@@ -256,6 +256,16 @@ fun AboutNivaraScreen() {
             "A private women's menstrual and everyday wellness companion, built around the idea that personal health records should remain under the user's control.", isHeading = true)
         LegalBlock("About Us",
             "Nivara is an independent project developed by Kuldeep Kumar Yadav. It began with a simple goal: make everyday menstrual and wellness tracking easier while keeping personal records private on the user's own phone.")
+        OutlinedButton(
+            onClick = {
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://nivara-legal.vercel.app/")))
+                }.onFailure {
+                    Toast.makeText(context, "The Nivara website could not be opened. Please try again.", Toast.LENGTH_LONG).show()
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Visit Nivara website") }
         LegalBlock("The story behind Nivara",
             "Nivara began with an ordinary conversation with a close friend. She wanted a simple way to keep track of period dates and everyday wellbeing, but maintaining separate notes and spreadsheets felt inconvenient. She was also uncomfortable with the idea of placing personal health notes in an online account. That conversation led to a practical question: could a small, straightforward app keep these records organised on the phone, without asking for an account or sending them to a cloud service? Nivara is an independent project shaped by that everyday need. The friend's identity and private details are not shared.")
         LegalBlock("निवारा की शुरुआत",
