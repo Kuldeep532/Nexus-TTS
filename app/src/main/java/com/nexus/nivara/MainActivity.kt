@@ -1866,9 +1866,9 @@ private fun SettingsScreen(
         }
         Text(if (biometricEnabled) "Biometric or phone screen-lock access is on." else "Biometric access is off.")
         OutlinedButton(onClick = { showLockDialog = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (pinEnabled) "Manage optional PIN" else "Set optional PIN")
+            Text(if (pinEnabled) "Change password" else "Set password")
         }
-        Text(if (pinEnabled) "A PIN is available as another way to unlock Nivara." else "You can add a PIN if you want another unlock option.")
+        Text(if (pinEnabled) "A password is available as another way to unlock Nivara." else "You can add a password if you want another unlock option.")
     }
     SettingsGroup("Offline description library", "Ready-made descriptions are included in Nivara and work without internet.") {
         Text("Period start: " + OfflineMessageTemplates.cycle("start"))
@@ -1888,55 +1888,55 @@ private fun SettingsScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (pinEnabled) {
-                        Text("Enter your current six-digit PIN to remove it.")
+                        Text("Enter your current password to remove it.")
                         OutlinedTextField(
                             value = pin,
-                            onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) pin = it },
-                            label = { Text("Current six-digit PIN") },
+                            onValueChange = { if (it.length <= 64) pin = it },
+                            label = { Text("Current password") },
                             singleLine = true,
                             visualTransformation = PasswordVisualTransformation(),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                             modifier = Modifier.fillMaxWidth()
                         )
                     } else {
-                        Text("Create a six-digit PIN and confirm it.")
+                        Text("Create a password with at least eight characters and confirm it.")
                         OutlinedTextField(
                             value = pin,
-                            onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) pin = it },
-                            label = { Text("Create a six-digit PIN") },
+                            onValueChange = { if (it.length <= 64) pin = it },
+                            label = { Text("Create password") },
                             singleLine = true,
                             visualTransformation = PasswordVisualTransformation(),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                             modifier = Modifier.fillMaxWidth()
                         )
                         OutlinedTextField(
                             value = confirmation,
                             onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) confirmation = it },
-                            label = { Text("Confirm your PIN") },
+                            label = { Text("Confirm password") },
                             singleLine = true,
                             visualTransformation = PasswordVisualTransformation(),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
                     if (lockMessage.isNotBlank()) {
                         Text(lockMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                     }
-                    Text("Keep your PIN somewhere safe. Nivara cannot recover a forgotten PIN.")
+                    Text("Choose a password you can remember. Nivara cannot recover a forgotten password.")
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
                     if (pinEnabled) {
-                        if (pin.length != 6) lockMessage = "Enter all six digits."
+                        if (pin.isBlank()) lockMessage = "Enter your current password."
                         else if (onDisablePin(pin.toCharArray())) {
                             pin = ""; confirmation = ""; lockMessage = ""
                             showLockDialog = false
                         } else {
-                            pin = ""; lockMessage = "That PIN is not correct."
+                            pin = ""; lockMessage = "That password is not correct."
                         }
                     } else {
-                        if (pin.length != 6) lockMessage = "Your PIN must contain exactly six digits."
+                        if (pin.length < 8) lockMessage = "Your password must contain at least eight characters."
                         else if (pin != confirmation) lockMessage = "The two PIN entries do not match."
                         else {
                             onSetPin(pin.toCharArray())
@@ -1944,7 +1944,7 @@ private fun SettingsScreen(
                             showLockDialog = false
                         }
                     }
-                }) { Text(if (pinEnabled) "Remove PIN" else "Set PIN") }
+                }) { Text(if (pinEnabled) "Remove password" else "Set password") }
             },
             dismissButton = {
                 TextButton(onClick = {
@@ -2246,7 +2246,7 @@ private fun AppLockScreen(
                     label = { Text("Optional six-digit PIN") },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Button(onClick = {
