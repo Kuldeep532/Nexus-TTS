@@ -13,8 +13,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -29,7 +27,7 @@ private fun LegalBlock(title: String, body: String) {
         shape = MaterialTheme.shapes.large, tonalElevation = 1.dp) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { heading() })
+                )
             Text(body, style = MaterialTheme.typography.bodyLarge)
         }
     }
@@ -114,8 +112,8 @@ private fun SocialProfiles() {
         "Snapchat" to "https://www.snapchat.com/add/kuldeep81710688"
     )
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Social profiles", style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.semantics { heading() })
+        Text("Social profiles", style = MaterialTheme.typography.titleSmall,
+            )
         profiles.forEach { (label, url) ->
             OutlinedButton(
                 onClick = {
