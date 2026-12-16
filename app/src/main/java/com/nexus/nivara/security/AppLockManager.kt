@@ -10,7 +10,15 @@ import javax.crypto.spec.PBEKeySpec
 class AppLockManager(context: Context) {
     private val preferences = context.getSharedPreferences("nivara_app_lock", Context.MODE_PRIVATE)
 
-    fun isEnabled(): Boolean = preferences.contains("pin_hash") && preferences.contains("pin_salt")
+    fun isEnabled(): Boolean = isBiometricEnabled() || hasPin()
+
+    fun isBiometricEnabled(): Boolean = preferences.getBoolean("biometric_enabled", false)
+
+    fun hasPin(): Boolean = preferences.contains("pin_hash") && preferences.contains("pin_salt")
+
+    fun setBiometricEnabled(enabled: Boolean) {
+        preferences.edit().putBoolean("biometric_enabled", enabled).apply()
+    }
 
     fun setPin(pin: CharArray) {
         try {
