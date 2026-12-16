@@ -1399,6 +1399,15 @@ private fun SettingsScreen(
                             try {
                             testStages.forEachIndexed { index, stage ->
                                 if (index > 0) kotlinx.coroutines.delay(50_000)
+                                if (index == 4) {
+                                    val sampleStarts = (0..5).map { LocalDate.now().minusDays(it * 28L) }
+                                    val sampleForecast = CycleCalculator.forecast(sampleStarts, 28)
+                                    if (sampleForecast?.medianCycleLength != 28) {
+                                        allSent = false
+                                        testingMessage = "The monthly calculation check did not pass. Your saved records were not changed."
+                                        return@launch
+                                    }
+                                }
                                 val sent = ReminderScheduler.sendTestNotification(context, stage, 7400 + index)
                                 testingProgress = index + 1
                                 if (!sent) {
@@ -1407,8 +1416,15 @@ private fun SettingsScreen(
                                     return@launch
                                 }
                             }
-                            testingMessage = if (allSent) {
-                                "All seven test notifications were sent. Review them in your notification shade. The monthly calculation uses sample dates only; your saved records were not changed."
+                            val nextDayScheduled = allSent && ReminderScheduler.scheduleNextDayTestReminder(
+                                context,
+                                profile?.reminderHour ?: 9,
+                                profile?.reminderMinute ?: 0
+                            )
+                            testingMessage = if (allSent && nextDayScheduled) {
+                                "All seven test notifications were sent. A next-day timing check is also scheduled for your profile reminder time. The monthly calculation used sample dates only; your saved records were not changed."
+                            } else if (allSent) {
+                                "All seven test notifications were sent, but the next-day timing check could not be scheduled."
                             } else testingMessage
                             } finally {
                                 testingRunning = false
@@ -1422,7 +1438,7 @@ private fun SettingsScreen(
             ) { Text(if (testingRunning) "Testing in progress" else "Run all tests") }
             if (testingRunning) {
                 LinearProgressIndicator(
-                    progress = { testingProgress / testStages.size.toFloat() },
+                    progress = testingProgress / testStages.size.toFloat(),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text("Notifications sent: $testingProgress of ${testStages.size}.")
