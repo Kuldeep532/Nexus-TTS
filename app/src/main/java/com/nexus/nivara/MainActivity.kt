@@ -1,6 +1,7 @@
 package com.nexus.nivara
 
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import android.os.Build
@@ -35,6 +36,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -483,8 +485,9 @@ private fun HomeScreen(profileName: String, onOpen: (Screen) -> Unit, today: Wel
 
 @Composable
 private fun FeatureButton(title: String, description: String, destination: Screen, onOpen: (Screen) -> Unit) {
+    val view = LocalView.current
     Card(
-        onClick = { NivaraSoundEffects.playClick(); onOpen(destination) },
+        onClick = { view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); onOpen(destination) },
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
@@ -2148,8 +2151,9 @@ private fun SettingsGroup(
     var expanded by remember(title) {
         mutableStateOf(title == "Your profile" || title == "Appearance")
     }
+    val view = LocalView.current
     Card(
-        onClick = { expanded = !expanded },
+        onClick = { view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); expanded = !expanded },
         modifier = Modifier.fillMaxWidth().semantics {
             stateDescription = if (expanded) "Expanded" else "Collapsed"
         },
