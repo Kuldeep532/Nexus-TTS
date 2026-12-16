@@ -159,6 +159,7 @@ private fun showBiometricEnableConfirmation(
             .setTitle("Turn on app protection")
             .setSubtitle("Touch your fingerprint sensor to confirm.")
             .setAllowedAuthenticators(authenticator)
+            .setNegativeButtonText("Cancel")
             .build()
         prompt.authenticate(promptInfo)
     } catch (_: Exception) {
@@ -246,14 +247,20 @@ private fun NivaraApp() {
         }
         scope.launch {
             try {
-                val savedData = withContext(Dispatchers.IO) {
+                val savedProfile = withContext(Dispatchers.IO) {
                     store.saveProfile(updated, initialCycle)
-                    Triple(store.readAll(), store.readCycles(), store.readSymptoms())
+                    store.readProfile()
                 }
-                wellness = savedData.first
-                cycles = savedData.second
-                symptoms = savedData.third
-                profile = updated
+                check(savedProfile == updated) { "The profile could not be verified after saving." }
+                // Do not re-read unrelated health records after saving the profile.
+                // A failure in an unrelated read must never send first-time users
+                // back to setup after their profile has already been written.
+                if (initialCycle != null && cycles.none {
+                    it.event == "start" && it.date == initialCycle.date
+                }) {
+                    cycles = (cycles + initialCycle).sortedByDescending { it.date }
+                }
+                profile = savedProfile
                 if (updated.remindersEnabled) {
                     context.getSharedPreferences("nivara_reminder_preferences", android.content.Context.MODE_PRIVATE)
                         .edit().putBoolean("period_reminder_enabled", true)
