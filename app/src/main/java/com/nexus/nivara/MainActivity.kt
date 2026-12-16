@@ -265,11 +265,12 @@ private fun NivaraApp() {
         }
         scope.launch {
             try {
-                val savedProfile = withContext(Dispatchers.IO) {
+                // Save once to encrypted storage. Do not immediately reopen the
+                // encrypted file during first-run setup; the successful atomic write
+                // is the save confirmation and the UI can continue safely.
+                withContext(Dispatchers.IO) {
                     store.saveProfile(updated, initialCycle)
-                    store.readProfile()
                 }
-                check(savedProfile == updated) { "The profile could not be verified after saving." }
                 // Do not re-read unrelated health records after saving the profile.
                 // A failure in an unrelated read must never send first-time users
                 // back to setup after their profile has already been written.
@@ -303,8 +304,8 @@ private fun NivaraApp() {
                     updateScheduledPeriodReminder(cycles, updated)
                 }
                 runCatching { NivaraSoundEffects.playConfirmation() }
-            } catch (_: Exception) {
-                notice = "We couldn't save your changes. Please try again."
+            } catch (_: Throwable) {
+                notice = "Your profile could not be saved. Please try again. Your existing information has not been intentionally changed."
             } finally {
                 savingProfile = false
             }
@@ -1432,17 +1433,16 @@ private fun ProfileSetupScreen(
                 reminderDays = it.substringBefore(" ").toInt()
             }
             Text("Preferred reminder time")
-            ChoiceRow(timeOptions, reminderTime) { reminderTime = it }
-            Text("Selected time: \$reminderTime")
-            OutlinedButton(
-                onClick = {
-                    val selected = parseReminderTime(reminderTime)
+            ChoiceRow(timeOptions + "Custom time", reminderTime) { selected ->
+                if (selected == "Custom time") {
+                    val current = parseReminderTime(reminderTime)
                     TimePickerDialog(context, { _, hour, minute ->
                         reminderTime = formatReminderTime(hour, minute)
-                    }, selected.first, selected.second, false).show()
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("Choose custom time") }
+                    }, current.first, current.second, false).show()
+                } else {
+                    reminderTime = selected
+                }
+            }
         }
     }
     Section("Your privacy and app protection", "Your personal information stays on this phone.") {
@@ -2211,25 +2211,22 @@ private fun SettingsScreen(
                     }
                     if (dailyReminderEnabled) {
                         Text("Reminder time")
-                        ChoiceRow(listOf("8:00 AM", "9:00 AM", "6:00 PM"), dailyReminderTime) { selected ->
-                            dailyReminderTime = selected
-                            notificationPreferences.edit().putString("daily_checkin_time", selected).apply()
-                            val selectedTime = parseReminderTime(selected)
-                            ReminderScheduler.scheduleDailyCheckIn(context, true, selectedTime.first, selectedTime.second)
-                        }
-                        Text("Selected time: \$dailyReminderTime")
-                        OutlinedButton(
-                            onClick = {
-                                val selected = parseReminderTime(dailyReminderTime)
+                        ChoiceRow(listOf("8:00 AM", "9:00 AM", "6:00 PM", "Custom time"), dailyReminderTime) { selected ->
+                            if (selected == "Custom time") {
+                                val current = parseReminderTime(dailyReminderTime)
                                 TimePickerDialog(context, { _, hour, minute ->
                                     val customTime = formatReminderTime(hour, minute)
                                     dailyReminderTime = customTime
                                     notificationPreferences.edit().putString("daily_checkin_time", customTime).apply()
                                     ReminderScheduler.scheduleDailyCheckIn(context, true, hour, minute)
-                                }, selected.first, selected.second, false).show()
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text("Choose custom time") }
+                                }, current.first, current.second, false).show()
+                            } else {
+                                dailyReminderTime = selected
+                                notificationPreferences.edit().putString("daily_checkin_time", selected).apply()
+                                val selectedTime = parseReminderTime(selected)
+                                ReminderScheduler.scheduleDailyCheckIn(context, true, selectedTime.first, selectedTime.second)
+                            }
+                        }
                     }
                 }
             },
