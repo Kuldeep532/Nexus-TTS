@@ -371,7 +371,7 @@ private fun NivaraApp() {
                                 saving = true
                                 scope.launch {
                                     try {
-                                        withContext(Dispatchers.IO) { store.save(entry.copy(notes = entry.notes.ifBlank { OfflineMessageTemplates.dailyCheckIn(entry.mood, entry.energy, entry.sleepHours) })) }
+                                        withContext(Dispatchers.IO) { store.save(entry.copy(notes = OfflineMessageTemplates.withDescription(OfflineMessageTemplates.dailyCheckIn(entry.mood, entry.energy, entry.sleepHours), entry.notes))) }
                                         refresh(); notice = "Your check-in is saved."
                                     } catch (_: Exception) { notice = "Your check-in was not saved. Please try again." }
                                     finally { saving = false }
@@ -382,7 +382,7 @@ private fun NivaraApp() {
                             saving = true
                             scope.launch {
                                 try {
-                                    withContext(Dispatchers.IO) { store.saveCycle(record.copy(notes = record.notes.ifBlank { OfflineMessageTemplates.cycle(record.event) })) }
+                                    withContext(Dispatchers.IO) { store.saveCycle(record.copy(notes = OfflineMessageTemplates.withDescription(OfflineMessageTemplates.cycle(record.event), record.notes))) }
                                     refresh(); notice = "Your period record is saved."
                                 } catch (_: Exception) { notice = "Your period record was not saved. Please try again." }
                                 finally { saving = false }
@@ -399,7 +399,7 @@ private fun NivaraApp() {
                             saving = true
                             scope.launch {
                                 try {
-                                    withContext(Dispatchers.IO) { store.saveSymptoms(record.copy(notes = record.notes.ifBlank { OfflineMessageTemplates.symptoms(record.symptoms, record.severity) })) }
+                                    withContext(Dispatchers.IO) { store.saveSymptoms(record.copy(notes = OfflineMessageTemplates.withDescription(OfflineMessageTemplates.symptoms(record.symptoms, record.severity), record.notes))) }
                                     refresh(); notice = "Your symptom is saved."
                                 } catch (_: Exception) { notice = "Your symptom was not saved. Please try again." }
                                 finally { saving = false }
