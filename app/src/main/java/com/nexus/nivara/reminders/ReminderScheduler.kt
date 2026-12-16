@@ -143,14 +143,23 @@ object ReminderScheduler {
         )
     }
 
-    fun sendTestNotification(context: Context): Boolean {
+    fun sendTestNotification(
+        context: Context,
+        stageLabel: String = "Notification delivery",
+        notificationId: Int = REQUEST_CODE + 2
+    ): Boolean {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED
         ) return false
         val notificationManager = NotificationManagerCompat.from(context)
         if (!notificationManager.areNotificationsEnabled()) return false
-        return showPrivateNotification(context, testNotification = true)
+        return showPrivateNotification(
+            context,
+            testNotification = true,
+            testLabel = stageLabel,
+            testNotificationId = notificationId
+        )
     }
 
     internal fun showPrivateNotification(context: Context) {
@@ -164,7 +173,9 @@ object ReminderScheduler {
     private fun showPrivateNotification(
         context: Context,
         testNotification: Boolean,
-        dailyCheckIn: Boolean = false
+        dailyCheckIn: Boolean = false,
+        testLabel: String? = null,
+        testNotificationId: Int = REQUEST_CODE + 2
     ): Boolean {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
@@ -212,14 +223,14 @@ object ReminderScheduler {
             .setContentIntent(openAppPendingIntent)
             .setContentTitle(
                 when {
-                    testNotification -> "Nivara test notification"
+                    testNotification -> "Nivara test: " + (testLabel ?: "Notification delivery")
                     dailyCheckIn -> "A gentle daily check-in"
                     else -> "Nivara reminder"
                 }
             )
             .setContentText(
                 when {
-                    testNotification -> "This is a test message. Your notification settings are working."
+                    testNotification -> "Testing step complete. " + (testLabel ?: "Notification delivery") + " is working."
                     dailyCheckIn -> "Take a moment to record how you are feeling in Nivara."
                     else -> "Open Nivara to view the private reminder you set."
                 }
@@ -231,7 +242,7 @@ object ReminderScheduler {
         try {
             NotificationManagerCompat.from(context).notify(
                 when {
-                    testNotification -> REQUEST_CODE + 2
+                    testNotification -> testNotificationId
                     dailyCheckIn -> DAILY_REQUEST_CODE
                     else -> REQUEST_CODE
                 },
