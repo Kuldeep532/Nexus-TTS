@@ -127,7 +127,7 @@ fun PregnancyScreen(profile: UserProfile?) {
         }
 
         Text("Prepare for your next antenatal visit", style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.semantics { heading() })
+            )
         Text("A simple checklist. Your clinician's advice and your MCP card take priority.")
         appointmentPreparationItems.forEachIndexed { index, item ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -150,19 +150,19 @@ fun PregnancyScreen(profile: UserProfile?) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Warning signs: seek urgent medical help",
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.semantics { heading() })
+                    )
                 Text("Do not wait for an app reminder if you have vaginal bleeding, fluid leaking, severe or persistent abdominal pain, severe headache or blurred vision, sudden swelling of the face or hands, fever, difficulty breathing, fainting, or a change or reduction in your baby's usual movements once movements have become established.")
                 Text("Contact your maternity team or go to the nearest appropriate health facility promptly. For an immediate emergency in India, call 112.")
             }
         }
 
         Text("Pregnancy health questions", style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.semantics { heading() })
+            )
         pregnancyGuideTopics.forEachIndexed { index, topic ->
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(topic.question, style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.semantics { heading() })
+                        )
                     TextButton(onClick = { expandedTopic = if (expandedTopic == index) -1 else index },
                         modifier = Modifier.fillMaxWidth()) {
                         Text(if (expandedTopic == index) "Hide answer" else "Read answer")
@@ -178,7 +178,7 @@ fun PregnancyScreen(profile: UserProfile?) {
         }
 
         Text("About this information", style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.semantics { heading() })
+            )
         Text("")
         Text("Nivara does not diagnose, prescribe, predict pregnancy outcomes or replace antenatal care. Guidance may change; follow your local clinician and current government health guidance.")
     }
