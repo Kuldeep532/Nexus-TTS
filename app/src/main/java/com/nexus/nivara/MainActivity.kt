@@ -1128,7 +1128,6 @@ private fun SettingsScreen(
     var backupMessage by remember { mutableStateOf("") }
     var confirmImport by remember { mutableStateOf(false) }
     var soundEnabled by remember { mutableStateOf(NivaraSoundEffects.isEnabled(context)) }
-    var notificationTestMessage by remember { mutableStateOf("") }
     var testingRunning by remember { mutableStateOf(false) }
     var testingProgress by remember { mutableIntStateOf(0) }
     var testingMessage by remember { mutableStateOf("") }
@@ -1161,10 +1160,10 @@ private fun SettingsScreen(
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        notificationTestMessage = when {
-            !granted -> "Notifications are not allowed. You can enable them in your phone settings."
-            ReminderScheduler.sendTestNotification(context) -> "A test notification was sent. Check your notification shade."
-            else -> "Nivara could not send the test notification. Check the app's notification settings."
+        testingMessage = if (granted) {
+            "Notifications are allowed. Select Run all tests again."
+        } else {
+            "Notifications are not allowed. Enable them in your phone settings, then try again."
         }
     }
 
@@ -1381,7 +1380,7 @@ private fun SettingsScreen(
             "Final notification delivery check"
         )
         Section("Testing mode", "These tools appear only in testing builds. They do not change your saved health records.") {
-            Text("Run the reminder rehearsal to receive seven labelled test notifications over about six minutes. Keep Nivara open and allow notifications during the test.")
+            Text("Run the reminder rehearsal to receive seven labelled test notifications over about five minutes. Keep Nivara open and allow notifications during the test.")
             OutlinedButton(
                 onClick = {
                     if (Build.VERSION.SDK_INT >= 33 &&
