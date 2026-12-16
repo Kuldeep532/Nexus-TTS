@@ -278,19 +278,29 @@ private fun NivaraApp() {
                     cycles = (cycles + initialCycle).sortedByDescending { it.date }
                 }
                 profile = updated
-                if (updated.remindersEnabled) {
-                    context.getSharedPreferences("nivara_reminder_preferences", android.content.Context.MODE_PRIVATE)
-                        .edit().putBoolean("period_reminder_enabled", true)
-                        .putInt("period_reminder_days", updated.reminderDaysBefore).apply()
-                } else {
-                    ReminderScheduler.cancel(context)
-                    context.getSharedPreferences("nivara_reminder_preferences", android.content.Context.MODE_PRIVATE)
-                        .edit().putBoolean("period_reminder_enabled", false).apply()
-                }
-                runCatching { updateScheduledPeriodReminder(cycles, updated) }
+                // Complete the profile flow as soon as the encrypted save is verified.
+                // Optional reminder setup must never keep a saved profile on the setup screen.
                 screen = if (isFirstSetup) Screen.HOME else Screen.SETTINGS
                 notice = if (isFirstSetup) "Your profile is ready. Welcome to Nivara."
                     else "Your changes have been saved."
+                runCatching {
+                    val reminderPreferences = context.getSharedPreferences(
+                        "nivara_reminder_preferences",
+                        android.content.Context.MODE_PRIVATE
+                    )
+                    if (updated.remindersEnabled) {
+                        reminderPreferences.edit()
+                            .putBoolean("period_reminder_enabled", true)
+                            .putInt("period_reminder_days", updated.reminderDaysBefore)
+                            .apply()
+                    } else {
+                        reminderPreferences.edit()
+                            .putBoolean("period_reminder_enabled", false)
+                            .apply()
+                        ReminderScheduler.cancel(context)
+                    }
+                    updateScheduledPeriodReminder(cycles, updated)
+                }
                 runCatching { NivaraSoundEffects.playConfirmation() }
             } catch (_: Exception) {
                 notice = "We couldn't save your changes. Please try again."
