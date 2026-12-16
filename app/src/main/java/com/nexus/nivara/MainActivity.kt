@@ -819,6 +819,20 @@ private fun ProfileSetupScreen(
             modifier = Modifier.fillMaxWidth()
         ) { Text("Fill sample testing profile") }
         Text("Testing only: these sample details are fictional and are not based on a real person. You can edit every field before saving.")
+        OutlinedButton(
+            onClick = {
+                displayName = existing?.displayName.orEmpty()
+                cycleLength = (existing?.usualCycleLength ?: 28).toString()
+                periodLength = (existing?.usualPeriodLength ?: 5).toString()
+                includeLastPeriod = existing?.lastPeriodStart?.isNotBlank() == true
+                lastPeriodStart = existing?.lastPeriodStart?.takeIf { it.isNotBlank() } ?: LocalDate.now().toString()
+                remindersEnabled = existing?.remindersEnabled ?: false
+                reminderDays = existing?.reminderDaysBefore ?: 3
+                reminderTime = existing?.let { formatReminderTime(it.reminderHour, it.reminderMinute) } ?: "9:00 AM"
+                message = "The form has been reset to its previously saved values."
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Restore saved values") }
         OutlinedTextField(
             value = displayName,
             onValueChange = { if (it.length <= 60) displayName = it },
