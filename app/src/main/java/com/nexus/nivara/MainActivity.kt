@@ -2021,6 +2021,7 @@ private fun DatePickerField(label: String, value: String, onDateSelected: (Strin
 private fun Section(
     title: String,
     description: String,
+    isHeading: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val shortDescription = description.takeUnless {
@@ -2035,7 +2036,12 @@ private fun Section(
             it.contains("TalkBack", ignoreCase = true)
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        Text(
+            title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            modifier = if (isHeading) Modifier.semantics { heading() } else Modifier
+        )
         if (!shortDescription.isNullOrBlank()) {
             Text(
                 shortDescription,
