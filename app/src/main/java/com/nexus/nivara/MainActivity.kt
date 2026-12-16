@@ -73,7 +73,7 @@ private val DarkColors = darkColorScheme(
 
 private enum class Screen(val title: String) {
     PROFILE_SETUP("Set up your profile"), PROFILE("Your profile"),
-    HOME("Nivara home"), CHECK_IN("Daily check-in"), CYCLE("Cycle tracking"),
+    HOME("Nivara home"), HEALTH_GUIDE("Health guide"), PREGNANCY("Pregnancy support"), RECORDS("Records"), CHECK_IN("Daily check-in"),
     SYMPTOMS("Symptoms"), CALENDAR("Cycle calendar"), CYCLE_GUIDE("Cycle guide"), JOURNAL("Private journal"),
     REMINDERS("Reminders"), REPORTS("Reports"), SETTINGS("Settings"), JOURNAL_EDIT("Edit journal entry"),
     PRIVACY_POLICY("Privacy Policy"), TERMS_AND_CONDITIONS("Terms and Conditions"), ABOUT("About Nivara")
@@ -117,18 +117,7 @@ private fun NivaraApp() {
     var notice by remember { mutableStateOf("") }
 
     fun updateScheduledPeriodReminder(records: List<CycleRecord>, userProfile: UserProfile?) {
-        if (userProfile?.remindersEnabled != true) {
-            ReminderScheduler.cancel(context)
-            return
-        }
-        val starts = records.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }
-        val predicted = CycleCalculator.forecast(starts, userProfile.usualCycleLength)?.nextPeriodStart
-        val reminderDate = predicted?.minusDays(userProfile.reminderDaysBefore.toLong())
-        if (reminderDate != null && reminderDate.isAfter(LocalDate.now())) {
-            ReminderScheduler.schedule(context, reminderDate, userProfile.reminderHour, userProfile.reminderMinute)
-        } else {
-            ReminderScheduler.cancel(context)
-        }
+        ReminderScheduler.updatePeriodReminder(context, records, userProfile)
     }
 
     fun refresh() {
@@ -208,6 +197,8 @@ private fun NivaraApp() {
     BackHandler(enabled = !locked && profile != null && screen != Screen.HOME && screen != Screen.PROFILE_SETUP) {
         when (screen) {
             Screen.JOURNAL_EDIT -> { screen = Screen.JOURNAL; editingEntry = null }
+            Screen.HEALTH_GUIDE -> screen = Screen.HOME
+            Screen.PREGNANCY -> screen = Screen.RECORDS
             Screen.PROFILE, Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT -> screen = Screen.SETTINGS
             else -> screen = Screen.HOME
         }
@@ -219,7 +210,38 @@ private fun NivaraApp() {
             Box(Modifier.fillMaxSize()) {
             Scaffold(
                 modifier = if (locked) Modifier.clearAndSetSemantics {} else Modifier,
-                containerColor = MaterialTheme.colorScheme.background
+                containerColor = MaterialTheme.colorScheme.background,
+                bottomBar = {
+                    if (profile != null && !loading && !locked && screen != Screen.PROFILE_SETUP) {
+                        val recordsSelected = screen in setOf(
+                            Screen.RECORDS, Screen.CHECK_IN, Screen.CYCLE, Screen.SYMPTOMS,
+                            Screen.CALENDAR, Screen.CYCLE_GUIDE, Screen.JOURNAL,
+                            Screen.JOURNAL_EDIT, Screen.REMINDERS, Screen.REPORTS, Screen.PREGNANCY
+                        )
+                        NavigationBar {
+                            NavigationBarItem(
+                                selected = screen == Screen.HOME || screen == Screen.HEALTH_GUIDE,
+                                onClick = { screen = Screen.HOME; notice = "" },
+                                icon = {},
+                                label = { Text("Home") }
+                            )
+                            NavigationBarItem(
+                                selected = recordsSelected,
+                                onClick = { screen = Screen.RECORDS; notice = "" },
+                                icon = {},
+                                label = { Text("Records") }
+                            )
+                            NavigationBarItem(
+                                selected = screen == Screen.SETTINGS || screen == Screen.PROFILE ||
+                                    screen == Screen.PRIVACY_POLICY || screen == Screen.TERMS_AND_CONDITIONS ||
+                                    screen == Screen.ABOUT,
+                                onClick = { screen = Screen.SETTINGS; notice = "" },
+                                icon = {},
+                                label = { Text("Settings") }
+                            )
+                        }
+                    }
+                }
             ) { padding ->
                 Column(
                     Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
@@ -229,6 +251,8 @@ private fun NivaraApp() {
                     if (screen != Screen.HOME && screen != Screen.PROFILE_SETUP) TextButton(onClick = { NivaraSoundEffects.playClick(); 
                         when (screen) {
                             Screen.JOURNAL_EDIT -> { screen = Screen.JOURNAL; editingEntry = null }
+                            Screen.HEALTH_GUIDE -> screen = Screen.HOME
+                            Screen.PREGNANCY -> screen = Screen.RECORDS
                             Screen.PROFILE, Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT -> screen = Screen.SETTINGS
                             else -> screen = Screen.HOME
                         }
@@ -236,14 +260,18 @@ private fun NivaraApp() {
                     }) {
                         Text(when (screen) {
                             Screen.JOURNAL_EDIT -> "Back to journal"
+                            Screen.PREGNANCY -> "Back to records"
                             Screen.PROFILE, Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT -> "Back to settings"
                             else -> "Back to home"
                         })
                     }
-                    Text("NIVARA", color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                    Text(screen.title, style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+                    Text(
+                        if (screen == Screen.HOME) "Nivara" else screen.title,
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.semantics { heading() }
+                    )
                     if (loading) {
                         CircularProgressIndicator()
                         Text("Opening your private information.")
@@ -253,6 +281,15 @@ private fun NivaraApp() {
                             firstRun = screen == Screen.PROFILE_SETUP,
                             onSave = { persistProfile(it) }
                         )
+                        Screen.RECORDS -> RecordsScreen(
+                            wellness = wellness,
+                            cycles = cycles,
+                            symptoms = symptoms,
+                            pregnancyModeEnabled = profile?.pregnancyModeEnabled == true,
+                            onOpen = { screen = it; notice = "" }
+                        )
+                        Screen.HEALTH_GUIDE -> HealthGuideScreen()
+                        Screen.PREGNANCY -> PregnancyScreen(profile)
                         Screen.HOME -> HomeScreen(
                             profileName = profile?.displayName.orEmpty(),
                             onOpen = { screen = it; notice = "" },
@@ -273,7 +310,7 @@ private fun NivaraApp() {
                                 }
                             }
                         )
-                        Screen.CYCLE -> CycleScreen(cycles, profile?.usualCycleLength, saving, { record ->
+                        Screen.CYCLE -> CycleScreen(cycles, profile?.usualCycleLength, profile?.pregnancyModeEnabled == true, saving, { record ->
                             saving = true
                             scope.launch {
                                 try {
@@ -352,6 +389,7 @@ private fun NivaraApp() {
                         Screen.SETTINGS -> SettingsScreen(
                             profile = profile,
                             onEditProfile = { screen = Screen.PROFILE },
+                            onProfileUpdate = { persistProfile(it) },
                             onOpenInfo = { screen = it },
                             theme = theme,
                             onTheme = { theme = it; preferences.edit().putString("theme", it).apply() },
@@ -388,22 +426,41 @@ private fun NivaraApp() {
 }
 
 @Composable
-private fun HomeScreen(profileName: String, onOpen: (Screen) -> Unit, today: WellnessEntry?, lastPeriod: CycleRecord?) {
-    Section("Welcome, " + profileName, "A private women's wellness companion designed to be used with a screen reader.") {
-        Text(if (today == null) "You have not added today's check-in." else "Today's check-in is saved.")
-        if (today != null) Text("Water servings recorded today: " + today.waterServings)
-        Text(if (lastPeriod == null) "No period start has been recorded yet." else "Your latest recorded period start is " + formatDate(lastPeriod.date) + ".")
+private fun RecordsScreen(
+    wellness: List<WellnessEntry>,
+    cycles: List<CycleRecord>,
+    symptoms: List<SymptomRecord>,
+    pregnancyModeEnabled: Boolean,
+    onOpen: (Screen) -> Unit
+) {
+    Section("Your records", "Review the information saved privately on this phone.") {
+        Text("Daily check-ins: ${wellness.size}")
+        Text("Journal entries: ${wellness.count { it.notes.isNotBlank() }}")
+        Text("Cycle records: ${cycles.size}")
+        Text("Symptom records: ${symptoms.size}")
     }
-    Text("Choose a feature. Each feature opens on its own screen.", style = MaterialTheme.typography.bodyLarge)
-    FeatureButton("Daily check-in", "Record mood, energy, sleep, water servings and personal notes.", Screen.CHECK_IN, onOpen)
-    FeatureButton("Cycle tracking", "Record period dates, spotting and view simple calendar estimates.", Screen.CYCLE, onOpen)
-    FeatureButton("Symptoms", "Record symptoms and their severity.", Screen.SYMPTOMS, onOpen)
-    FeatureButton("Calendar", "Review your recorded cycle and symptom dates.", Screen.CALENDAR, onOpen)
-    FeatureButton("Cycle guide", "Read simple information about cycle tracking and estimates.", Screen.CYCLE_GUIDE, onOpen)
-    FeatureButton("Journal", "Read your private daily notes.", Screen.JOURNAL, onOpen)
-    FeatureButton("Reminders", "Set a private reminder before your estimated next period.", Screen.REMINDERS, onOpen)
-    FeatureButton("Reports", "Review summaries of information you have recorded.", Screen.REPORTS, onOpen)
-    FeatureButton("Settings", "Appearance, privacy and accessibility information.", Screen.SETTINGS, onOpen)
+    FeatureButton("Journal", "Read and update your private notes.", Screen.JOURNAL, onOpen)
+    FeatureButton("Cycle tracking", "Review period dates and spotting records.", Screen.CYCLE, onOpen)
+    FeatureButton("Symptoms", "Review saved symptom records.", Screen.SYMPTOMS, onOpen)
+    FeatureButton("Calendar", "View recorded dates in the calendar.", Screen.CALENDAR, onOpen)
+    FeatureButton("Reports", "See summaries of your saved information.", Screen.REPORTS, onOpen)
+    FeatureButton("Cycle guide", "Read information about cycle records and estimates.", Screen.CYCLE_GUIDE, onOpen)
+    FeatureButton("Reminders", "Manage private reminders.", Screen.REMINDERS, onOpen)
+    if (pregnancyModeEnabled) {
+        FeatureButton("Pregnancy support", "View your approximate pregnancy timeline and offline care guide.", Screen.PREGNANCY, onOpen)
+    }
+}
+
+@Composable
+private fun HomeScreen(profileName: String, onOpen: (Screen) -> Unit, today: WellnessEntry?, lastPeriod: CycleRecord?) {
+    Section("Welcome, " + profileName, "Your private wellness space. Your personal records stay on this phone.") {
+        Text(if (today == null) "Your daily check-in is ready when you are." else "Today's check-in is saved.")
+        Text(if (lastPeriod == null) "Start by recording a period date whenever you are ready." else "Latest recorded period start: " + formatDate(lastPeriod.date) + ".")
+    }
+    FeatureButton("Daily check-in", "Record mood, energy, sleep and personal notes.", Screen.CHECK_IN, onOpen)
+    FeatureButton("Health guide", "Read trusted health answers that are available offline.", Screen.HEALTH_GUIDE, onOpen)
+    FeatureButton("Cycle tracking", "Record period dates and view approximate calendar estimates.", Screen.CYCLE, onOpen)
+    Text("More records and tools are available in the Records tab.", style = MaterialTheme.typography.bodyMedium)
 }
 
 @Composable
@@ -452,7 +509,7 @@ private fun CheckInScreen(existing: WellnessEntry?, saving: Boolean, onSave: (We
 }
 
 @Composable
-private fun CycleScreen(records: List<CycleRecord>, usualCycleLength: Int?, saving: Boolean, onSave: (CycleRecord) -> Unit, onDelete: (CycleRecord) -> Unit) {
+private fun CycleScreen(records: List<CycleRecord>, usualCycleLength: Int?, pregnancyModeEnabled: Boolean, saving: Boolean, onSave: (CycleRecord) -> Unit, onDelete: (CycleRecord) -> Unit) {
     var date by remember { mutableStateOf(LocalDate.now().toString()) }
     val existingCycleRecord = records.firstOrNull { it.date == date }
     var flow by remember(date, records) { mutableStateOf(existingCycleRecord?.flow ?: "Medium") }
@@ -462,7 +519,7 @@ private fun CycleScreen(records: List<CycleRecord>, usualCycleLength: Int?, savi
     var notes by remember(date, records) { mutableStateOf(existingCycleRecord?.notes ?: "") }
     var error by remember { mutableStateOf("") }
     val starts = records.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }
-    val forecast = CycleCalculator.forecast(starts, usualCycleLength)
+    val forecast = if (pregnancyModeEnabled) null else CycleCalculator.forecast(starts, usualCycleLength)
     val estimate = forecast?.nextPeriodStart
     Section("Cycle tracking", "Record period dates. Estimates use only dates you enter and may not match your body's pattern.") {
         Text("Choose a date using the accessible date picker.")
@@ -497,15 +554,22 @@ private fun CycleScreen(records: List<CycleRecord>, usualCycleLength: Int?, savi
             else onSave(CycleRecord(date, "spotting", "Spotting", notes.trim()))
         }, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text("Record spotting") }
     }
-    Section("Your cycle estimate", "A simple calendar estimate only. It is not medical advice or contraception guidance.") {
-        if (estimate == null) Text("Add your last period start date to see an estimated next start date. Nivara uses your usual cycle length until enough recorded dates are available.")
-        else {
-            Text("Estimated next period start: " + formatDate(estimate),
-                style = MaterialTheme.typography.titleMedium)
-            Text("Estimated ovulation date: " + formatDate(forecast!!.ovulationDate))
-            Text("Estimated fertile window: " + formatDate(forecast.fertileWindowStart) + " to " + formatDate(forecast.fertileWindowEnd))
-            Text("These dates are approximate calendar estimates only. They must never be used as contraception or to make medical decisions.")
-            Text("The estimate uses the median gap between recent recorded period starts. Cycles can naturally vary.")
+    if (pregnancyModeEnabled) {
+        Section("Cycle estimates paused", "Pregnancy Mode is active.") {
+            Text("Next-period, ovulation and fertile-window estimates are hidden while Pregnancy Mode is on. Your previously saved cycle records remain available.")
+            Text("When you end Pregnancy Mode, period reminders stay off. You can decide later whether to turn them on again.")
+        }
+    } else {
+        Section("Your cycle estimate", "A simple calendar estimate only. It is not medical advice or contraception guidance.") {
+            if (estimate == null) Text("Add your last period start date to see an estimated next start date. Nivara uses your usual cycle length until enough recorded dates are available.")
+            else {
+                Text("Estimated next period start: " + formatDate(estimate),
+                    style = MaterialTheme.typography.titleMedium)
+                Text("Estimated ovulation date: " + formatDate(forecast!!.ovulationDate))
+                Text("Estimated fertile window: " + formatDate(forecast.fertileWindowStart) + " to " + formatDate(forecast.fertileWindowEnd))
+                Text("These dates are approximate calendar estimates only. They must never be used as contraception or to make medical decisions.")
+                Text("The estimate uses the median gap between recent recorded period starts. Cycles can naturally vary.")
+            }
         }
     }
     Section("Cycle and spotting records", "Most recent records appear first. You can record spotting separately from period flow.") {
@@ -804,21 +868,23 @@ private fun ProfileSetupScreen(
         if (firstRun) "This one-time setup is required before using Nivara. Your information is encrypted and stays on this phone."
         else "Update the information Nivara uses for your personal cycle estimates and reminders."
     ) {
-        OutlinedButton(
-            onClick = {
-                displayName = "Nivara Demo"
-                cycleLength = "29"
-                periodLength = "5"
-                includeLastPeriod = true
-                lastPeriodStart = LocalDate.now().minusDays(29).toString()
-                remindersEnabled = false
-                reminderDays = 3
-                reminderTime = "9:00 AM"
-                message = "Fictional testing values are filled in. Review and edit every field before saving."
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Fill sample testing profile") }
-        Text("Testing only: these sample details are fictional and are not based on a real person. You can edit every field before saving.")
+        if (BuildConfig.DEBUG) {
+            OutlinedButton(
+                onClick = {
+                    displayName = "Nivara Demo"
+                    cycleLength = "29"
+                    periodLength = "5"
+                    includeLastPeriod = true
+                    lastPeriodStart = LocalDate.now().minusDays(29).toString()
+                    remindersEnabled = false
+                    reminderDays = 3
+                    reminderTime = "9:00 AM"
+                    message = "Fictional testing values are filled in. Review and edit every field before saving."
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Fill sample testing profile") }
+            Text("Testing only: these sample details are fictional and are not based on a real person. You can edit every field before saving.")
+        }
         OutlinedButton(
             onClick = {
                 displayName = existing?.displayName.orEmpty()
@@ -943,7 +1009,7 @@ private fun RemindersScreen(
     var daysBefore by remember(profile) { mutableStateOf(profile.reminderDaysBefore) }
     var message by remember { mutableStateOf("") }
     val starts = cycles.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }
-    val forecast = CycleCalculator.forecast(starts, profile.usualCycleLength)
+    val forecast = if (profile.pregnancyModeEnabled) null else CycleCalculator.forecast(starts, profile.usualCycleLength)
     val predictedPeriod = forecast?.nextPeriodStart
 
     val scheduleReminder: () -> Unit = {
@@ -966,7 +1032,9 @@ private fun RemindersScreen(
     }
 
     Section("Period reminder", "Nivara can show a private notification before your estimated next period. The notification will not mention period information on your lock screen.") {
-        if (predictedPeriod == null) {
+        if (profile.pregnancyModeEnabled) {
+            Text("Period reminders are paused while Pregnancy Mode is active. Existing cycle records remain saved. End Pregnancy Mode in Settings when you are ready; reminders will stay off until you turn them on again.")
+        } else if (predictedPeriod == null) {
             Text("Add your last period start date in Your Profile or Cycle Tracking to begin an estimate.")
         } else {
             Text("Estimated next period date: " + formatDate(predictedPeriod))
@@ -986,7 +1054,7 @@ private fun RemindersScreen(
                 Text(if (profile.remindersEnabled) "Update period reminder" else "Turn on period reminder")
             }
         }
-        if (profile.remindersEnabled) {
+        if (!profile.pregnancyModeEnabled && profile.remindersEnabled) {
             if (predictedPeriod != null) {
                 Text("A reminder is enabled. Nivara recalculates its date when your cycle records or profile settings change.")
             } else {
@@ -1002,7 +1070,7 @@ private fun RemindersScreen(
     Section("Privacy and delivery", "Reminders are scheduled on this phone. No account, internet connection or health-data upload is used.") {
         Text("Notifications use a general message so private health information is not shown on the lock screen.")
         Text("Android may delay reminders because of battery-saving settings. Allow notifications for Nivara if you want to receive them.")
-        Text("The reminder is based on an approximate calendar estimate and may not match your actual cycle.")
+        Text("The reminder is based on an approximate calendar estimate and may not match your actual cycle. Period reminders are suspended during Pregnancy Mode.")
     }
 }
 
@@ -1046,6 +1114,7 @@ private fun ReportsScreen(wellness: List<WellnessEntry>, cycles: List<CycleRecor
 private fun SettingsScreen(
     profile: UserProfile?,
     onEditProfile: () -> Unit,
+    onProfileUpdate: (UserProfile) -> Unit,
     onOpenInfo: (Screen) -> Unit,
     theme: String,
     onTheme: (String) -> Unit,
@@ -1058,6 +1127,14 @@ private fun SettingsScreen(
     var pin by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
     var lockMessage by remember { mutableStateOf("") }
+    var showLockDialog by remember { mutableStateOf(false) }
+    var showAppearanceDialog by remember { mutableStateOf(false) }
+    var showReminderDialog by remember { mutableStateOf(false) }
+    var showBackupDialog by remember { mutableStateOf(false) }
+    var showPregnancyDialog by remember { mutableStateOf(false) }
+    var pregnancyStartInput by remember { mutableStateOf(profile?.pregnancyStartDate.orEmpty()) }
+    var pregnancyMessage by remember { mutableStateOf("") }
+    var showSoundDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var backupPassword by remember { mutableStateOf("") }
@@ -1065,6 +1142,41 @@ private fun SettingsScreen(
     var backupMessage by remember { mutableStateOf("") }
     var confirmImport by remember { mutableStateOf(false) }
     var soundEnabled by remember { mutableStateOf(NivaraSoundEffects.isEnabled(context)) }
+    var notificationTestMessage by remember { mutableStateOf("") }
+    val notificationPreferences = remember {
+        context.getSharedPreferences("nivara_notification_preferences", android.content.Context.MODE_PRIVATE)
+    }
+    var dailyReminderEnabled by remember {
+        mutableStateOf(notificationPreferences.getBoolean("daily_checkin_enabled", false))
+    }
+    var dailyReminderTime by remember {
+        mutableStateOf(notificationPreferences.getString("daily_checkin_time", "9:00 AM") ?: "9:00 AM")
+    }
+    val dailyReminderPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            val selectedTime = when (dailyReminderTime) {
+                "8:00 AM" -> 8 to 0
+                "6:00 PM" -> 18 to 0
+                else -> 9 to 0
+            }
+            dailyReminderEnabled = true
+            ReminderScheduler.scheduleDailyCheckIn(context, true, selectedTime.first, selectedTime.second)
+        } else {
+            dailyReminderEnabled = false
+            notificationPreferences.edit().putBoolean("daily_checkin_enabled", false).apply()
+        }
+    }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        notificationTestMessage = when {
+            !granted -> "Notifications are not allowed. You can enable them in your phone settings."
+            ReminderScheduler.sendTestNotification(context) -> "A test notification was sent. Check your notification shade."
+            else -> "Nivara could not send the test notification. Check the app's notification settings."
+        }
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream")
@@ -1145,131 +1257,376 @@ private fun SettingsScreen(
         }
         Button(onClick = onEditProfile, modifier = Modifier.fillMaxWidth()) { Text("Edit your profile") }
     }
+    Section("Pregnancy support", "Optional pregnancy tools. This pauses period predictions and period reminders during pregnancy. Existing cycle records are kept. You end the mode manually; period reminders are not automatically restarted.") {
+        Text(if (profile?.pregnancyModeEnabled == true) "Pregnancy mode is on. Period reminders are paused." else "Pregnancy mode is off.")
+        OutlinedButton(onClick = {
+            pregnancyStartInput = profile?.pregnancyStartDate.orEmpty()
+            pregnancyMessage = ""
+            showPregnancyDialog = true
+        }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (profile?.pregnancyModeEnabled == true) "Manage pregnancy mode" else "Set up pregnancy mode")
+        }
+        if (profile?.pregnancyModeEnabled == true) {
+            OutlinedButton(onClick = { onOpenInfo(Screen.PREGNANCY) }, modifier = Modifier.fillMaxWidth()) {
+                Text("Open pregnancy support")
+            }
+        }
+    }
+    if (showPregnancyDialog) {
+        AlertDialog(
+            onDismissRequest = { showPregnancyDialog = false; pregnancyMessage = "" },
+            title = { Text("Pregnancy mode") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (profile?.pregnancyModeEnabled == true) {
+                        Text("Period predictions and period reminders are paused. Your previous cycle records have not been deleted.")
+                        Text("When you end pregnancy mode, period reminders will remain off. You can choose to turn them on again later.")
+                    } else {
+                        Text("Enter the first day of your last menstrual period. Use YYYY-MM-DD, for example 2026-01-15. Nivara will calculate an approximate timeline and pause period reminders.")
+                        OutlinedTextField(
+                            value = pregnancyStartInput,
+                            onValueChange = { if (it.length <= 10) pregnancyStartInput = it },
+                            label = { Text("First day of last menstrual period") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    if (pregnancyMessage.isNotBlank()) {
+                        Text(pregnancyMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val current = profile
+                    if (current == null) {
+                        pregnancyMessage = "Set up your profile before enabling pregnancy mode."
+                    } else if (current.pregnancyModeEnabled) {
+                        onProfileUpdate(current.copy(
+                            pregnancyModeEnabled = false,
+                            pregnancyStartDate = "",
+                            remindersEnabled = false
+                        ))
+                        showPregnancyDialog = false
+                    } else {
+                        val parsed = runCatching { LocalDate.parse(pregnancyStartInput) }.getOrNull()
+                        if (parsed == null) {
+                            pregnancyMessage = "Enter a valid date in YYYY-MM-DD format."
+                        } else if (parsed.isAfter(LocalDate.now()) || parsed.isBefore(LocalDate.now().minusDays(300))) {
+                            pregnancyMessage = "Enter a date within the last 300 days, not a future date."
+                        } else {
+                            onProfileUpdate(current.copy(
+                                pregnancyModeEnabled = true,
+                                pregnancyStartDate = parsed.toString()
+                            ))
+                            showPregnancyDialog = false
+                        }
+                    }
+                }) { Text(if (profile?.pregnancyModeEnabled == true) "End pregnancy mode" else "Enable pregnancy mode") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPregnancyDialog = false; pregnancyMessage = "" }) { Text("Cancel") }
+            }
+        )
+    }
     val hasClickSound =
         context.resources.getIdentifier("secure_click", "raw", context.packageName) != 0
     val hasReminderSound =
         context.resources.getIdentifier("gentle_reminder", "raw", context.packageName) != 0
     val hasNotificationSound =
         context.resources.getIdentifier("soft_mar_notification", "raw", context.packageName) != 0
-    Section("Sound effects", "Turn optional app sounds on or off. Nivara remains fully usable when sound files are not installed.") {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text("Enable sound effects", modifier = Modifier.weight(1f))
-            Switch(
-                checked = soundEnabled,
-                onCheckedChange = {
-                    soundEnabled = it
-                    NivaraSoundEffects.setEnabled(context, it)
+    Section("Sound effects", "Control optional sounds without filling the Settings screen.") {
+        Text(if (soundEnabled) "Sound effects are on." else "Sound effects are off.")
+        OutlinedButton(onClick = { showSoundDialog = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("Manage sound effects")
+        }
+    }
+    if (showSoundDialog) {
+        AlertDialog(
+            onDismissRequest = { showSoundDialog = false },
+            title = { Text("Sound effects") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                    ) {
+                        Text("Enable sound effects", modifier = Modifier.weight(1f))
+                        Switch(
+                            checked = soundEnabled,
+                            onCheckedChange = {
+                                soundEnabled = it
+                                NivaraSoundEffects.setEnabled(context, it)
+                            },
+                            modifier = Modifier.semantics {
+                                contentDescription = "Enable or disable Nivara sound effects"
+                                stateDescription = if (soundEnabled) "On" else "Off"
+                            }
+                        )
+                    }
+                    if (hasClickSound) {
+                        OutlinedButton(onClick = { NivaraSoundEffects.playClick() }, enabled = soundEnabled,
+                            modifier = Modifier.fillMaxWidth()) { Text("Preview button sound") }
+                    } else Text("Button sound file is not installed.")
+                    if (hasReminderSound) {
+                        OutlinedButton(onClick = { NivaraSoundEffects.playReminderPreview() }, enabled = soundEnabled,
+                            modifier = Modifier.fillMaxWidth()) { Text("Preview reminder sound") }
+                    } else Text("Reminder sound file is not installed.")
+                    Text(if (hasNotificationSound) "Notification sound file is installed." else "Notification sound file is not installed.")
+                    Text("Android may also control notification sound behaviour in phone settings.")
+                }
+            },
+            confirmButton = { TextButton(onClick = { showSoundDialog = false }) { Text("Done") } }
+        )
+    }
+    if (BuildConfig.DEBUG) {
+        Section("Testing tools", "These checks are included only in testing builds. They are not part of the public app.") {
+            OutlinedButton(
+                onClick = {
+                    if (Build.VERSION.SDK_INT >= 33 &&
+                        ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
+                            != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        notificationTestMessage = if (ReminderScheduler.sendTestNotification(context)) {
+                            "A test notification was sent. Check your notification shade."
+                        } else {
+                            "Nivara could not send the test notification. Check the app's notification settings."
+                        }
+                    }
                 },
-                modifier = Modifier.semantics {
-                    contentDescription = "Enable or disable Nivara sound effects"
-                    stateDescription = if (soundEnabled) "On" else "Off"
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Send test notification") }
+            if (notificationTestMessage.isNotBlank()) {
+                Text(notificationTestMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            }
+        }
+    }
+    Section("Appearance", "Change the app theme without leaving Settings.") {
+        Text(when (theme) { "light" -> "Light theme is selected."; "dark" -> "Dark theme is selected."; else -> "Following your phone's appearance setting." })
+        OutlinedButton(onClick = { showAppearanceDialog = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("Change appearance")
+        }
+    }
+    if (showAppearanceDialog) {
+        AlertDialog(
+            onDismissRequest = { showAppearanceDialog = false },
+            title = { Text("Appearance") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("system" to "Use device setting", "light" to "Light theme", "dark" to "Dark theme")
+                        .forEach { (value, label) ->
+                            OutlinedButton(
+                                onClick = { onTheme(value); showAppearanceDialog = false },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text(if (theme == value) "$label. Selected" else label) }
+                        }
                 }
-            )
-        }
-        if (hasClickSound) {
-            OutlinedButton(onClick = { NivaraSoundEffects.playClick() },
-                enabled = soundEnabled, modifier = Modifier.fillMaxWidth()) {
-                Text("Preview button sound")
-            }
-        } else {
-            Text("Button sound not installed yet. Add secure_click.mp3 to app/src/main/res/raw/.")
-        }
-        if (hasReminderSound) {
-            OutlinedButton(onClick = { NivaraSoundEffects.playReminderPreview() },
-                enabled = soundEnabled, modifier = Modifier.fillMaxWidth()) {
-                Text("Preview gentle reminder sound")
-            }
-        } else {
-            Text("Reminder sound not installed yet. Add gentle_reminder.mp3 to app/src/main/res/raw/.")
-        }
-        Text(
-            if (hasNotificationSound) "Private notification sound is installed."
-            else "Notification sound not installed yet. Add soft_mar_notification.mp3 to app/src/main/res/raw/."
+            },
+            confirmButton = { TextButton(onClick = { showAppearanceDialog = false }) { Text("Close") } }
         )
-        Text("This setting controls sounds inside Nivara and its private reminder notifications. Android may also let you change notification sound behaviour in phone settings.")
     }
-    Section("Appearance", "Choose how the app looks. The default follows your phone setting.") {
-        listOf("system" to "Use device setting", "light" to "Light theme", "dark" to "Dark theme").forEach { (value, label) ->
-            OutlinedButton(onClick = { NivaraSoundEffects.playClick(); onTheme(value) }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (theme == value) label + ". Selected" else label)
+    Section("App lock", "Keep private records protected with an optional six-digit PIN.") {
+        Text(if (lockEnabled) "App lock is on." else "App lock is off.")
+        OutlinedButton(onClick = { showLockDialog = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (lockEnabled) "Manage app lock" else "Set app lock")
+        }
+    }
+    if (showLockDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showLockDialog = false
+                pin = ""; confirmation = ""; lockMessage = ""
+            },
+            title = { Text("App lock") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (lockEnabled) {
+                        Text("Enter your current six-digit PIN to turn off app lock.")
+                        OutlinedTextField(
+                            value = pin,
+                            onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) pin = it },
+                            label = { Text("Current six-digit PIN") },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    } else {
+                        Text("Create a six-digit PIN and confirm it.")
+                        OutlinedTextField(
+                            value = pin,
+                            onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) pin = it },
+                            label = { Text("Create a six-digit PIN") },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = confirmation,
+                            onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) confirmation = it },
+                            label = { Text("Confirm your PIN") },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    if (lockMessage.isNotBlank()) {
+                        Text(lockMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                    }
+                    Text("Keep your PIN somewhere safe. Nivara cannot recover a forgotten PIN.")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (lockEnabled) {
+                        if (pin.length != 6) lockMessage = "Enter all six digits."
+                        else if (onDisablePin(pin.toCharArray())) {
+                            pin = ""; confirmation = ""; lockMessage = ""
+                            showLockDialog = false
+                        } else {
+                            pin = ""; lockMessage = "That PIN is not correct."
+                        }
+                    } else {
+                        if (pin.length != 6) lockMessage = "Your PIN must contain exactly six digits."
+                        else if (pin != confirmation) lockMessage = "The two PIN entries do not match."
+                        else {
+                            onSetPin(pin.toCharArray())
+                            pin = ""; confirmation = ""; lockMessage = ""
+                            showLockDialog = false
+                        }
+                    }
+                }) { Text(if (lockEnabled) "Turn off" else "Enable app lock") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showLockDialog = false
+                    pin = ""; confirmation = ""; lockMessage = ""
+                }) { Text("Cancel") }
             }
-        }
-    }
-    Section("App lock", "Protect your private records with a six-digit PIN. Nivara asks for it when you return to the app.") {
-        if (lockEnabled) {
-            Text("A PIN lock is enabled. Confirm your current PIN before turning it off.")
-            OutlinedTextField(
-                value = pin, onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) pin = it },
-                label = { Text("Current six-digit PIN") }, singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedButton(onClick = { NivaraSoundEffects.playClick(); 
-                if (pin.length != 6) lockMessage = "Enter all six digits."
-                else if (onDisablePin(pin.toCharArray())) {
-                    pin = ""; confirmation = ""; lockMessage = "App lock has been turned off."
-                } else {
-                    pin = ""; lockMessage = "That PIN is not correct."
-                }
-            }, enabled = pin.length == 6, modifier = Modifier.fillMaxWidth()) { Text("Confirm and turn off app lock") }
-        } else {
-            OutlinedTextField(
-                value = pin, onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) pin = it },
-                label = { Text("Create a six-digit PIN") }, singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = confirmation, onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) confirmation = it },
-                label = { Text("Confirm your PIN") }, singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                modifier = Modifier.fillMaxWidth()
-            )
-            Button(onClick = { NivaraSoundEffects.playClick(); 
-                if (pin.length != 6) lockMessage = "Your PIN must contain exactly six digits."
-                else if (pin != confirmation) lockMessage = "The two PIN entries do not match."
-                else {
-                    onSetPin(pin.toCharArray())
-                    pin = ""; confirmation = ""; lockMessage = "App lock enabled."
-                }
-            }, modifier = Modifier.fillMaxWidth()) { Text("Enable app lock") }
-        }
-        if (lockMessage.isNotBlank()) Text(lockMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        Text("Keep your PIN somewhere safe. If you forget it, your private records cannot be unlocked with the PIN.")
-    }
-    Section("Accessibility", "Nivara is being designed for blind and low-vision women.") {
-        Text("Every feature has a separate screen with a clear screen title.")
-        Text("Controls use text labels instead of icon-only buttons.")
-        Text("Form fields have spoken labels and instructions.")
-        Text("The calendar includes a written history as an alternative to the monthly view.")
-        Text("TalkBack testing with blind women is required before release.")
-    }
-    Section("Encrypted backup and restore", "Create a password-protected backup file that can be restored on another device. Nivara never receives this file or your backup password.") {
-        OutlinedTextField(
-            value = backupPassword,
-            onValueChange = { if (it.length <= 128) backupPassword = it },
-            label = { Text("Backup password, at least 8 characters") },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            modifier = Modifier.fillMaxWidth()
         )
-        Button(onClick = { NivaraSoundEffects.playClick(); 
-            if (backupPassword.length < 8) backupMessage = "Choose a backup password with at least eight characters."
-            else {
-                pendingBackupPassword = backupPassword
-                exportLauncher.launch("nivara-private-backup.nivara")
+    }
+    Section("Daily check-in reminder", "Choose whether Nivara should send a gentle reminder at a time you select.") {
+        Text(if (dailyReminderEnabled) "Daily reminder is on. Preferred time: $dailyReminderTime." else "Daily reminder is off.")
+        OutlinedButton(onClick = { showReminderDialog = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("Manage daily reminder")
+        }
+    }
+    if (showReminderDialog) {
+        AlertDialog(
+            onDismissRequest = { showReminderDialog = false },
+            title = { Text("Daily reminder") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("This optional notification contains only a general check-in message. It never displays period or symptom details.")
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                    ) {
+                        Text("Enable daily reminder", modifier = Modifier.weight(1f))
+                        Switch(
+                            checked = dailyReminderEnabled,
+                            onCheckedChange = { enabled ->
+                                if (enabled) {
+                                    if (Build.VERSION.SDK_INT >= 33 &&
+                                        ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
+                                            != PackageManager.PERMISSION_GRANTED
+                                    ) {
+                                        dailyReminderPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        val selectedTime = when (dailyReminderTime) {
+                                            "8:00 AM" -> 8 to 0
+                                            "6:00 PM" -> 18 to 0
+                                            else -> 9 to 0
+                                        }
+                                        dailyReminderEnabled = true
+                                        ReminderScheduler.scheduleDailyCheckIn(context, true, selectedTime.first, selectedTime.second)
+                                    }
+                                } else {
+                                    dailyReminderEnabled = false
+                                    ReminderScheduler.scheduleDailyCheckIn(context, false, 9, 0)
+                                }
+                            },
+                            modifier = Modifier.semantics {
+                                contentDescription = "Daily check-in reminder"
+                                stateDescription = if (dailyReminderEnabled) "On" else "Off"
+                            }
+                        )
+                    }
+                    if (dailyReminderEnabled) {
+                        Text("Reminder time")
+                        ChoiceRow(listOf("8:00 AM", "9:00 AM", "6:00 PM"), dailyReminderTime) { selected ->
+                            dailyReminderTime = selected
+                            notificationPreferences.edit().putString("daily_checkin_time", selected).apply()
+                            val selectedTime = when (selected) {
+                                "8:00 AM" -> 8 to 0
+                                "6:00 PM" -> 18 to 0
+                                else -> 9 to 0
+                            }
+                            ReminderScheduler.scheduleDailyCheckIn(context, true, selectedTime.first, selectedTime.second)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showReminderDialog = false }) { Text("Done") } }
+        )
+    }
+    Section("Encrypted backup", "Your records can be moved using a password-protected file.") {
+        if (backupMessage.isNotBlank()) {
+            Text(backupMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
+        OutlinedButton(onClick = { showBackupDialog = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("Manage encrypted backup")
+        }
+    }
+    if (showBackupDialog) {
+        AlertDialog(
+            onDismissRequest = { showBackupDialog = false; backupPassword = ""; pendingBackupPassword = "" },
+            title = { Text("Encrypted backup") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Create a protected backup or restore one from a file. Nivara never receives the file or your password.")
+                    OutlinedTextField(
+                        value = backupPassword,
+                        onValueChange = { if (it.length <= 128) backupPassword = it },
+                        label = { Text("Backup password, at least 8 characters") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Button(
+                        onClick = {
+                            if (backupPassword.length < 8) backupMessage = "Choose a backup password with at least eight characters."
+                            else {
+                                pendingBackupPassword = backupPassword
+                                showBackupDialog = false
+                                exportLauncher.launch("nivara-private-backup.nivara")
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Export encrypted backup") }
+                    OutlinedButton(
+                        onClick = {
+                            if (backupPassword.length < 8) backupMessage = "Enter the password used for the backup. It must have at least eight characters."
+                            else {
+                                confirmImport = true
+                                showBackupDialog = false
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Restore encrypted backup") }
+                    Text("Restoring replaces the records currently on this phone. Keep your password safe; it cannot be recovered.")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showBackupDialog = false; backupPassword = "" }) { Text("Close") }
             }
-        }, modifier = Modifier.fillMaxWidth()) { Text("Export encrypted backup") }
-        OutlinedButton(onClick = { NivaraSoundEffects.playClick(); 
-            if (backupPassword.length < 8) backupMessage = "Enter the password used for the backup. It must have at least eight characters."
-            else confirmImport = true
-        }, modifier = Modifier.fillMaxWidth()) { Text("Restore encrypted backup") }
-        if (backupMessage.isNotBlank()) Text(backupMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        Text("The backup password is not saved by Nivara. If you forget it, the backup cannot be restored. Restoring replaces the records currently on this phone.")
+        )
     }
     Section("Privacy and legal information", "Read how Nivara handles private information and the conditions for using the app.") {
         Button(onClick = { NivaraSoundEffects.playClick();  onOpenInfo(Screen.PRIVACY_POLICY) }, modifier = Modifier.fillMaxWidth()) {

@@ -25,6 +25,83 @@ object ReminderScheduler {
     private const val CHANNEL_SOUND_ID = "nivara_private_reminders_sound_v2"
     private const val CHANNEL_SILENT_ID = "nivara_private_reminders_silent_v2"
     private const val REQUEST_CODE = 7314
+    private const val DAILY_REQUEST_CODE = 7315
+
+    fun scheduleDailyCheckIn(context: Context, enabled: Boolean, hour: Int, minute: Int) {
+        val preferences = context.getSharedPreferences("nivara_notification_preferences", Context.MODE_PRIVATE)
+        preferences.edit()
+            .putBoolean("daily_checkin_enabled", enabled)
+            .putString("daily_checkin_time", formatTime(hour, minute))
+            .putInt("daily_checkin_hour", hour.coerceIn(0, 23))
+            .putInt("daily_checkin_minute", minute.coerceIn(0, 59))
+            .apply()
+        val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        if (!enabled) {
+            alarm.cancel(dailyPendingIntent(context))
+            NotificationManagerCompat.from(context).cancel(DAILY_REQUEST_CODE)
+            return
+        }
+        scheduleNextDailyCheckIn(context, hour, minute)
+    }
+
+    private fun formatTime(hour: Int, minute: Int): String {
+        val suffix = if (hour < 12) "AM" else "PM"
+        val displayHour = when (hour % 12) { 0 -> 12; else -> hour % 12 }
+        return "$displayHour:%02d %s".format(minute.coerceIn(0, 59), suffix)
+    }
+
+    private fun scheduleNextDailyCheckIn(context: Context, hour: Int, minute: Int) {
+        val now = java.time.LocalDateTime.now()
+        var next = now.toLocalDate().atTime(hour.coerceIn(0, 23), minute.coerceIn(0, 59))
+        if (!next.isAfter(now)) next = next.plusDays(1)
+        val triggerAt = next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, dailyPendingIntent(context))
+    }
+
+    private fun dailyPendingIntent(context: Context): PendingIntent {
+        val intent = Intent(context, DailyCheckInNotificationReceiver::class.java)
+        return PendingIntent.getBroadcast(
+            context, DAILY_REQUEST_CODE, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    internal fun rescheduleDailyCheckInAfterBoot(context: Context) {
+        val preferences = context.getSharedPreferences("nivara_notification_preferences", Context.MODE_PRIVATE)
+        if (preferences.getBoolean("daily_checkin_enabled", false)) {
+            scheduleNextDailyCheckIn(
+                context,
+                preferences.getInt("daily_checkin_hour", 9),
+                preferences.getInt("daily_checkin_minute", 0)
+            )
+        }
+    }
+
+    fun updatePeriodReminder(context: Context, records: List<com.nexus.nivara.data.CycleRecord>, profile: com.nexus.nivara.data.UserProfile?) {
+        if (profile?.remindersEnabled != true) {
+            cancel(context)
+            return
+        }
+        val starts = records.filter { it.event == "start" }
+            .mapNotNull { try { LocalDate.parse(it.date) } catch (_: Exception) { null } }
+        if (profile.pregnancyModeEnabled) {
+            cancel(context)
+            return
+        }
+        val forecast = CycleCalculator.forecast(starts, profile.usualCycleLength)
+        val reminderDate = forecast?.nextPeriodStart?.minusDays(profile.reminderDaysBefore.toLong())
+        val cycleLength = forecast?.medianCycleLength
+        if (reminderDate != null && cycleLength != null) {
+            var nextReminderDate: LocalDate = reminderDate
+            while (!nextReminderDate.isAfter(LocalDate.now())) {
+                nextReminderDate = nextReminderDate.plusDays(cycleLength.toLong())
+            }
+            schedule(context, nextReminderDate, profile.reminderHour, profile.reminderMinute)
+        } else {
+            cancel(context)
+        }
+    }
 
     fun schedule(context: Context, date: LocalDate, hour: Int = 9, minute: Int = 0) {
         val safeHour = hour.coerceIn(0, 23)
@@ -42,20 +119,11 @@ object ReminderScheduler {
     internal fun rescheduleAfterBoot(context: Context) {
         try {
             val store = EncryptedWellnessStore(context.filesDir.resolve("private_wellness.bin"))
-            val profile = store.readProfile() ?: return
-            if (!profile.remindersEnabled) return
-            val starts = store.readCycles().filter { it.event == "start" }
-                .mapNotNull { try { LocalDate.parse(it.date) } catch (_: Exception) { null } }
-            val nextPeriod = CycleCalculator.forecast(starts, profile.usualCycleLength)?.nextPeriodStart
-            val reminderDate = nextPeriod?.minusDays(profile.reminderDaysBefore.toLong())
-            if (reminderDate != null && reminderDate.isAfter(LocalDate.now())) {
-                schedule(context, reminderDate, profile.reminderHour, profile.reminderMinute)
-            } else {
-                cancel(context)
-            }
+            updatePeriodReminder(context, store.readCycles(), store.readProfile())
         } catch (_: Exception) {
             // Keep the user's preference. Nivara can retry after the next normal app launch.
         }
+        rescheduleDailyCheckInAfterBoot(context)
     }
 
     private fun scheduleAt(context: Context, triggerAt: Long) {
@@ -75,11 +143,33 @@ object ReminderScheduler {
         )
     }
 
-    internal fun showPrivateNotification(context: Context) {
+    fun sendTestNotification(context: Context): Boolean {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED
-        ) return
+        ) return false
+        val notificationManager = NotificationManagerCompat.from(context)
+        if (!notificationManager.areNotificationsEnabled()) return false
+        return showPrivateNotification(context, testNotification = true)
+    }
+
+    internal fun showPrivateNotification(context: Context) {
+        showPrivateNotification(context, testNotification = false, dailyCheckIn = false)
+    }
+
+    internal fun showDailyCheckInNotification(context: Context) {
+        showPrivateNotification(context, testNotification = false, dailyCheckIn = true)
+    }
+
+    private fun showPrivateNotification(
+        context: Context,
+        testNotification: Boolean,
+        dailyCheckIn: Boolean = false
+    ): Boolean {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED
+        ) return false
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val soundEnabled = NivaraSoundEffects.isEnabled(context)
@@ -107,6 +197,9 @@ object ReminderScheduler {
             }
             manager.createNotificationChannel(channel)
         }
+        if (Build.VERSION.SDK_INT >= 26 &&
+            manager.getNotificationChannel(channelId)?.importance == NotificationManager.IMPORTANCE_NONE
+        ) return false
         val openAppIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
@@ -117,16 +210,37 @@ object ReminderScheduler {
         val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentIntent(openAppPendingIntent)
-            .setContentTitle("Nivara reminder")
-            .setContentText("Open Nivara to view the private reminder you set.")
+            .setContentTitle(
+                when {
+                    testNotification -> "Nivara test notification"
+                    dailyCheckIn -> "A gentle daily check-in"
+                    else -> "Nivara reminder"
+                }
+            )
+            .setContentText(
+                when {
+                    testNotification -> "This is a test message. Your notification settings are working."
+                    dailyCheckIn -> "Take a moment to record how you are feeling in Nivara."
+                    else -> "Open Nivara to view the private reminder you set."
+                }
+            )
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
             .build()
         try {
-            NotificationManagerCompat.from(context).notify(REQUEST_CODE, notification)
+            NotificationManagerCompat.from(context).notify(
+                when {
+                    testNotification -> REQUEST_CODE + 2
+                    dailyCheckIn -> DAILY_REQUEST_CODE
+                    else -> REQUEST_CODE
+                },
+                notification
+            )
+            return true
         } catch (_: SecurityException) {
             // Notification access may have been revoked after the reminder was scheduled.
+            return false
         }
     }
 }
@@ -134,14 +248,16 @@ object ReminderScheduler {
 class ReminderNotificationReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         ReminderScheduler.showPrivateNotification(context)
-        try {
-            val store = EncryptedWellnessStore(context.filesDir.resolve("private_wellness.bin"))
-            store.readProfile()?.let { profile ->
-                if (profile.remindersEnabled) store.saveProfile(profile.copy(remindersEnabled = false))
-            }
-        } catch (_: Exception) {
-            // The notification has already been delivered; the app can reconcile the profile later.
-        }
+        ReminderScheduler.rescheduleAfterBoot(context)
+    }
+}
+
+class DailyCheckInNotificationReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent?) {
+        val preferences = context.getSharedPreferences("nivara_notification_preferences", Context.MODE_PRIVATE)
+        if (!preferences.getBoolean("daily_checkin_enabled", false)) return
+        ReminderScheduler.showDailyCheckInNotification(context)
+        ReminderScheduler.rescheduleDailyCheckInAfterBoot(context)
     }
 }
 

@@ -44,7 +44,9 @@ data class UserProfile(
     val remindersEnabled: Boolean = false,
     val reminderDaysBefore: Int = 3,
     val reminderHour: Int = 9,
-    val reminderMinute: Int = 0
+    val reminderMinute: Int = 0,
+    val pregnancyModeEnabled: Boolean = false,
+    val pregnancyStartDate: String = ""
 )
 
 data class PrivateWellnessData(
@@ -233,7 +235,11 @@ class EncryptedWellnessStore(file: File) {
         remindersEnabled = optBoolean("remindersEnabled", false),
         reminderDaysBefore = optInt("reminderDaysBefore", 3).coerceIn(1, 7),
         reminderHour = optInt("reminderHour", 9).coerceIn(0, 23),
-        reminderMinute = optInt("reminderMinute", 0).coerceIn(0, 59)
+        reminderMinute = optInt("reminderMinute", 0).coerceIn(0, 59),
+        pregnancyModeEnabled = optBoolean("pregnancyModeEnabled", false),
+        pregnancyStartDate = optString("pregnancyStartDate").takeIf {
+            it.isBlank() || runCatching { java.time.LocalDate.parse(it) }.isSuccess
+        } ?: ""
     )
 
     private fun UserProfile.toJson(): JSONObject = JSONObject().apply {
@@ -245,6 +251,8 @@ class EncryptedWellnessStore(file: File) {
         put("reminderDaysBefore", reminderDaysBefore)
         put("reminderHour", reminderHour)
         put("reminderMinute", reminderMinute)
+        put("pregnancyModeEnabled", pregnancyModeEnabled)
+        put("pregnancyStartDate", pregnancyStartDate)
     }
 
     private fun JSONArray?.toWellness(): List<WellnessEntry> {

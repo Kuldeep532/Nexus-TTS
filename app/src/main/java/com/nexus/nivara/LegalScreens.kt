@@ -8,8 +8,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.platform.LocalContext
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -21,7 +19,7 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 private fun LegalPage(content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
+    Column(Modifier.fillMaxWidth().padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) { content() }
 }
 
@@ -40,19 +38,19 @@ private fun LegalBlock(title: String, body: String) {
 @Composable
 fun PrivacyPolicyScreen() {
     LegalPage {
-        Text("Last updated: 15 December 2026", style = MaterialTheme.typography.bodyMedium)
+        Text("Last updated: 16 December 2026", style = MaterialTheme.typography.bodyMedium)
         LegalBlock("1. Who this policy covers",
             "This Privacy Policy applies to the Nivara Android application (package name: com.nexus.nivara). Nivara is developed by Kuldeep Kumar Yadav as an independent personal project in India.")
         LegalBlock("2. Our privacy approach",
             "Nivara is designed to work offline. The app does not require an account and does not send your health or profile records to the developer or to a Nivara server. The current app build has no internet permission, advertising SDK, analytics SDK, crash-reporting service, AI service or cloud-sync service.")
         LegalBlock("3. Information saved on your phone",
-            "Depending on the features you choose, Nivara can save your display name; usual cycle length and period duration; optional last period start date; period start and end dates; spotting dates; flow details; optional cycle notes and contraception notes; symptoms, severity and notes; daily mood, energy, sleep duration, water-serving counts and journal notes; reminder preferences; and app appearance and sound preferences. If you enable the app lock, Nivara stores a salted, derived verifier for your six-digit PIN rather than the PIN itself.")
+            "Depending on the features you choose, Nivara can save your display name; usual cycle length and period duration; optional last period start date; period start and end dates; spotting dates; flow details; optional cycle notes and contraception notes; symptoms, severity and notes; daily mood, energy, sleep duration, water-serving counts and journal notes; reminder preferences; and app appearance and sound preferences. If you enable Pregnancy Mode, the first day of the last menstrual period that you enter and the Pregnancy Mode setting are stored in the encrypted profile to calculate an approximate timeline. If you enable the app lock, Nivara stores a salted, derived verifier for your six-digit PIN rather than the PIN itself.")
         LegalBlock("4. Why this information is used",
-            "The information is used only on your device to display your records, calculate approximate calendar estimates, prepare reports, show your private journal and schedule reminders that you request. It is not used for advertising, profiling, sale, AI training or automated medical decisions.")
+            "The information is used only on your device to display your records, calculate approximate cycle and pregnancy calendar estimates, prepare reports, show your private journal and schedule reminders that you request. Pregnancy Mode pauses period predictions and period reminders while it is enabled; ending it does not automatically turn period reminders back on. It is not used for advertising, profiling, sale, AI training or automated medical decisions.")
         LegalBlock("5. Storage and security",
             "Wellness records and your profile are encrypted on the device using AES-GCM. The encryption key is protected by Android Keystore. The optional app-lock PIN verifier is derived using PBKDF2 with a random salt. Android automatic app-data backup is disabled for Nivara. These safeguards reduce risk but cannot guarantee that every device, operating system or backup location is secure.")
         LegalBlock("6. Reminders and permissions",
-            "If you enable reminders, Android may ask permission to show notifications. Reminders are scheduled locally on your phone. Their notification text is intentionally general and does not state period or symptom information. Nivara also uses the Android boot notification to reschedule a reminder after the phone restarts. You can turn reminders off in the app or in Android notification settings.")
+            "If you enable reminders, Android may ask permission to show notifications. Daily check-in and period reminders are scheduled locally on your phone. Their notification text is intentionally general and does not state period, pregnancy or symptom information. Pregnancy Mode pauses period reminders while it is active. Nivara also uses the Android boot notification to reschedule an enabled reminder after the phone restarts. You can turn reminders off in the app or in Android notification settings.")
         LegalBlock("7. Exported backups",
             "You may create a portable, password-protected backup and choose where Android saves it. Nivara encrypts the backup before handing it to the Android file picker. Nivara does not receive the backup file or its password. If you choose a cloud-backed folder or share the file, that storage or sharing provider handles the copy under its own terms. Keep the backup password safe; Nivara cannot recover it.")
         LegalBlock("8. Sharing and third parties",
@@ -73,15 +71,15 @@ fun PrivacyPolicyScreen() {
 @Composable
 fun TermsAndConditionsScreen() {
     LegalPage {
-        Text("Last updated: 15 December 2026", style = MaterialTheme.typography.bodyMedium)
+        Text("Last updated: 16 December 2026", style = MaterialTheme.typography.bodyMedium)
         LegalBlock("1. Agreement",
             "These Terms and Conditions apply to your use of the Nivara Android application (com.nexus.nivara), developed by Kuldeep Kumar Yadav as an independent personal project. By installing or using Nivara, you agree to these terms. If you do not agree, do not use the app.")
         LegalBlock("2. Intended users",
             "Nivara is intended for adults aged 18 and over. It is not designed or marketed as an app for children.")
         LegalBlock("3. What Nivara does",
-            "Nivara provides private, on-device tools for recording menstrual dates, spotting, symptoms, daily wellness notes and reminders. It can display approximate cycle, next-period, ovulation and fertile-window calendar estimates based on information you enter.")
+            "Nivara provides private, on-device tools for recording menstrual dates, spotting, symptoms, daily wellness notes and reminders. It can display approximate cycle, next-period, ovulation and fertile-window calendar estimates. Optional Pregnancy Mode pauses period predictions and period reminders, and displays an approximate pregnancy timeline based on the first day of the last menstrual period that you enter.")
         LegalBlock("4. Not medical advice",
-            "Nivara is a personal tracking and information tool. It is not a medical device, healthcare provider or substitute for a qualified doctor. It does not diagnose, treat, cure or prevent any disease or condition. Estimates are not medical predictions and may be inaccurate, especially when cycles are irregular or there are few recorded dates. Do not use cycle, ovulation or fertile-window estimates to prevent pregnancy, plan contraception, confirm pregnancy or make medical decisions. Seek advice from a qualified healthcare professional for medical questions, unusual symptoms, severe pain, heavy bleeding or concerns about your health. In an emergency, contact local emergency services.")
+            "Nivara is a personal tracking and information tool. It is not a medical device, healthcare provider or substitute for a qualified doctor. It does not diagnose, treat, cure or prevent any disease or condition. Estimates are not medical predictions and may be inaccurate, especially when cycles are irregular or there are few recorded dates. Do not use cycle, ovulation or fertile-window estimates to prevent pregnancy, plan contraception, confirm pregnancy or make medical decisions. Pregnancy Mode does not confirm pregnancy, assess maternal or fetal health, identify complications, recommend medicines or replace antenatal care. Its due-date estimate may be inaccurate and must not be used to make medical decisions. Seek advice from a qualified healthcare professional for medical questions, unusual symptoms, severe pain, heavy bleeding or concerns during pregnancy. In an emergency, contact local emergency services.")
         LegalBlock("5. Your entries and responsibility",
             "You are responsible for the accuracy of information you enter and for reviewing your records. Nivara's estimates depend on the dates and details you provide. You may edit or delete your records. Do not rely on the app as the only record of important health information.")
         LegalBlock("6. Local storage, app lock and backups",
@@ -122,7 +120,7 @@ private fun SocialProfiles() {
             OutlinedButton(
                 onClick = {
                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                    context.startActivity(intent)
+                    runCatching { context.startActivity(intent) }
                 },
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Open $label profile") }
@@ -140,13 +138,13 @@ fun AboutNivaraScreen() {
         LegalBlock("निवारा की शुरुआत",
             "निवारा की शुरुआत एक करीबी मित्र के साथ हुई सामान्य बातचीत से हुई। उन्हें मासिक धर्म की तारीख़ों और रोज़मर्रा की सेहत से जुड़ी बातों को व्यवस्थित रखने का आसान तरीका चाहिए था, लेकिन अलग-अलग नोट्स और स्प्रेडशीट संभालना सुविधाजनक नहीं लग रहा था। वे अपनी निजी स्वास्थ्य जानकारी किसी ऑनलाइन खाते में रखने को लेकर भी सहज नहीं थीं। इसी बातचीत से एक व्यावहारिक विचार आया: क्या ऐसा सरल ऐप बनाया जा सकता है जो जानकारी को फ़ोन पर ही व्यवस्थित रखे, खाता बनाने की माँग न करे और उसे किसी क्लाउड सेवा पर न भेजे? निवारा इसी रोज़मर्रा की ज़रूरत से प्रेरित एक स्वतंत्र परियोजना है। मित्र की पहचान और उनकी निजी जानकारी साझा नहीं की जाती।")
         LegalBlock("What you can do",
-            "Record period dates and spotting; track symptoms and daily check-ins; keep a private journal; view cycle calendars and approximate estimates; set local reminders; protect the app with an optional PIN; and create a password-protected backup.")
+            "Record period dates and spotting; track symptoms and daily check-ins; keep a private journal; view cycle calendars and approximate estimates; optionally pause period predictions and reminders with Pregnancy Mode; view an approximate pregnancy timeline and offline educational information; set local reminders; protect the app with an optional PIN; and create a password-protected backup.")
         LegalBlock("Privacy by design",
             "Nivara works offline. Your wellness records are encrypted and stored on your phone. The app does not require sign-in, cloud sync, AI, advertising or analytics.")
-        LegalBlock("Accessibility",
-            "Nivara is being built with TalkBack and blind and low-vision users in mind. It uses text-labelled controls and written alternatives to visual calendar information. Real-device accessibility testing with blind users is still required before accessibility can be described as fully verified.")
+        LegalBlock("Credits",
+            "Build with Accessibility. Nivara uses clear labels, screen-reader-friendly controls and written alternatives for visual information. Real-device accessibility testing is still required before accessibility can be described as fully verified.")
         LegalBlock("Health information",
-            "Nivara is not a medical device and does not provide diagnosis, treatment or contraception advice. Calendar estimates are approximate and should not replace professional healthcare.")
+            "Nivara includes general menstrual and pregnancy information bundled inside the app for offline reading. The original summaries are based on public guidance from the World Health Organization, India's National Health Mission Mother and Child Protection Card, NHS pregnancy safety information, and India's Ministry of Health and Family Welfare. They are educational only; they do not assess personal symptoms, confirm pregnancy, diagnose, prescribe treatment or provide contraception advice. Cycle and due-date estimates are approximate and should not replace antenatal care.")
         LegalBlock("Developer",
             "Developed by Kuldeep Kumar Yadav, Independent Professional Android Developer. Nivara is an independently developed personal project."
         )

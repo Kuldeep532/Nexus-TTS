@@ -2,7 +2,6 @@ name: Build Nivara APK
 
 on:
   workflow_dispatch:
-
 permissions:
   contents: read
 
@@ -45,3 +44,6 @@ jobs:
 
       - name: Run unit tests
         run: gradle --no-daemon :app:testDebugUnitTest
+
+      - name: Check production source compilation
+        run: gradle --no-daemon :app:compileReleaseKotlin
