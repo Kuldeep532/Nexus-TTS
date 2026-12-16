@@ -188,6 +188,7 @@ private fun showBiometricEnableConfirmation(
 class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CrashReportManager.install(applicationContext)
         NivaraSoundEffects.initialize(applicationContext)
         setContent { NivaraApp() }
     }
@@ -304,8 +305,10 @@ private fun NivaraApp() {
                     updateScheduledPeriodReminder(cycles, updated)
                 }
                 runCatching { NivaraSoundEffects.playConfirmation() }
-            } catch (_: Throwable) {
-                notice = "Your profile could not be saved. Please try again. Your existing information has not been intentionally changed."
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                notice = "We couldn't save your profile. Please try again. Your existing information has been kept."
             } finally {
                 savingProfile = false
             }
@@ -1386,7 +1389,7 @@ private fun ProfileSetupScreen(
                 message = "The form has been reset to its previously saved values."
             },
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Restore saved values") }
+        ) { Text("Load previously saved details") }
         OutlinedTextField(
             value = displayName,
             onValueChange = { if (it.length <= 60) displayName = it },
@@ -1675,6 +1678,8 @@ private fun SettingsScreen(
     var pendingBackupPassword by remember { mutableStateOf("") }
     var backupMessage by remember { mutableStateOf("") }
     var confirmImport by remember { mutableStateOf(false) }
+    var hasCrashReport by remember { mutableStateOf(CrashReportManager.hasReport(context)) }
+    var diagnosticMessage by remember { mutableStateOf("") }
     var soundEnabled by remember { mutableStateOf(NivaraSoundEffects.isEnabled(context)) }
     var hapticsEnabled by remember { mutableStateOf(NivaraSoundEffects.isHapticsEnabled(context)) }
     var vibrationEnabled by remember { mutableStateOf(NivaraSoundEffects.isNotificationVibrationEnabled(context)) }
@@ -1739,6 +1744,32 @@ private fun SettingsScreen(
             backupMessage = "No backup was saved."
         }
     }
+    val diagnosticExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                try {
+                    val report = withContext(Dispatchers.IO) {
+                        CrashReportManager.readReport(context)
+                            ?: error("There is no recent app problem report.")
+                    }
+                    withContext(Dispatchers.IO) {
+                        val output = context.contentResolver.openOutputStream(uri)
+                            ?: error("Choose another place to save the report.")
+                        output.use { it.write(report) }
+                        CrashReportManager.clearReport(context)
+                    }
+                    hasCrashReport = false
+                    diagnosticMessage = "The app problem report has been saved. You can attach it to a message to the developer."
+                } catch (_: Exception) {
+                    diagnosticMessage = "The report could not be saved. Please choose another location and try again."
+                }
+            }
+        } else {
+            diagnosticMessage = "No report was saved."
+        }
+    }
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -1775,7 +1806,7 @@ private fun SettingsScreen(
                 TextButton(onClick = { NivaraSoundEffects.playClick(); 
                     confirmImport = false
                     pendingBackupPassword = backupPassword
-                    importLauncher.launch(arrayOf("*/*"))
+                    importLauncher.launch(arrayOf("application/octet-stream", "*/*"))
                 }) { Text("Choose backup file") }
             },
             dismissButton = {
@@ -2290,6 +2321,21 @@ private fun SettingsScreen(
                 TextButton(onClick = { showBackupDialog = false; backupPassword = "" }) { Text("Close") }
             }
         )
+    }
+    SettingsGroup("App support", "If Nivara closes unexpectedly, you can save a private report to help identify the problem.") {
+        Text(
+            if (hasCrashReport) "A recent app problem report is ready to save."
+            else "No recent app problem report is available."
+        )
+        if (diagnosticMessage.isNotBlank()) {
+            Text(diagnosticMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
+        OutlinedButton(
+            onClick = { diagnosticExportLauncher.launch("nivara-app-problem-report.txt") },
+            enabled = hasCrashReport,
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Save app problem report") }
+        Text("The report stays on this phone until you choose to save it. It contains technical details only, not your profile, cycle, symptom or journal entries.")
     }
     SettingsGroup("Privacy and legal information", "Read how Nivara handles private information and the conditions for using the app.") {
         Button(onClick = { NivaraSoundEffects.playClick();  onOpenInfo(Screen.PRIVACY_POLICY) }, modifier = Modifier.fillMaxWidth()) {
