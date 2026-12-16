@@ -1139,9 +1139,9 @@ private fun SettingsScreen(
             Text("You can also control notification sounds in your Android notification settings.")
         }
     }
-    Section("Appearance", "Choose how the app looks. The default follows your phone setting.")
+    Section("Appearance", "Choose how the app looks. The default follows your phone setting.") {
         listOf("system" to "Use device setting", "light" to "Light theme", "dark" to "Dark theme").forEach { (value, label) ->
-            OutlinedButton(onClick = { NivaraSoundEffects.playClick();  onTheme(value) }, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = { NivaraSoundEffects.playClick(); onTheme(value) }, modifier = Modifier.fillMaxWidth()) {
                 Text(if (theme == value) label + ". Selected" else label)
             }
         }
