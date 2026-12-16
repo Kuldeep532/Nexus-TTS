@@ -49,7 +49,8 @@ object NivaraSoundEffects {
             .edit().putBoolean(SOUND_ENABLED, value).apply()
     }
 
-    fun playClick() = play(clickId, 0.42f)
+    /** Click sounds are intentionally disabled to keep navigation quiet. */
+    fun playClick() = Unit
     fun playReminderPreview() = play(reminderId, 0.72f)
 
     private fun play(sampleId: Int, volume: Float) {
