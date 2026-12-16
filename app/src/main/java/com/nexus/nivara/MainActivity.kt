@@ -277,7 +277,7 @@ private fun NivaraApp() {
                 }) {
                     cycles = (cycles + initialCycle).sortedByDescending { it.date }
                 }
-                profile = savedProfile
+                profile = updated
                 if (updated.remindersEnabled) {
                     context.getSharedPreferences("nivara_reminder_preferences", android.content.Context.MODE_PRIVATE)
                         .edit().putBoolean("period_reminder_enabled", true)
@@ -361,7 +361,7 @@ private fun NivaraApp() {
                 biometricEnabled = true
                 lockEnabled = true
                 notice = "Biometric protection is on. Nivara will ask for confirmation when you open it."
-                NivaraSoundEffects.playConfirmation()
+                runCatching { NivaraSoundEffects.playConfirmation() }
             },
             onUnavailable = { notice = it }
         )
