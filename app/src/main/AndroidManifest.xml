@@ -26,6 +26,10 @@
             android:enabled="true"
             android:exported="false" />
         <receiver
+            android:name=".reminders.TestReminderReceiver"
+            android:enabled="true"
+            android:exported="false" />
+        <receiver
             android:name=".reminders.ReminderBootReceiver"
             android:enabled="true"
             android:exported="false">
