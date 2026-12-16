@@ -39,13 +39,15 @@ Nivara is being developed for women, with particular attention to blind and low-
 
 ## Sound effects
 
-The app includes optional sound controls. The sound files are not currently included in this repository, so sound playback is unavailable until the three resources are added:
+The app includes optional sound controls in Settings. The sound files are not currently included in this repository.
 
-- `gentle_reminder.mp3`
-- `secure_click.mp3`
-- `soft_mar_notification.mp3`
+Place these files in `app/src/main/res/raw/` (create the `raw` folder if it does not exist):
 
-When supplied, place them in `app/src/main/res/raw/`. The app checks whether each optional resource exists before trying to play it. Missing sound files do not prevent the Android project from compiling; the app simply has no sound playback until the resources are added.
+- `secure_click.mp3` — short button feedback inside the app.
+- `gentle_reminder.mp3` — reminder preview inside Settings.
+- `soft_mar_notification.mp3` — sound for Android reminder notifications.
+
+Use lowercase file names and underscores only. The Sound effects switch in Settings turns app and reminder notification sounds on or off. Missing sound files do not prevent the project from compiling; the Settings section remains available and explains which files are missing.
 
 ## Accessibility and release status
 
