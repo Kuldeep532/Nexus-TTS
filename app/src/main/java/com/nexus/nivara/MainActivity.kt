@@ -170,8 +170,8 @@ private fun NivaraApp() {
                 }
                 refresh()
                 screen = if (isFirstSetup) Screen.HOME else Screen.SETTINGS
-                notice = if (isFirstSetup) "Your profile has been saved securely on this phone. Welcome to Nivara."
-                    else "Your profile has been updated on this phone."
+                notice = if (isFirstSetup) "Your profile is ready. Welcome to Nivara."
+                    else "Your profile has been updated."
             } catch (_: Exception) {
                 notice = "Your profile was not saved. Please try again."
             }
@@ -418,7 +418,7 @@ private fun RecordsScreen(
     pregnancyModeEnabled: Boolean,
     onOpen: (Screen) -> Unit
 ) {
-    Section("Your records", "Review the information saved privately on this phone.") {
+    Section("Your records", "Your saved health information.") {
         Text("Daily check-ins: ${wellness.size}")
         Text("Journal entries: ${wellness.count { it.notes.isNotBlank() }}")
         Text("Cycle records: ${cycles.size}")
@@ -440,7 +440,7 @@ private fun RecordsScreen(
 
 @Composable
 private fun HomeScreen(profileName: String, onOpen: (Screen) -> Unit, today: WellnessEntry?, lastPeriod: CycleRecord?) {
-    Section("Welcome, " + profileName, "Your private wellness space. Your personal records stay on this phone.") {
+    Section("Welcome, " + profileName, "Your personal wellness space.") {
         Text(if (today == null) "Your daily check-in is ready when you are." else "Today's check-in is saved.")
         Text(if (lastPeriod == null) "Start by recording a period date whenever you are ready." else "Latest recorded period start: " + formatDate(lastPeriod.date) + ".")
     }
@@ -758,8 +758,8 @@ private fun CycleGuideScreen() {
         Text("Use the separate spotting option for bleeding that you do not want to record as a period start or end.")
         Text("Add symptoms, their severity and any notes that matter to you. You can edit saved symptom entries by loading them back into the form.")
     }
-    Section("Your privacy", "Your cycle and symptom records are encrypted and kept on this phone. Your records stay on this phone.") {
-        Text("You can review your records in the calendar, read the written history, export an encrypted backup or delete your records in Settings.")
+    Section("Your privacy", "Your records stay private. You can save a protected copy or delete them.") {
+        Text("You can review your records in the calendar, read the written history, save a password-protected copy or delete your records in Settings.")
     }
     Section("When you need personal guidance", "This guide is general information, not a diagnosis or treatment plan.") {
         Text("If you are concerned about pain, bleeding, cycle changes or another symptom, speak with a qualified healthcare professional who can consider your personal situation.")
@@ -853,7 +853,7 @@ private fun ProfileSetupScreen(
 
     Section(
         if (firstRun) "Create your private profile" else "Your personal details",
-        if (firstRun) "This one-time setup is required before using Nivara. Your information is encrypted and stays on this phone."
+        if (firstRun) "Add a few details to set up Nivara. Your information stays private."
         else "Update the information Nivara uses for your personal cycle estimates and reminders."
     ) {
         if (BuildConfig.DEBUG) {
@@ -1055,7 +1055,7 @@ private fun RemindersScreen(
         }
         if (message.isNotBlank()) Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }
-    Section("Privacy and delivery", "Reminders are managed on this phone.") {
+    Section("Privacy and delivery", "Your reminders stay private.") {
         Text("Notifications use a general message so private health information is not shown on the lock screen.")
         Text("Android may delay reminders because of battery-saving settings. Allow notifications for Nivara if you want to receive them.")
         Text("The reminder is based on an approximate calendar estimate and may not match your actual cycle. Period reminders are suspended during Pregnancy Mode.")
@@ -1182,7 +1182,7 @@ private fun SettingsScreen(
                             ?: error("The selected location could not be opened.")
                         output.use { it.write(bytes) }
                     }
-                    backupMessage = "Your encrypted backup has been saved."
+                    backupMessage = "Your password-protected backup has been saved."
                 } catch (_: Exception) {
                     backupMessage = "The backup was not saved. Please try another location."
                 } finally {
@@ -1207,7 +1207,7 @@ private fun SettingsScreen(
                     }
                     withContext(Dispatchers.IO) { store.importEncryptedBackup(bytes, password.toCharArray()) }
                     onDataChanged()
-                    backupMessage = "Your encrypted backup has been restored to this phone."
+                    backupMessage = "Your password-protected backup has been restored to this phone."
                 } catch (_: Exception) {
                     backupMessage = "The backup was not restored. Check the file and password, then try again."
                 } finally {
@@ -1684,7 +1684,7 @@ private fun SettingsScreen(
             Text(backupMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
         OutlinedButton(onClick = { showBackupDialog = true }, modifier = Modifier.fillMaxWidth()) {
-            Text("Manage encrypted backup")
+            Text("Manage password-protected backup")
         }
     }
     if (showBackupDialog) {
@@ -1753,7 +1753,7 @@ private fun SettingsScreen(
             AlertDialog(
                 onDismissRequest = { confirmDelete = false },
                 title = { Text("Delete all personal records?") },
-                text = { Text("This permanently removes your saved check-ins, journal notes, cycle dates and symptom records from this phone. This cannot be undone. Export an encrypted backup first if you want to keep them.") },
+                text = { Text("This permanently removes your saved check-ins, journal notes, cycle dates and symptom records from this phone. This cannot be undone. Export an password-protected backup first if you want to keep them.") },
                 confirmButton = {
                     TextButton(onClick = { NivaraSoundEffects.playClick(); 
                         confirmDelete = false
@@ -1975,6 +1975,8 @@ private fun Section(title: String, description: String, content: @Composable () 
         it.contains("plain-language summary", ignoreCase = true) ||
             it.contains("saved on this device", ignoreCase = true) ||
             it.contains("saved on this phone", ignoreCase = true) ||
+            it.contains("on this phone", ignoreCase = true) ||
+            it.contains("encrypted", ignoreCase = true) ||
             it.contains("stored in encrypted", ignoreCase = true) ||
             it.contains("stored encrypted", ignoreCase = true) ||
             it.contains("This list can be read", ignoreCase = true) ||
