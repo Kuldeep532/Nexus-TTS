@@ -542,64 +542,105 @@ private fun CheckInScreen(existing: WellnessEntry?, saving: Boolean, onSave: (We
 }
 
 @Composable
-private fun CycleScreen(records: List<CycleRecord>, usualCycleLength: Int?, pregnancyModeEnabled: Boolean, saving: Boolean, onSave: (CycleRecord) -> Unit, onDelete: (CycleRecord) -> Unit) {
+private fun CycleScreen(
+    records: List<CycleRecord>,
+    usualCycleLength: Int?,
+    pregnancyModeEnabled: Boolean,
+    saving: Boolean,
+    onSave: (CycleRecord) -> Unit,
+    onDelete: (CycleRecord) -> Unit
+) {
+    var showAddDialog by remember { mutableStateOf(false) }
     var date by remember { mutableStateOf(LocalDate.now().toString()) }
-    val existingCycleRecord = records.firstOrNull { it.date == date }
-    var flow by remember(date, records) { mutableStateOf(existingCycleRecord?.flow ?: "Medium") }
-    var contraception by remember(date, records) {
-        mutableStateOf(existingCycleRecord?.contraception?.ifBlank { "Not recorded" } ?: "Not recorded")
-    }
-    var notes by remember(date, records) { mutableStateOf(existingCycleRecord?.notes ?: "") }
+    var flow by remember { mutableStateOf("Medium") }
+    var contraception by remember { mutableStateOf("Not recorded") }
+    var notes by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
     var recordType by remember { mutableStateOf("Period start") }
     val starts = records.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }
     val forecast = if (pregnancyModeEnabled) null else CycleCalculator.forecast(starts, usualCycleLength)
     val estimate = forecast?.nextPeriodStart
-    Section("Cycle tracking", "Record period dates. Estimates use only dates you enter and may not match your body's pattern.", isHeading = true) {
-        DatePickerField("Period date", date) { date = it; error = "" }
-        ChoiceRow(
-            options = listOf("Period start", "Period end", "Spotting"),
-            selected = recordType,
-            onSelect = { recordType = it },
-            label = "Record type"
-        )
-        if (recordType != "Spotting") {
-            Text("Flow intensity")
-            ChoiceRow(listOf("Light", "Medium", "Heavy"), flow) { flow = it }
-        }
-        Text("Contraception use, optional")
-        ChoiceRow(
-            listOf("Not recorded", "Barrier method", "Hormonal method", "IUD", "Other", "Prefer not to say"),
-            contraception
-        ) { contraception = it }
-        OutlinedTextField(notes, { if (it.length <= 1000) notes = it },
-            label = { Text("Notes, optional") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
-        if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+
+    Section("Cycle tracking", "Review your cycle dates and approximate calendar estimates.", isHeading = true) {
         Button(onClick = {
-            val parsed = parseDate(date)
-            val event = when (recordType) {
-                "Period end" -> "end"
-                "Spotting" -> "spotting"
-                else -> "start"
-            }
-            val precedingStart = parsed?.let { selected -> starts.lastOrNull { !it.isAfter(selected) } }
-            val nextStart = if (precedingStart == null) null else starts.firstOrNull { it.isAfter(precedingStart) }
-            when {
-                parsed == null || parsed.isAfter(LocalDate.now()) ->
-                    error = "Choose a valid date that is today or earlier."
-                event == "end" && precedingStart == null ->
-                    error = "Record a period start on or before this date first."
-                event == "end" && nextStart != null && !parsed.isBefore(nextStart) ->
-                    error = "Choose an end date before the next period starts."
-                else -> onSave(CycleRecord(
-                    date, event, if (event == "spotting") "Spotting" else flow,
-                    notes.trim(), if (event == "spotting" || contraception == "Not recorded") "" else contraception
-                ))
-            }
-        }, enabled = !saving, modifier = Modifier.fillMaxWidth()) {
-            Text(if (saving) "Saving record" else "Save record")
-        }
+            date = LocalDate.now().toString()
+            flow = "Medium"
+            contraception = "Not recorded"
+            notes = ""
+            error = ""
+            recordType = "Period start"
+            showAddDialog = true
+        }, modifier = Modifier.fillMaxWidth()) { Text("Add Record") }
     }
+
+    if (showAddDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!saving) showAddDialog = false },
+            title = { Text("Add cycle record") },
+            text = {
+                Column(
+                    Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    DatePickerField("Period date", date) { date = it; error = "" }
+                    ChoiceRow(
+                        options = listOf("Period start", "Period end", "Spotting"),
+                        selected = recordType,
+                        onSelect = { recordType = it },
+                        label = "Record type"
+                    )
+                    if (recordType != "Spotting") {
+                        Text("Flow intensity")
+                        ChoiceRow(listOf("Light", "Medium", "Heavy"), flow) { flow = it }
+                        Text("Contraception use, optional")
+                        ChoiceRow(
+                            listOf("Not recorded", "Barrier method", "Hormonal method", "IUD", "Other", "Prefer not to say"),
+                            contraception
+                        ) { contraception = it }
+                    }
+                    OutlinedTextField(
+                        value = notes,
+                        onValueChange = { if (it.length <= 1000) notes = it },
+                        label = { Text("Notes, optional") },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 2
+                    )
+                    if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !saving, onClick = {
+                    val parsed = parseDate(date)
+                    val event = when (recordType) {
+                        "Period end" -> "end"
+                        "Spotting" -> "spotting"
+                        else -> "start"
+                    }
+                    val precedingStart = parsed?.let { selected -> starts.lastOrNull { !it.isAfter(selected) } }
+                    val nextStart = if (precedingStart == null) null else starts.firstOrNull { it.isAfter(precedingStart) }
+                    when {
+                        parsed == null || parsed.isAfter(LocalDate.now()) ->
+                            error = "Choose a date that is today or earlier."
+                        event == "end" && precedingStart == null ->
+                            error = "Add a period start on or before this date first."
+                        event == "end" && nextStart != null && !parsed.isBefore(nextStart) ->
+                            error = "Choose an end date before the next period starts."
+                        else -> {
+                            onSave(CycleRecord(
+                                date, event, if (event == "spotting") "Spotting" else flow,
+                                notes.trim(), if (event == "spotting" || contraception == "Not recorded") "" else contraception
+                            ))
+                            showAddDialog = false
+                        }
+                    }
+                }) { Text(if (saving) "Saving" else "Save record") }
+            },
+            dismissButton = {
+                TextButton(enabled = !saving, onClick = { showAddDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
+
     if (pregnancyModeEnabled) {
         Section("Cycle estimates paused", "Pregnancy Mode is active.") {
             Text("Next-period, ovulation and fertile-window estimates are hidden while Pregnancy Mode is on. Your previously saved cycle records remain available.")
@@ -607,19 +648,17 @@ private fun CycleScreen(records: List<CycleRecord>, usualCycleLength: Int?, preg
         }
     } else {
         Section("Your cycle estimate", "A simple calendar estimate only. It is not medical advice or contraception guidance.") {
-            if (estimate == null) Text("Add your last period start date to see an estimated next start date. Nivara uses your usual cycle length until enough recorded dates are available.")
+            if (estimate == null) Text("Add a period start date to see an estimated next start date. Nivara uses your usual cycle length until enough dates are available.")
             else {
-                Text("Estimated next period start: " + formatDate(estimate),
-                    style = MaterialTheme.typography.titleMedium)
+                Text("Estimated next period start: " + formatDate(estimate), style = MaterialTheme.typography.titleMedium)
                 Text("Estimated ovulation date: " + formatDate(forecast!!.ovulationDate))
                 Text("Estimated fertile window: " + formatDate(forecast.fertileWindowStart) + " to " + formatDate(forecast.fertileWindowEnd))
-                Text("These dates are approximate calendar estimates only. They must never be used as contraception or to make medical decisions.")
-                Text("The estimate uses the median gap between recent recorded period starts. Cycles can naturally vary.")
+                Text("These dates are approximate calendar estimates only. Do not use them as contraception or for medical decisions.")
             }
         }
     }
-    Section("Cycle and spotting records", "Most recent records appear first. You can record spotting separately from period flow.") {
-        if (records.isEmpty()) Text("No period dates recorded yet.")
+    Section("Saved cycle records", "Your most recent entries appear first.") {
+        if (records.isEmpty()) Text("No cycle records yet.")
         records.sortedByDescending { it.date }.forEach { item ->
             var confirmDelete by remember(item.date, item.event) { mutableStateOf(false) }
             Text(formatDate(item.date) + ". " + when (item.event) {
@@ -630,16 +669,15 @@ private fun CycleScreen(records: List<CycleRecord>, usualCycleLength: Int?, preg
             if (item.event != "spotting") Text("Flow: " + item.flow + ".")
             if (item.contraception.isNotBlank()) Text("Contraception noted: " + item.contraception + ".")
             if (item.notes.isNotBlank()) Text(item.notes)
-            TextButton(onClick = { NivaraSoundEffects.playClick();  confirmDelete = true }) { Text("Delete record for " + formatDate(item.date)) }
+            TextButton(onClick = { confirmDelete = true }) { Text("Delete record for " + formatDate(item.date)) }
             if (confirmDelete) AlertDialog(
                 onDismissRequest = { confirmDelete = false },
                 title = { Text("Delete this cycle record?") },
-                text = { Text("This removes the selected record from this phone. It cannot be undone.") },
+                text = { Text("This removes the selected record from this phone. You cannot undo this.") },
                 confirmButton = {
-                    TextButton(onClick = { NivaraSoundEffects.playClick();  confirmDelete = false; onDelete(item) }) { Text("Delete record") }
+                    TextButton(onClick = { confirmDelete = false; onDelete(item) }) { Text("Delete record") }
                 },
-                dismissButton = { TextButton(onClick = { NivaraSoundEffects.playClick();  confirmDelete = false }) { Text("Cancel") }
-                }
+                dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } }
             )
         }
     }
