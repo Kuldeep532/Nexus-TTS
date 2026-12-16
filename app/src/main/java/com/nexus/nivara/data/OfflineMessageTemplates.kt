@@ -10,7 +10,7 @@ object OfflineMessageTemplates {
         return when {
             notes.isBlank() -> description
             notes.startsWith(description) -> notes
-            else -> "$description\\n\\n$notes"
+            else -> "$description\n\n$notes"
         }
     }
 
