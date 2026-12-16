@@ -79,6 +79,18 @@ Support email: kuldeepky538@gmail.com.
 
 The website is a separate static deployment. Its current content is published from the repository's `docs/` folder. If legal text changes, publish the updated files again.
 
+### Updating the website
+
+The public pages are simple HTML and CSS files in `docs/`:
+
+- `docs/index.html` — About Nivara and contact details.
+- `docs/privacy-policy.html` — Privacy Policy.
+- `docs/terms-and-conditions.html` — Terms and Conditions.
+- `docs/styles.css` — colours, spacing, accessibility and light/dark appearance.
+
+To edit a page from a phone, open the Nivara repository on GitHub, open the required file inside `docs/`, choose Edit, make the wording change and commit it to `main`. The current Vercel project is deployed directly and is not connected to automatic Git deployments, so a GitHub edit alone will not update the live website. After the edit, create a new Production deployment in Vercel using the four files above. You can also simply tell the developer what wording or change you want; the files can be updated and the website republished for you.
+
+
 ## Release and signing workflows
 
 All GitHub Actions workflows are manual. A push or pull request does not start an Android build, test or release.
