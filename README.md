@@ -1,8 +1,8 @@
 # Nivara
 
-**A private women's wellness companion, designed with blind women in mind.**
+**A private women's wellness companion.**
 
-Nivara is being developed for women, with particular attention to blind and low-vision users. Each feature has a separate screen, predictable navigation, clear spoken labels and written alternatives to visual-only information.
+Nivara is designed for everyday use, with clear navigation, screen-reader-friendly controls and written alternatives to visual information.
 
 ## Product principles
 
