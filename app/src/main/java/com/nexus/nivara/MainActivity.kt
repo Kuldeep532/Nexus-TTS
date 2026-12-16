@@ -141,6 +141,8 @@ private fun NivaraApp() {
     val lockManager = remember { AppLockManager(context) }
     var locked by remember { mutableStateOf(lockManager.isEnabled()) }
     var lockEnabled by remember { mutableStateOf(lockManager.isEnabled()) }
+    var biometricEnabled by remember { mutableStateOf(lockManager.isBiometricEnabled()) }
+    var pinEnabled by remember { mutableStateOf(lockManager.hasPin()) }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -470,15 +472,24 @@ private fun NivaraApp() {
                             theme = theme,
                             onTheme = { theme = it; preferences.edit().putString("theme", it).apply() },
                             lockEnabled = lockEnabled,
+                            biometricEnabled = biometricEnabled,
+                            pinEnabled = pinEnabled,
+                            onBiometricToggle = { enabled ->
+                                lockManager.setBiometricEnabled(enabled)
+                                biometricEnabled = enabled
+                                lockEnabled = enabled || pinEnabled
+                                if (!lockEnabled) locked = false
+                            },
                             store = store,
                             onDataChanged = { refresh() },
-                            onSetPin = { pin -> lockManager.setPin(pin); lockEnabled = true; notice = "Your app lock has been enabled." },
+                            onSetPin = { pin -> lockManager.setPin(pin); pinEnabled = true; lockEnabled = true; notice = "Your PIN is ready as another unlock option." },
                             onDisablePin = { pin ->
                                 val valid = lockManager.verifyPin(pin)
                                 if (valid) {
                                     lockManager.clearPin()
-                                    lockEnabled = false
-                                    notice = "Your app lock has been turned off."
+                                    pinEnabled = false
+                                    lockEnabled = biometricEnabled
+                                    notice = if (biometricEnabled) "Your PIN has been removed. Biometric unlock remains on." else "Your app lock has been turned off."
                                 }
                                 valid
                             }
@@ -489,11 +500,24 @@ private fun NivaraApp() {
                 }
             }
             if (locked) {
-                AppLockScreen { pin ->
-                    val valid = lockManager.verifyPin(pin)
-                    if (valid) { locked = false; notice = "" }
-                    valid
-                }
+                AppLockScreen(
+                    biometricEnabled = biometricEnabled,
+                    pinEnabled = pinEnabled,
+                    onBiometric = {
+                        val activity = context as? FragmentActivity
+                        if (activity == null) notice = "Please reopen Nivara and try again."
+                        else showBiometricUnlock(
+                            activity,
+                            onSuccess = { locked = false; notice = "" },
+                            onUnavailable = { notice = it }
+                        )
+                    },
+                    onVerify = { pin ->
+                        val valid = lockManager.verifyPin(pin)
+                        if (valid) { locked = false; notice = "" }
+                        valid
+                    }
+                )
             }
             }
         }
