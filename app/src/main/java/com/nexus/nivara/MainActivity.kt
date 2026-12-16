@@ -453,7 +453,7 @@ private fun RecordsScreen(
     pregnancyModeEnabled: Boolean,
     onOpen: (Screen) -> Unit
 ) {
-    Section("Your records", "Your saved health information.", isHeading = true) {
+    Section("Your records", "Your saved health information.") {
         Text("Daily check-ins: ${wellness.size}")
         Text("Journal entries: ${wellness.count { it.notes.isNotBlank() }}")
         Text("Cycle records: ${cycles.size}")
@@ -499,14 +499,13 @@ private fun FeatureButton(title: String, description: String, destination: Scree
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-            title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            modifier = if (isHeading) Modifier.semantics { heading() } else Modifier
-        )
+                    title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
                 Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text("Open", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         }
     }
 }
@@ -2021,7 +2020,6 @@ private fun DatePickerField(label: String, value: String, onDateSelected: (Strin
 private fun Section(
     title: String,
     description: String,
-    isHeading: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val shortDescription = description.takeUnless {
