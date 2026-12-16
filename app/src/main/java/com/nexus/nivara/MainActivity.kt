@@ -798,7 +798,7 @@ private fun CycleScreen(
             Text("When you end Pregnancy Mode, period reminders stay off. You can decide later whether to turn them on again.")
         }
     } else {
-        Section("Your cycle estimate", "A simple calendar estimate only. It is not medical advice or contraception guidance.") {
+        Section("Your cycle estimate", "These are rough calendar estimates, not medical advice or a way to prevent pregnancy.") {
             if (estimate == null) Text("Add a period start date to see an estimated next start date. Nivara uses your usual cycle length until enough dates are available.")
             else {
                 Text("Estimated next period start: " + formatDate(estimate), style = MaterialTheme.typography.titleMedium)
