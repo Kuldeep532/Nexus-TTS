@@ -22,8 +22,10 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 object ReminderScheduler {
-    private const val CHANNEL_SOUND_ID = "nivara_private_reminders_sound_v2"
-    private const val CHANNEL_SILENT_ID = "nivara_private_reminders_silent_v2"
+    private const val CHANNEL_SOUND_VIBRATE_ID = "nivara_private_reminders_sound_v3"
+    private const val CHANNEL_SOUND_SILENT_ID = "nivara_private_reminders_sound_silent_v3"
+    private const val CHANNEL_SILENT_VIBRATE_ID = "nivara_private_reminders_silent_vibrate_v3"
+    private const val CHANNEL_SILENT_NO_VIBRATE_ID = "nivara_private_reminders_silent_no_vibrate_v3"
     private const val REQUEST_CODE = 7314
     private const val DAILY_REQUEST_CODE = 7315
 
@@ -198,17 +200,25 @@ object ReminderScheduler {
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val soundEnabled = NivaraSoundEffects.isEnabled(context)
+        val vibrationEnabled = NivaraSoundEffects.shouldVibrateNotifications()
         val notificationSoundResource = context.resources.getIdentifier(
             "soft_mar_notification", "raw", context.packageName
         )
         val useNotificationSound = soundEnabled && notificationSoundResource != 0
-        val channelId = if (useNotificationSound) CHANNEL_SOUND_ID else CHANNEL_SILENT_ID
+        val channelId = when {
+            useNotificationSound && vibrationEnabled -> CHANNEL_SOUND_VIBRATE_ID
+            useNotificationSound -> CHANNEL_SOUND_SILENT_ID
+            vibrationEnabled -> CHANNEL_SILENT_VIBRATE_ID
+            else -> CHANNEL_SILENT_NO_VIBRATE_ID
+        }
         if (Build.VERSION.SDK_INT >= 26 && manager.getNotificationChannel(channelId) == null) {
             val channel = NotificationChannel(
                 channelId, "Private reminders", NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
                 description = "Private reminders created inside Nivara"
                 setLockscreenVisibility(android.app.Notification.VISIBILITY_PRIVATE)
+                enableVibration(vibrationEnabled)
+                if (vibrationEnabled) setVibrationPattern(longArrayOf(0L, 90L, 70L, 90L))
                 if (useNotificationSound) {
                     val soundUri = Uri.parse("android.resource://${context.packageName}/${notificationSoundResource}")
                     val audioAttributes = AudioAttributes.Builder()
