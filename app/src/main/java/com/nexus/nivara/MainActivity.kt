@@ -321,7 +321,7 @@ private fun NivaraApp() {
                                 saving = true
                                 scope.launch {
                                     try {
-                                        withContext(Dispatchers.IO) { store.save(entry) }
+                                        withContext(Dispatchers.IO) { store.save(entry.copy(notes = entry.notes.ifBlank { OfflineMessageTemplates.dailyCheckIn(entry.mood, entry.energy, entry.sleepHours) })) }
                                         refresh(); notice = "Your check-in is saved."
                                     } catch (_: Exception) { notice = "Your check-in was not saved. Please try again." }
                                     finally { saving = false }
@@ -332,7 +332,7 @@ private fun NivaraApp() {
                             saving = true
                             scope.launch {
                                 try {
-                                    withContext(Dispatchers.IO) { store.saveCycle(record) }
+                                    withContext(Dispatchers.IO) { store.saveCycle(record.copy(notes = record.notes.ifBlank { OfflineMessageTemplates.cycle(record.event) })) }
                                     refresh(); notice = "Your period record is saved."
                                 } catch (_: Exception) { notice = "Your period record was not saved. Please try again." }
                                 finally { saving = false }
@@ -349,7 +349,7 @@ private fun NivaraApp() {
                             saving = true
                             scope.launch {
                                 try {
-                                    withContext(Dispatchers.IO) { store.saveSymptoms(record) }
+                                    withContext(Dispatchers.IO) { store.saveSymptoms(record.copy(notes = record.notes.ifBlank { OfflineMessageTemplates.symptoms(record.symptoms, record.severity) })) }
                                     refresh(); notice = "Your symptom is saved."
                                 } catch (_: Exception) { notice = "Your symptom was not saved. Please try again." }
                                 finally { saving = false }
