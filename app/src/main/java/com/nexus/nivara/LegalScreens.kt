@@ -1,5 +1,6 @@
 package com.nexus.nivara
 
+import com.nexus.nivara.audio.NivaraSoundEffects
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -238,6 +239,7 @@ fun AboutNivaraScreen() {
             }
             isSending = false
             if (sent) {
+                NivaraSoundEffects.playConfirmation()
                 Toast.makeText(context, "Your message has been submitted.", Toast.LENGTH_LONG).show()
                 contactName = ""
                 contactEmail = ""

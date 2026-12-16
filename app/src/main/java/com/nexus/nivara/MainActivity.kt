@@ -219,6 +219,7 @@ private fun NivaraApp() {
                 screen = if (isFirstSetup) Screen.HOME else Screen.SETTINGS
                 notice = if (isFirstSetup) "Your profile is ready. Welcome to Nivara."
                     else "Your profile has been updated."
+                NivaraSoundEffects.playConfirmation()
             } catch (_: Exception) {
                 notice = "Your profile was not saved. Please try again."
             }
@@ -335,14 +336,43 @@ private fun NivaraApp() {
                             existing = profile,
                             firstRun = screen == Screen.PROFILE_SETUP,
                             onSave = { updated, enableBiometric ->
-                                val available = BiometricManager.from(context)
-                                    .canAuthenticate(BIOMETRIC_WEAK or DEVICE_CREDENTIAL) == BiometricManager.BIOMETRIC_SUCCESS
+                                val wasBiometricEnabled = lockManager.isBiometricEnabled()
                                 persistProfile(updated)
-                                lockManager.setBiometricEnabled(enableBiometric && available)
-                                biometricEnabled = enableBiometric && available
-                                lockEnabled = biometricEnabled || pinEnabled
-                                if (enableBiometric && !available) {
-                                    notice = "Your profile is saved. Set up a fingerprint, face unlock or phone screen lock in your phone settings to enable app protection."
+                                if (!enableBiometric) {
+                                    lockManager.setBiometricEnabled(false)
+                                    biometricEnabled = false
+                                    lockEnabled = pinEnabled
+                                    if (!lockEnabled) locked = false
+                                } else if (wasBiometricEnabled) {
+                                    biometricEnabled = true
+                                    lockEnabled = true
+                                } else {
+                                    val available = BiometricManager.from(context)
+                                        .canAuthenticate(BIOMETRIC_WEAK or DEVICE_CREDENTIAL) == BiometricManager.BIOMETRIC_SUCCESS
+                                    val activity = context as? FragmentActivity
+                                    if (available && activity != null) {
+                                        showBiometricUnlock(
+                                            activity,
+                                            onSuccess = {
+                                                lockManager.setBiometricEnabled(true)
+                                                biometricEnabled = true
+                                                lockEnabled = true
+                                                notice = "Biometric app protection is enabled."
+                                                NivaraSoundEffects.playConfirmation()
+                                            },
+                                            onUnavailable = {
+                                                lockManager.setBiometricEnabled(false)
+                                                biometricEnabled = false
+                                                lockEnabled = pinEnabled
+                                                notice = "Your profile is saved. Biometric protection was not enabled. You can try again in Settings."
+                                            }
+                                        )
+                                    } else {
+                                        lockManager.setBiometricEnabled(false)
+                                        biometricEnabled = false
+                                        lockEnabled = pinEnabled
+                                        notice = "Your profile is saved. Set up fingerprint, face unlock or a phone screen lock in your phone settings, then enable app protection in Settings."
+                                    }
                                 }
                             }
                         )
@@ -370,7 +400,7 @@ private fun NivaraApp() {
                                 scope.launch {
                                     try {
                                         withContext(Dispatchers.IO) { store.save(entry.copy(notes = OfflineMessageTemplates.withDescription(OfflineMessageTemplates.dailyCheckIn(entry.mood, entry.energy, entry.sleepHours), entry.notes))) }
-                                        refresh(); notice = "Your check-in is saved."
+                                        refresh(); notice = "Your check-in is saved."; NivaraSoundEffects.playConfirmation()
                                     } catch (_: Exception) { notice = "Your check-in was not saved. Please try again." }
                                     finally { saving = false }
                                 }
@@ -381,7 +411,7 @@ private fun NivaraApp() {
                             scope.launch {
                                 try {
                                     withContext(Dispatchers.IO) { store.saveCycle(record.copy(notes = OfflineMessageTemplates.withDescription(OfflineMessageTemplates.cycle(record.event), record.notes))) }
-                                    refresh(); notice = "Your period record is saved."
+                                    refresh(); notice = "Your period record is saved."; NivaraSoundEffects.playConfirmation()
                                 } catch (_: Exception) { notice = "Your period record was not saved. Please try again." }
                                 finally { saving = false }
                             }
@@ -389,7 +419,7 @@ private fun NivaraApp() {
                             scope.launch {
                                 try {
                                     withContext(Dispatchers.IO) { store.deleteCycle(record.date, record.event) }
-                                    refresh(); notice = "The cycle record has been deleted."
+                                    refresh(); notice = "The cycle record has been deleted."; NivaraSoundEffects.playConfirmation()
                                 } catch (_: Exception) { notice = "This record was not deleted. Please try again." }
                             }
                         })
@@ -398,7 +428,7 @@ private fun NivaraApp() {
                             scope.launch {
                                 try {
                                     withContext(Dispatchers.IO) { store.saveSymptoms(record.copy(notes = OfflineMessageTemplates.withDescription(OfflineMessageTemplates.symptoms(record.symptoms, record.severity), record.notes))) }
-                                    refresh(); notice = "Your symptom is saved."
+                                    refresh(); notice = "Your symptom is saved."; NivaraSoundEffects.playConfirmation()
                                 } catch (_: Exception) { notice = "Your symptom was not saved. Please try again." }
                                 finally { saving = false }
                             }
@@ -406,7 +436,7 @@ private fun NivaraApp() {
                             scope.launch {
                                 try {
                                     withContext(Dispatchers.IO) { store.deleteSymptoms(record.date) }
-                                    refresh(); notice = "The symptom record has been deleted."
+                                    refresh(); notice = "The symptom record has been deleted."; NivaraSoundEffects.playConfirmation()
                                 } catch (_: Exception) { notice = "This symptom was not deleted. Please try again." }
                             }
                         })
@@ -427,6 +457,7 @@ private fun NivaraApp() {
                                         withContext(Dispatchers.IO) { store.save(updated) }
                                         refresh()
                                         notice = "Your sentence has been saved."
+                                        NivaraSoundEffects.playConfirmation()
                                     } catch (_: Exception) {
                                         notice = "Your sentence was not saved. Please try again."
                                     }
@@ -437,7 +468,7 @@ private fun NivaraApp() {
                                 scope.launch {
                                     try {
                                         withContext(Dispatchers.IO) { store.deleteJournalNote(entry.date) }
-                                        refresh(); notice = "The journal entry has been deleted."
+                                        refresh(); notice = "The journal entry has been deleted."; NivaraSoundEffects.playConfirmation()
                                     } catch (_: Exception) { notice = "This note was not deleted. Please try again." }
                                 }
                             }
@@ -456,6 +487,7 @@ private fun NivaraApp() {
                                             editingEntry = null
                                             screen = Screen.JOURNAL
                                             notice = "Your journal entry has been updated."
+                                            NivaraSoundEffects.playConfirmation()
                                         } catch (_: Exception) {
                                             notice = "Your note was not updated. Please try again."
                                         } finally { saving = false }
@@ -483,21 +515,44 @@ private fun NivaraApp() {
                             biometricEnabled = biometricEnabled,
                             pinEnabled = pinEnabled,
                             onBiometricToggle = { enabled ->
-                                val available = !enabled || BiometricManager.from(context)
-                                    .canAuthenticate(BIOMETRIC_WEAK or DEVICE_CREDENTIAL) == BiometricManager.BIOMETRIC_SUCCESS
-                                if (available) {
-                                    lockManager.setBiometricEnabled(enabled)
-                                    biometricEnabled = enabled
-                                    lockEnabled = enabled || pinEnabled
+                                if (!enabled) {
+                                    lockManager.setBiometricEnabled(false)
+                                    biometricEnabled = false
+                                    lockEnabled = pinEnabled
                                     if (!lockEnabled) locked = false
-                                    notice = ""
+                                    notice = "Biometric app protection is off."
                                 } else {
-                                    notice = "Set up fingerprint, face unlock or a phone screen lock in your phone settings first."
+                                    val available = BiometricManager.from(context)
+                                        .canAuthenticate(BIOMETRIC_WEAK or DEVICE_CREDENTIAL) == BiometricManager.BIOMETRIC_SUCCESS
+                                    val activity = context as? FragmentActivity
+                                    if (available && activity != null) {
+                                        showBiometricUnlock(
+                                            activity,
+                                            onSuccess = {
+                                                lockManager.setBiometricEnabled(true)
+                                                biometricEnabled = true
+                                                lockEnabled = true
+                                                notice = "Biometric app protection is on."
+                                                NivaraSoundEffects.playConfirmation()
+                                            },
+                                            onUnavailable = {
+                                                notice = "Biometric protection was not enabled. Please try again."
+                                            }
+                                        )
+                                    } else {
+                                        notice = "Set up fingerprint, face unlock or a phone screen lock in your phone settings first."
+                                    }
                                 }
                             },
                             store = store,
                             onDataChanged = { refresh() },
-                            onSetPin = { pin -> lockManager.setPin(pin); pinEnabled = true; lockEnabled = true; notice = "Your password is ready as another unlock option." },
+                            onSetPin = { pin ->
+                                lockManager.setPin(pin)
+                                pinEnabled = true
+                                lockEnabled = true
+                                notice = "Your password is ready as another unlock option."
+                                NivaraSoundEffects.playConfirmation()
+                            },
                             onDisablePin = { pin ->
                                 val valid = lockManager.verifyPin(pin)
                                 if (valid) {
@@ -505,6 +560,7 @@ private fun NivaraApp() {
                                     pinEnabled = false
                                     lockEnabled = biometricEnabled
                                     notice = if (biometricEnabled) "Your password has been removed. Biometric unlock remains on." else "Your app lock has been turned off."
+                                    NivaraSoundEffects.playConfirmation()
                                 }
                                 valid
                             }
@@ -1313,7 +1369,7 @@ private fun ProfileSetupScreen(
             Text("Enable fingerprint, face unlock or phone screen lock", modifier = Modifier.weight(1f))
             Switch(checked = enableBiometric, onCheckedChange = { enableBiometric = it })
         }
-        Text("This option is on by default. You can change it later in Settings.")
+        Text("This option is on by default. When you save your profile, Android will ask you to confirm with your fingerprint, face unlock or phone screen lock. Nivara never receives or stores your fingerprint or face data. You can turn this option off before continuing.")
         Text("Cycle dates and reminders are estimates, not medical advice or contraception guidance.")
     }
     if (message.isNotBlank()) Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -1501,8 +1557,6 @@ private fun SettingsScreen(
     var showPregnancyDialog by remember { mutableStateOf(false) }
     var pregnancyStartInput by remember { mutableStateOf(profile?.pregnancyStartDate.orEmpty()) }
     var pregnancyMessage by remember { mutableStateOf("") }
-    var showSoundDialog by remember { mutableStateOf(false) }
-    var soundMenuExpanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var backupPassword by remember { mutableStateOf("") }
@@ -1565,6 +1619,7 @@ private fun SettingsScreen(
                         output.use { it.write(bytes) }
                     }
                     backupMessage = "Your password-protected backup has been saved."
+                    NivaraSoundEffects.playConfirmation()
                 } catch (_: Exception) {
                     backupMessage = "The backup was not saved. Please try another location."
                 } finally {
@@ -1590,6 +1645,7 @@ private fun SettingsScreen(
                     withContext(Dispatchers.IO) { store.importEncryptedBackup(bytes, password.toCharArray()) }
                     onDataChanged()
                     backupMessage = "Your password-protected backup has been restored to this phone."
+                    NivaraSoundEffects.playConfirmation()
                 } catch (_: Exception) {
                     backupMessage = "The backup was not restored. Check the file and password, then try again."
                 } finally {
@@ -1699,77 +1755,50 @@ private fun SettingsScreen(
             }
         )
     }
-    val hasClickSound =
-        context.resources.getIdentifier("secure_click", "raw", context.packageName) != 0
-    val hasReminderSound =
-        context.resources.getIdentifier("gentle_reminder", "raw", context.packageName) != 0
-    val hasNotificationSound =
-        context.resources.getIdentifier("soft_mar_notification", "raw", context.packageName) != 0
-    SettingsGroup("Sound and vibration", "Keep this compact menu for sound and touch preferences.") {
-        Box(Modifier.fillMaxWidth()) {
-            OutlinedButton(
-                onClick = { soundMenuExpanded = true },
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("Sound and vibration options") }
-            DropdownMenu(
-                expanded = soundMenuExpanded,
-                onDismissRequest = { soundMenuExpanded = false }
-            ) {
-                DropdownMenuItem(
-                    text = { Text("Sound effects: " + if (soundEnabled) "On" else "Off") },
-                    onClick = {
-                        soundEnabled = !soundEnabled
-                        NivaraSoundEffects.setEnabled(context, soundEnabled)
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text("Touch haptic feedback: " + if (hapticsEnabled) "On" else "Off") },
-                    onClick = {
-                        hapticsEnabled = !hapticsEnabled
-                        NivaraSoundEffects.setHapticsEnabled(context, hapticsEnabled)
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text("Reminder vibration: " + if (vibrationEnabled) "On" else "Off") },
-                    onClick = {
-                        vibrationEnabled = !vibrationEnabled
-                        NivaraSoundEffects.setNotificationVibrationEnabled(context, vibrationEnabled)
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text("Preview available sounds") },
-                    onClick = {
-                        soundMenuExpanded = false
-                        showSoundDialog = true
-                    }
-                )
-            }
-        }
-        Text("Sound: " + if (soundEnabled) "On" else "Off")
-        Text("Touch feedback: " + if (hapticsEnabled) "On" else "Off")
-        Text("Reminder vibration: " + if (vibrationEnabled) "On" else "Off")
-    }
-    if (showSoundDialog) {
-        AlertDialog(
-            onDismissRequest = { showSoundDialog = false },
-            title = { Text("Sound previews") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Nivara currently includes a button sound, a gentle reminder preview and a notification sound. More feature-specific sounds will be added after you approve the sound list.")
-                    if (hasClickSound) {
-                        OutlinedButton(onClick = { NivaraSoundEffects.playButtonPreview() }, enabled = soundEnabled,
-                            modifier = Modifier.fillMaxWidth()) { Text("Preview button sound") }
-                    } else Text("Button sound file is not installed.")
-                    if (hasReminderSound) {
-                        OutlinedButton(onClick = { NivaraSoundEffects.playReminderPreview() }, enabled = soundEnabled,
-                            modifier = Modifier.fillMaxWidth()) { Text("Preview reminder sound") }
-                    } else Text("Reminder sound file is not installed.")
-                    Text(if (hasNotificationSound) "Notification sound is ready." else "No notification sound is available.")
-                    Text("You can also manage notification sound behaviour in your phone settings.")
+    SettingsGroup("Sound and vibration", "One switch turns all Nivara sounds on or off. Touch feedback and reminder vibration remain separate.") {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        ) {
+            Text("All app sounds", modifier = Modifier.weight(1f))
+            Switch(
+                checked = soundEnabled,
+                onCheckedChange = { enabled ->
+                    soundEnabled = enabled
+                    NivaraSoundEffects.setEnabled(context, enabled)
                 }
-            },
-            confirmButton = { TextButton(onClick = { showSoundDialog = false }) { Text("Done") } }
-        )
+            )
+        }
+        Text(if (soundEnabled) "All Nivara sounds are on." else "All Nivara sounds, including reminder sounds, are off.")
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        ) {
+            Text("Touch vibration", modifier = Modifier.weight(1f))
+            Switch(
+                checked = hapticsEnabled,
+                onCheckedChange = { enabled ->
+                    hapticsEnabled = enabled
+                    NivaraSoundEffects.setHapticsEnabled(context, enabled)
+                }
+            )
+        }
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        ) {
+            Text("Reminder vibration", modifier = Modifier.weight(1f))
+            Switch(
+                checked = vibrationEnabled,
+                onCheckedChange = { enabled ->
+                    vibrationEnabled = enabled
+                    NivaraSoundEffects.setNotificationVibrationEnabled(context, enabled)
+                }
+            )
+        }
     }
     if (BuildConfig.DEBUG) {
         val testStages = listOf(
@@ -1997,7 +2026,9 @@ private fun SettingsScreen(
                     if (lockMessage.isNotBlank()) {
                         Text(lockMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                     }
-                    Text("Choose a password you can remember. Nivara cannot reset or recover a forgotten app-lock password because your records stay offline. If you forget it, you can only restore a previously exported backup using that backup password. We strongly recommend enabling your phone screen lock or fingerprint/face unlock as your primary protection.")
+                    if (!pinEnabled) {
+                        Text("Before setting a password: Nivara cannot reset or recover a forgotten app-lock password because your records stay offline. If you forget it, you can only restore a previously exported backup using that backup password. Biometric or phone screen-lock access is the simpler option.")
+                    }
                 }
             },
             confirmButton = {
@@ -2169,7 +2200,7 @@ private fun SettingsScreen(
             AlertDialog(
                 onDismissRequest = { confirmDelete = false },
                 title = { Text("Delete all personal records?") },
-                text = { Text("This permanently removes your saved check-ins, journal notes, cycle dates and symptom records from this phone. This cannot be undone. Export an password-protected backup first if you want to keep them.") },
+                text = { Text("This permanently removes your saved check-ins, journal notes, cycle dates and symptom records from this phone. This cannot be undone. Export a password-protected backup first if you want to keep them.") },
                 confirmButton = {
                     TextButton(onClick = { NivaraSoundEffects.playClick(); 
                         confirmDelete = false
@@ -2181,6 +2212,7 @@ private fun SettingsScreen(
                                     .edit().putBoolean("period_reminder_enabled", false).apply()
                                 onDataChanged()
                                 deleteMessage = "All personal records have been deleted."
+                                NivaraSoundEffects.playConfirmation()
                             } catch (_: Exception) {
                                 deleteMessage = "Your records were not deleted. Please try again."
                             }
@@ -2270,6 +2302,7 @@ private fun VisitSummaryScreen(
                 val output = context.contentResolver.openOutputStream(uri)
                     ?: error("That location is unavailable. Please choose another one.")
                 output.use { it.write(report.toByteArray(Charsets.UTF_8)) }
+                NivaraSoundEffects.playConfirmation()
                 "Your visit summary has been saved."
             } catch (_: Exception) {
                 "The report was not saved. Please try again."
@@ -2306,7 +2339,7 @@ private fun AppLockScreen(
         ) {
             Text("Nivara is locked", style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.semantics { heading() })
-            Text("Unlock to open your private information. If you forget your app password, Nivara cannot reset it. You may need to restore a backup that you created earlier, using its backup password. We recommend protecting your phone with its screen lock and enabling biometric unlock.")
+            Text("Use fingerprint, face unlock or your phone screen lock to open your private information.")
             if (biometricEnabled) {
                 Button(onClick = onBiometric, modifier = Modifier.fillMaxWidth()) {
                     Text("Unlock with fingerprint or screen lock")
@@ -2331,7 +2364,7 @@ private fun AppLockScreen(
                         pin = ""
                         message = if (valid) "" else "That password is not correct. Please try again."
                     }
-                }, enabled = pin.length == 6, modifier = Modifier.fillMaxWidth()) {
+                }, enabled = pin.length in 8..64, modifier = Modifier.fillMaxWidth()) {
                     Text("Unlock with password")
                 }
             }
