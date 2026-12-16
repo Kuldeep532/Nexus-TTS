@@ -1135,6 +1135,8 @@ private fun SettingsScreen(
         context.resources.getIdentifier("secure_click", "raw", context.packageName) != 0
     val hasReminderSound =
         context.resources.getIdentifier("gentle_reminder", "raw", context.packageName) != 0
+    val hasNotificationSound =
+        context.resources.getIdentifier("soft_mar_notification", "raw", context.packageName) != 0
     Section("Sound effects", "Turn optional app sounds on or off. Nivara remains fully usable when sound files are not installed.") {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -1167,7 +1169,11 @@ private fun SettingsScreen(
         } else {
             Text("Reminder sound not installed yet. Add gentle_reminder.mp3 to app/src/main/res/raw/.")
         }
-        Text("This setting controls sounds inside Nivara. Android notification sound settings are managed separately.")
+        Text(
+            if (hasNotificationSound) "Private notification sound is installed."
+            else "Notification sound not installed yet. Add soft_mar_notification.mp3 to app/src/main/res/raw/."
+        )
+        Text("This setting controls sounds inside Nivara and its private reminder notifications. Android may also let you change notification sound behaviour in phone settings.")
     }
     Section("Appearance", "Choose how the app looks. The default follows your phone setting.") {
         listOf("system" to "Use device setting", "light" to "Light theme", "dark" to "Dark theme").forEach { (value, label) ->
