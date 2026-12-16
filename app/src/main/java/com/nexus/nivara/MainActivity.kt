@@ -596,7 +596,7 @@ private fun SymptomsScreen(records: List<SymptomRecord>, saving: Boolean, onSave
     var severity by remember(date, records) { mutableStateOf(existingRecord?.severity ?: "Moderate") }
     var notes by remember(date, records) { mutableStateOf(existingRecord?.notes ?: "") }
     var error by remember { mutableStateOf("") }
-    Section("Symptom log", "Choose the symptoms you want to record. This information stays encrypted on your device.") {
+    Section("Symptom log", "Choose the symptoms you want to record. Your notes stay private on this phone.") {
         DatePickerField("Symptom date", date) { date = it; error = "" }
         Text("Select symptoms. For Other, describe the symptom in the notes field.")
         choices.forEach { choice ->
@@ -671,7 +671,7 @@ private fun CalendarScreen(cycles: List<CycleRecord>, symptoms: List<SymptomReco
             }
         }
         Text(visibleMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())),
-            style = MaterialTheme.typography.titleLarge, )
+            style = MaterialTheme.typography.titleMedium)
         Row(modifier = Modifier.fillMaxWidth()) {
             listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday").forEach { day ->
                 Text(day.take(2), modifier = Modifier.weight(1f).semantics { contentDescription = day },
@@ -758,7 +758,7 @@ private fun CycleGuideScreen() {
         Text("Use the separate spotting option for bleeding that you do not want to record as a period start or end.")
         Text("Add symptoms, their severity and any notes that matter to you. You can edit saved symptom entries by loading them back into the form.")
     }
-    Section("Your privacy", "Your cycle and symptom records are encrypted and kept on this phone. Nivara does not use AI or send these records to a server.") {
+    Section("Your privacy", "Your cycle and symptom records are encrypted and kept on this phone. Your records stay on this phone.") {
         Text("You can review your records in the calendar, read the written history, export an encrypted backup or delete your records in Settings.")
     }
     Section("When you need personal guidance", "This guide is general information, not a diagnosis or treatment plan.") {
@@ -777,7 +777,7 @@ private fun JournalScreen(
         entries.filter { it.notes.isNotBlank() }.forEach { entry ->
             var confirmDelete by remember(entry.date) { mutableStateOf(false) }
             Text(formatDate(entry.date), style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold, )
+                fontWeight = FontWeight.SemiBold)
             Text(entry.notes)
             Button(onClick = { NivaraSoundEffects.playClick();  onEdit(entry) }, modifier = Modifier.fillMaxWidth()) {
                 Text("Edit journal entry for " + formatDate(entry.date))
@@ -936,7 +936,7 @@ private fun ProfileSetupScreen(
             ChoiceRow(timeOptions, reminderTime) { reminderTime = it }
         }
     }
-    Section("Your privacy", "Nivara does not need your phone number, email address, home address, contacts, location or date of birth for these features. Your profile and health records are saved locally in encrypted storage. They are included in your encrypted backup.") {
+    Section("Your privacy", "Your profile and health records stay private on this phone.") {
         Text("You can edit your profile later in Settings or erase it using Delete all personal records.")
         Text("Cycle dates and reminders are estimates, not medical advice or contraception guidance.")
     }
@@ -1044,7 +1044,7 @@ private fun RemindersScreen(
         }
         if (!profile.pregnancyModeEnabled && profile.remindersEnabled) {
             if (predictedPeriod != null) {
-                Text("A reminder is enabled. Nivara recalculates its date when your cycle records or profile settings change.")
+                Text("Your reminder updates when you change your cycle dates or profile.")
             } else {
                 Text("Your reminder preference is on. Add a last period start date to schedule the first reminder.")
             }
@@ -1055,7 +1055,7 @@ private fun RemindersScreen(
         }
         if (message.isNotBlank()) Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }
-    Section("Privacy and delivery", "Reminders are scheduled on this phone. No account, internet connection or health-data upload is used.") {
+    Section("Privacy and delivery", "Reminders are managed on this phone.") {
         Text("Notifications use a general message so private health information is not shown on the lock screen.")
         Text("Android may delay reminders because of battery-saving settings. Allow notifications for Nivara if you want to receive them.")
         Text("The reminder is based on an approximate calendar estimate and may not match your actual cycle. Period reminders are suspended during Pregnancy Mode.")
@@ -1209,7 +1209,7 @@ private fun SettingsScreen(
                     onDataChanged()
                     backupMessage = "Your encrypted backup has been restored to this phone."
                 } catch (_: Exception) {
-                    backupMessage = "The backup could not be restored. Check the file and password. Your existing records have not been changed."
+                    backupMessage = "The backup was not restored. Check the file and password, then try again."
                 } finally {
                     pendingBackupPassword = ""; backupPassword = ""
                 }
@@ -1326,7 +1326,7 @@ private fun SettingsScreen(
         context.resources.getIdentifier("gentle_reminder", "raw", context.packageName) != 0
     val hasNotificationSound =
         context.resources.getIdentifier("soft_mar_notification", "raw", context.packageName) != 0
-    Section("Sound effects", "Control optional sounds without filling the Settings screen.") {
+    Section("Sound effects", "Choose whether Nivara plays sounds.") {
         Text(if (soundEnabled) "Sound effects are on." else "Sound effects are off.")
         OutlinedButton(onClick = { showSoundDialog = true }, modifier = Modifier.fillMaxWidth()) {
             Text("Manage sound effects")
@@ -1364,7 +1364,7 @@ private fun SettingsScreen(
                         OutlinedButton(onClick = { NivaraSoundEffects.playReminderPreview() }, enabled = soundEnabled,
                             modifier = Modifier.fillMaxWidth()) { Text("Preview reminder sound") }
                     } else Text("Reminder sound file is not installed.")
-                    Text(if (hasNotificationSound) "Notification sound file is installed." else "Notification sound file is not installed.")
+                    Text(if (hasNotificationSound) "Notification sound is ready." else "No notification sound is available.")
                     Text("Android may also control notification sound behaviour in phone settings.")
                 }
             },
@@ -1373,16 +1373,16 @@ private fun SettingsScreen(
     }
     if (BuildConfig.DEBUG) {
         val testStages = listOf(
-            "Period reminder delivery",
-            "Daily check-in reminder delivery",
-            "Pregnancy-mode reminder check",
-            "Symptom and mood reminder delivery",
-            "Monthly cycle calculation simulation",
-            "Encrypted records and backup restore",
-            "Final notification delivery check"
+            "Period reminder",
+            "Daily check-in reminder",
+            "Pregnancy reminder pause",
+            "Symptom reminder",
+            "Cycle date check",
+            "Protected records and backup",
+            "Final reminder check"
         )
-        Section("Testing mode", "These tools appear only in testing builds. They do not change your saved health records.") {
-            Text("Check reminders and saved information in one short test. Keep Nivara open and allow notifications.")
+        Section("Testing mode", "Run a quick check of reminders and saved information.") {
+            Text("Check reminders and saved information in one short test. Keep the app open and allow notifications.")
             OutlinedButton(
                 onClick = {
                     if (Build.VERSION.SDK_INT >= 33 &&
@@ -1679,7 +1679,7 @@ private fun SettingsScreen(
             confirmButton = { TextButton(onClick = { showReminderDialog = false }) { Text("Done") } }
         )
     }
-    Section("Encrypted backup", "Your records can be moved using a password-protected file.") {
+    Section("Protected backup", "Save a password-protected copy of your records.") {
         if (backupMessage.isNotBlank()) {
             Text(backupMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
@@ -1690,10 +1690,10 @@ private fun SettingsScreen(
     if (showBackupDialog) {
         AlertDialog(
             onDismissRequest = { showBackupDialog = false; backupPassword = ""; pendingBackupPassword = "" },
-            title = { Text("Encrypted backup") },
+            title = { Text("Protected backup") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Create a protected backup or restore one from a file. Nivara never receives the file or your password.")
+                    Text("Save a protected copy or restore one. Your file and password stay with you.")
                     OutlinedTextField(
                         value = backupPassword,
                         onValueChange = { if (it.length <= 128) backupPassword = it },
@@ -1712,7 +1712,7 @@ private fun SettingsScreen(
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("Export encrypted backup") }
+                    ) { Text("Save protected backup") }
                     OutlinedButton(
                         onClick = {
                             if (backupPassword.length < 8) backupMessage = "Enter the password used for the backup. It must have at least eight characters."
@@ -1722,8 +1722,8 @@ private fun SettingsScreen(
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("Restore encrypted backup") }
-                    Text("Restoring replaces the records currently on this phone. Keep your password safe; it cannot be recovered.")
+                    ) { Text("Restore protected backup") }
+                    Text("Restoring replaces your current records. Keep your password safe; it cannot be recovered.")
                 }
             },
             confirmButton = {
@@ -1742,7 +1742,7 @@ private fun SettingsScreen(
             Text("About Nivara")
         }
     }
-    Section("Delete personal records", "You can permanently erase the wellness information stored by Nivara on this phone.") {
+    Section("Delete personal records", "Permanently remove your saved health information.") {
         var confirmDelete by remember { mutableStateOf(false) }
         var deleteMessage by remember { mutableStateOf("") }
         OutlinedButton(onClick = { NivaraSoundEffects.playClick();  confirmDelete = true }, modifier = Modifier.fillMaxWidth()) {
@@ -1800,7 +1800,7 @@ private fun InsightsScreen(
         Text(averageSleep?.let { "Average recorded sleep: ${"%.1f".format(Locale.getDefault(), it)} hours." }
             ?: "Add sleep hours to daily check-ins to see a sleep summary.")
     }
-    Section("Frequently recorded symptoms", "Counts are based only on the symptom entries saved on this phone.") {
+    Section("Frequently recorded symptoms", "Based on the symptoms you have recorded.") {
         if (symptomCounts.isEmpty()) {
             Text("No symptoms have been recorded yet.")
         } else {
@@ -1861,7 +1861,7 @@ private fun VisitSummaryScreen(
         }
     }
     Section("Doctor visit summary", "Create a readable text report containing your saved cycle, symptom and daily check-in records.") {
-        Text("The report is created on this phone. Nothing is sent automatically.")
+        Text("The report is saved only when you choose a location.")
         Text("Cycle records: ${cycles.size}")
         Text("Symptom records: ${symptoms.size}")
         Text("Daily check-ins: ${wellness.size}")
