@@ -418,7 +418,7 @@ private fun RecordsScreen(
     pregnancyModeEnabled: Boolean,
     onOpen: (Screen) -> Unit
 ) {
-    Section("Your records", "Your saved health information.") {
+    Section("Your records", "Your saved health information.", isHeading = true) {
         Text("Daily check-ins: ${wellness.size}")
         Text("Journal entries: ${wellness.count { it.notes.isNotBlank() }}")
         Text("Cycle records: ${cycles.size}")
@@ -463,7 +463,12 @@ private fun FeatureButton(title: String, description: String, destination: Scree
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(
+            title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            modifier = if (isHeading) Modifier.semantics { heading() } else Modifier
+        )
                 Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text("Open", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
@@ -477,7 +482,7 @@ private fun CheckInScreen(existing: WellnessEntry?, saving: Boolean, onSave: (We
     var sleep by remember(existing) { mutableStateOf(existing?.sleepHours ?: "") }
     var waterServings by remember(existing) { mutableIntStateOf(existing?.waterServings?.coerceIn(0, 20) ?: 0) }
     var notes by remember(existing) { mutableStateOf(existing?.notes ?: "") }
-    Section("Daily check-in", "Your answers stay private on this phone.") {
+    Section("Daily check-in", "Your answers stay private on this phone.", isHeading = true) {
         Text("How are you feeling today?")
         ChoiceRow(listOf("Low", "Okay", "Good", "Great"), mood) { mood = it }
         Text("Energy level: " + energy.toInt() + " out of 5")
@@ -516,7 +521,7 @@ private fun CycleScreen(records: List<CycleRecord>, usualCycleLength: Int?, preg
     val starts = records.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }
     val forecast = if (pregnancyModeEnabled) null else CycleCalculator.forecast(starts, usualCycleLength)
     val estimate = forecast?.nextPeriodStart
-    Section("Cycle tracking", "Record period dates. Estimates use only dates you enter and may not match your body's pattern.") {
+    Section("Cycle tracking", "Record period dates. Estimates use only dates you enter and may not match your body's pattern.", isHeading = true) {
         Text("Choose a date using the accessible date picker.")
         DatePickerField("Period date", date) { date = it; error = "" }
         Text("Flow intensity")
@@ -603,7 +608,7 @@ private fun SymptomsScreen(records: List<SymptomRecord>, saving: Boolean, onSave
     var severity by remember(date, records) { mutableStateOf(existingRecord?.severity ?: "Moderate") }
     var notes by remember(date, records) { mutableStateOf(existingRecord?.notes ?: "") }
     var error by remember { mutableStateOf("") }
-    Section("Symptom log", "Choose the symptoms you want to record. Your notes stay private on this phone.") {
+    Section("Symptom log", "Choose the symptoms you want to record. Your notes stay private on this phone.", isHeading = true) {
         DatePickerField("Symptom date", date) { date = it; error = "" }
         Text("Select symptoms. For Other, describe the symptom in the notes field.")
         choices.forEach { choice ->
@@ -660,7 +665,7 @@ private fun CalendarScreen(cycles: List<CycleRecord>, symptoms: List<SymptomReco
         if (day in 1..visibleMonth.lengthOfMonth()) visibleMonth.atDay(day) else null
     }
 
-    Section("Monthly calendar", "Choose a date to hear its saved information. A full written history is also available below.") {
+    Section("Monthly calendar", "Choose a date to hear its saved information. A full written history is also available below.", isHeading = true) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             OutlinedButton(onClick = { NivaraSoundEffects.playClick(); 
                 val target = visibleMonth.minusMonths(1)
@@ -751,7 +756,7 @@ private fun CalendarScreen(cycles: List<CycleRecord>, symptoms: List<SymptomReco
 
 @Composable
 private fun CycleGuideScreen() {
-    Section("Understanding your cycle", "A simple guide to help you understand the dates and notes you record in Nivara.") {
+    Section("Understanding your cycle", "A simple guide to help you understand the dates and notes you record in Nivara.", isHeading = true) {
         Text("A menstrual cycle is counted from the first day of one period to the first day of the next period.")
         Text("Cycle length and bleeding patterns can vary from person to person and from one cycle to another.")
     }
@@ -779,7 +784,7 @@ private fun JournalScreen(
     onEdit: (WellnessEntry) -> Unit,
     onDelete: (WellnessEntry) -> Unit
 ) {
-    Section("Private journal", "Your notes stay private on this phone.") {
+    Section("Private journal", "Your notes stay private on this phone.", isHeading = true) {
         if (entries.none { it.notes.isNotBlank() }) Text("You have not written any journal notes yet.")
         entries.filter { it.notes.isNotBlank() }.forEach { entry ->
             var confirmDelete by remember(entry.date) { mutableStateOf(false) }
@@ -811,7 +816,7 @@ private fun JournalEditScreen(
     onSave: (WellnessEntry) -> Unit
 ) {
     var notes by remember(entry.date, entry.notes) { mutableStateOf(entry.notes) }
-    Section("Edit journal entry", "Update the private note saved for " + formatDate(entry.date) + ".") {
+    Section("Edit journal entry", "Update the private note saved for " + formatDate(entry.date) + ".", isHeading = true) {
         OutlinedTextField(
             value = notes,
             onValueChange = { if (it.length <= 3000) notes = it },
@@ -861,7 +866,8 @@ private fun ProfileSetupScreen(
     Section(
         if (firstRun) "Create your private profile" else "Your personal details",
         if (firstRun) "Add a few details to set up Nivara. Your information stays private."
-        else "Update the information Nivara uses for your personal cycle estimates and reminders."
+        else "Update the information Nivara uses for your personal cycle estimates and reminders.",
+        isHeading = true
     ) {
         if (BuildConfig.DEBUG) {
             OutlinedButton(
@@ -1026,7 +1032,7 @@ private fun RemindersScreen(
         else message = "Notifications are not allowed. Enable them for Nivara in your phone settings, then try again."
     }
 
-    Section("Period reminder", "Nivara can show a private notification before your estimated next period. The notification will not mention period information on your lock screen.") {
+    Section("Period reminder", "Nivara can show a private notification before your estimated next period. The notification will not mention period information on your lock screen.", isHeading = true) {
         if (profile.pregnancyModeEnabled) {
             Text("Period reminders are paused while Pregnancy Mode is active. Existing cycle records remain saved. End Pregnancy Mode in Settings when you are ready; reminders will stay off until you turn them on again.")
         } else if (predictedPeriod == null) {
@@ -1078,7 +1084,7 @@ private fun ReportsScreen(wellness: List<WellnessEntry>, cycles: List<CycleRecor
     val symptomCounts = symptoms.flatMap { it.symptoms }.groupingBy { it }.eachCount()
         .entries.sortedByDescending { it.value }
 
-    Section("Your recorded information", "Your saved health information.") {
+    Section("Your information", "Your saved health information.", isHeading = true) {
         Text("Daily check-ins: " + wellness.size)
         Text("Water servings recorded: " + wellness.sumOf { it.waterServings })
         Text("Period start dates: " + starts.size)
@@ -1245,7 +1251,7 @@ private fun SettingsScreen(
         )
     }
 
-    Section("Your profile", "Update the details used for your cycle estimates and reminders.") {
+    Section("Your profile", "Update the details used for your cycle estimates and reminders.", isHeading = true) {
         Text("Name: " + (profile?.displayName ?: "Not set"))
         Text("Usual cycle length: " + (profile?.usualCycleLength?.toString() ?: "Not set") + " days")
         Text("Usual period duration: " + (profile?.usualPeriodLength?.toString() ?: "Not set") + " days")
@@ -1799,7 +1805,7 @@ private fun InsightsScreen(
     val averageEnergy = wellness.map { it.energy }.takeIf { it.isNotEmpty() }?.average()
     val averageSleep = wellness.mapNotNull { it.sleepHours.toDoubleOrNull() }
         .takeIf { it.isNotEmpty() }?.average()
-    Section("Your patterns", "A simple summary of the information you have chosen to record. These patterns are not a diagnosis.") {
+    Section("Your patterns", "A simple summary of the information you have chosen to record. These patterns are not a diagnosis.", isHeading = true) {
         Text("Symptom entries recorded: ${symptoms.size}")
         Text("Daily check-ins recorded: ${wellness.size}")
         Text(averageEnergy?.let { "Average recorded energy: ${"%.1f".format(Locale.getDefault(), it)} out of 5." }
@@ -1867,7 +1873,7 @@ private fun VisitSummaryScreen(
             }
         }
     }
-    Section("Doctor visit summary", "Create a readable text report containing your saved cycle, symptom and daily check-in records.") {
+    Section("Doctor visit summary", "Create a readable text report containing your saved cycle, symptom and daily check-in records.", isHeading = true) {
         Text("The report is saved only when you choose a location.")
         Text("Cycle records: ${cycles.size}")
         Text("Symptom records: ${symptoms.size}")
@@ -1977,7 +1983,12 @@ private fun DatePickerField(label: String, value: String, onDateSelected: (Strin
 }
 
 @Composable
-private fun Section(title: String, description: String, content: @Composable () -> Unit) {
+private fun Section(
+    title: String,
+    description: String,
+    isHeading: Boolean = false,
+    content: @Composable () -> Unit
+) {
     val shortDescription = description.takeUnless {
         it.contains("plain-language summary", ignoreCase = true) ||
             it.contains("saved on this device", ignoreCase = true) ||
