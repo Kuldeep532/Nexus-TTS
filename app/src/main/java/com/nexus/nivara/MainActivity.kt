@@ -73,7 +73,7 @@ private val DarkColors = darkColorScheme(
 
 private enum class Screen(val title: String) {
     PROFILE_SETUP("Set up your profile"), PROFILE("Your profile"),
-    HOME("Nivara home"), CHECK_IN("Daily check-in"), CYCLE("Cycle tracking"),
+    HOME("Nivara home"), RECORDS("Records"), CHECK_IN("Daily check-in"), CYCLE("Cycle tracking"),
     SYMPTOMS("Symptoms"), CALENDAR("Cycle calendar"), CYCLE_GUIDE("Cycle guide"), JOURNAL("Private journal"),
     REMINDERS("Reminders"), REPORTS("Reports"), SETTINGS("Settings"), JOURNAL_EDIT("Edit journal entry"),
     PRIVACY_POLICY("Privacy Policy"), TERMS_AND_CONDITIONS("Terms and Conditions"), ABOUT("About Nivara")
@@ -219,7 +219,38 @@ private fun NivaraApp() {
             Box(Modifier.fillMaxSize()) {
             Scaffold(
                 modifier = if (locked) Modifier.clearAndSetSemantics {} else Modifier,
-                containerColor = MaterialTheme.colorScheme.background
+                containerColor = MaterialTheme.colorScheme.background,
+                bottomBar = {
+                    if (profile != null && !loading && !locked && screen != Screen.PROFILE_SETUP) {
+                        val recordsSelected = screen in setOf(
+                            Screen.RECORDS, Screen.CHECK_IN, Screen.CYCLE, Screen.SYMPTOMS,
+                            Screen.CALENDAR, Screen.CYCLE_GUIDE, Screen.JOURNAL,
+                            Screen.JOURNAL_EDIT, Screen.REMINDERS, Screen.REPORTS
+                        )
+                        NavigationBar {
+                            NavigationBarItem(
+                                selected = screen == Screen.HOME,
+                                onClick = { screen = Screen.HOME; notice = "" },
+                                icon = {},
+                                label = { Text("Home") }
+                            )
+                            NavigationBarItem(
+                                selected = recordsSelected,
+                                onClick = { screen = Screen.RECORDS; notice = "" },
+                                icon = {},
+                                label = { Text("Records") }
+                            )
+                            NavigationBarItem(
+                                selected = screen == Screen.SETTINGS || screen == Screen.PROFILE ||
+                                    screen == Screen.PRIVACY_POLICY || screen == Screen.TERMS_AND_CONDITIONS ||
+                                    screen == Screen.ABOUT,
+                                onClick = { screen = Screen.SETTINGS; notice = "" },
+                                icon = {},
+                                label = { Text("Settings") }
+                            )
+                        }
+                    }
+                }
             ) { padding ->
                 Column(
                     Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
@@ -240,10 +271,13 @@ private fun NivaraApp() {
                             else -> "Back to home"
                         })
                     }
-                    Text("NIVARA", color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                    Text(screen.title, style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+                    Text(
+                        if (screen == Screen.HOME) "Nivara" else screen.title,
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.semantics { heading() }
+                    )
                     if (loading) {
                         CircularProgressIndicator()
                         Text("Opening your private information.")
@@ -252,6 +286,12 @@ private fun NivaraApp() {
                             existing = profile,
                             firstRun = screen == Screen.PROFILE_SETUP,
                             onSave = { persistProfile(it) }
+                        )
+                        Screen.RECORDS -> RecordsScreen(
+                            wellness = wellness,
+                            cycles = cycles,
+                            symptoms = symptoms,
+                            onOpen = { screen = it; notice = "" }
                         )
                         Screen.HOME -> HomeScreen(
                             profileName = profile?.displayName.orEmpty(),
@@ -385,6 +425,28 @@ private fun NivaraApp() {
             }
         }
     }
+}
+
+@Composable
+private fun RecordsScreen(
+    wellness: List<WellnessEntry>,
+    cycles: List<CycleRecord>,
+    symptoms: List<SymptomRecord>,
+    onOpen: (Screen) -> Unit
+) {
+    Section("Your records", "Review the information saved privately on this phone.") {
+        Text("Daily check-ins: ${wellness.size}")
+        Text("Journal entries: ${wellness.count { it.notes.isNotBlank() }}")
+        Text("Cycle records: ${cycles.size}")
+        Text("Symptom records: ${symptoms.size}")
+    }
+    FeatureButton("Journal", "Read and update your private notes.", Screen.JOURNAL, onOpen)
+    FeatureButton("Cycle tracking", "Review period dates and spotting records.", Screen.CYCLE, onOpen)
+    FeatureButton("Symptoms", "Review saved symptom records.", Screen.SYMPTOMS, onOpen)
+    FeatureButton("Calendar", "View recorded dates in the calendar.", Screen.CALENDAR, onOpen)
+    FeatureButton("Reports", "See summaries of your saved information.", Screen.REPORTS, onOpen)
+    FeatureButton("Cycle guide", "Read information about cycle records and estimates.", Screen.CYCLE_GUIDE, onOpen)
+    FeatureButton("Reminders", "Manage private reminders.", Screen.REMINDERS, onOpen)
 }
 
 @Composable
@@ -804,21 +866,23 @@ private fun ProfileSetupScreen(
         if (firstRun) "This one-time setup is required before using Nivara. Your information is encrypted and stays on this phone."
         else "Update the information Nivara uses for your personal cycle estimates and reminders."
     ) {
-        OutlinedButton(
-            onClick = {
-                displayName = "Nivara Demo"
-                cycleLength = "29"
-                periodLength = "5"
-                includeLastPeriod = true
-                lastPeriodStart = LocalDate.now().minusDays(29).toString()
-                remindersEnabled = false
-                reminderDays = 3
-                reminderTime = "9:00 AM"
-                message = "Fictional testing values are filled in. Review and edit every field before saving."
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Fill sample testing profile") }
-        Text("Testing only: these sample details are fictional and are not based on a real person. You can edit every field before saving.")
+        if (BuildConfig.DEBUG) {
+            OutlinedButton(
+                onClick = {
+                    displayName = "Nivara Demo"
+                    cycleLength = "29"
+                    periodLength = "5"
+                    includeLastPeriod = true
+                    lastPeriodStart = LocalDate.now().minusDays(29).toString()
+                    remindersEnabled = false
+                    reminderDays = 3
+                    reminderTime = "9:00 AM"
+                    message = "Fictional testing values are filled in. Review and edit every field before saving."
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Fill sample testing profile") }
+            Text("Testing only: these sample details are fictional and are not based on a real person. You can edit every field before saving.")
+        }
         OutlinedButton(
             onClick = {
                 displayName = existing?.displayName.orEmpty()
@@ -1065,6 +1129,16 @@ private fun SettingsScreen(
     var backupMessage by remember { mutableStateOf("") }
     var confirmImport by remember { mutableStateOf(false) }
     var soundEnabled by remember { mutableStateOf(NivaraSoundEffects.isEnabled(context)) }
+    var notificationTestMessage by remember { mutableStateOf("") }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        notificationTestMessage = when {
+            !granted -> "Notifications are not allowed. You can enable them in your phone settings."
+            ReminderScheduler.sendTestNotification(context) -> "A test notification was sent. Check your notification shade."
+            else -> "Nivara could not send the test notification. Check the app's notification settings."
+        }
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream")
@@ -1188,6 +1262,30 @@ private fun SettingsScreen(
             else "Notification sound not installed yet. Add soft_mar_notification.mp3 to app/src/main/res/raw/."
         )
         Text("This setting controls sounds inside Nivara and its private reminder notifications. Android may also let you change notification sound behaviour in phone settings.")
+    }
+    if (BuildConfig.DEBUG) {
+        Section("Testing tools", "These checks are included only in testing builds. They are not part of the public app.") {
+            OutlinedButton(
+                onClick = {
+                    if (Build.VERSION.SDK_INT >= 33 &&
+                        ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
+                            != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        notificationTestMessage = if (ReminderScheduler.sendTestNotification(context)) {
+                            "A test notification was sent. Check your notification shade."
+                        } else {
+                            "Nivara could not send the test notification. Check the app's notification settings."
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Send test notification") }
+            if (notificationTestMessage.isNotBlank()) {
+                Text(notificationTestMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            }
+        }
     }
     Section("Appearance", "Choose how the app looks. The default follows your phone setting.") {
         listOf("system" to "Use device setting", "light" to "Light theme", "dark" to "Dark theme").forEach { (value, label) ->
