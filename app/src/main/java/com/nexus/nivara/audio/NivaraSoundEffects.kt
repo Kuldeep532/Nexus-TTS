@@ -16,7 +16,6 @@ object NivaraSoundEffects {
     @Volatile private var enabled = true
     @Volatile private var pool: SoundPool? = null
     @Volatile private var appContext: Context? = null
-    @Volatile private var clickId = 0
     @Volatile private var reminderId = 0
     private val loaded = java.util.Collections.synchronizedSet(mutableSetOf<Int>())
 
@@ -36,9 +35,7 @@ object NivaraSoundEffects {
                 if (status == 0) loaded.add(sampleId)
             }
             pool = soundPool
-            val clickResource = context.resources.getIdentifier("secure_click", "raw", context.packageName)
             val reminderResource = context.resources.getIdentifier("gentle_reminder", "raw", context.packageName)
-            if (clickResource != 0) clickId = soundPool.load(context, clickResource, 1)
             if (reminderResource != 0) reminderId = soundPool.load(context, reminderResource, 1)
         }
     }
