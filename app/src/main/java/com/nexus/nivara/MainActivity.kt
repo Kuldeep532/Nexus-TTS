@@ -2241,23 +2241,23 @@ private fun AppLockScreen(
                 OutlinedTextField(
                     value = pin,
                     onValueChange = {
-                        if (it.length <= 6 && it.all(Char::isDigit)) { pin = it; message = "" }
+                        if (it.length <= 64) { pin = it; message = "" }
                     },
-                    label = { Text("Optional six-digit PIN") },
+                    label = { Text("Password") },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Button(onClick = {
-                    if (pin.length != 6) message = "Enter all six digits."
+                    if (pin.isBlank()) message = "Enter your password."
                     else {
                         val valid = onVerify(pin.toCharArray())
                         pin = ""
                         message = if (valid) "" else "That PIN is not correct. Please try again."
                     }
                 }, enabled = pin.length == 6, modifier = Modifier.fillMaxWidth()) {
-                    Text("Unlock with PIN")
+                    Text("Unlock with password")
                 }
             }
             if (message.isNotBlank()) Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
