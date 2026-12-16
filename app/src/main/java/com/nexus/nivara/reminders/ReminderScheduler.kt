@@ -200,7 +200,7 @@ object ReminderScheduler {
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val soundEnabled = NivaraSoundEffects.isEnabled(context)
-        val vibrationEnabled = NivaraSoundEffects.shouldVibrateNotifications()
+        val vibrationEnabled = NivaraSoundEffects.isNotificationVibrationEnabled(context)
         val notificationSoundResource = context.resources.getIdentifier(
             "soft_mar_notification", "raw", context.packageName
         )
