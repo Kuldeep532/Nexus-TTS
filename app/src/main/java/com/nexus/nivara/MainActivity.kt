@@ -344,45 +344,8 @@ private fun NivaraApp() {
                         Screen.PROFILE_SETUP, Screen.PROFILE -> ProfileSetupScreen(
                             existing = profile,
                             firstRun = screen == Screen.PROFILE_SETUP,
-                            onSave = { updated, enableBiometric ->
-                                val wasBiometricEnabled = lockManager.isBiometricEnabled()
+                            onSave = { updated ->
                                 persistProfile(updated)
-                                if (!enableBiometric) {
-                                    lockManager.setBiometricEnabled(false)
-                                    biometricEnabled = false
-                                    lockEnabled = pinEnabled
-                                    if (!lockEnabled) locked = false
-                                } else if (wasBiometricEnabled) {
-                                    biometricEnabled = true
-                                    lockEnabled = true
-                                } else {
-                                    val available = BiometricManager.from(context)
-                                        .canAuthenticate(BIOMETRIC_WEAK or DEVICE_CREDENTIAL) == BiometricManager.BIOMETRIC_SUCCESS
-                                    val activity = context as? FragmentActivity
-                                    if (available && activity != null) {
-                                        showBiometricUnlock(
-                                            activity,
-                                            onSuccess = {
-                                                lockManager.setBiometricEnabled(true)
-                                                biometricEnabled = true
-                                                lockEnabled = true
-                                                notice = "Biometric app protection is enabled."
-                                                NivaraSoundEffects.playConfirmation()
-                                            },
-                                            onUnavailable = {
-                                                lockManager.setBiometricEnabled(false)
-                                                biometricEnabled = false
-                                                lockEnabled = pinEnabled
-                                                notice = "Your profile is saved. Biometric protection was not enabled. You can try again in Settings."
-                                            }
-                                        )
-                                    } else {
-                                        lockManager.setBiometricEnabled(false)
-                                        biometricEnabled = false
-                                        lockEnabled = pinEnabled
-                                        notice = "Your profile is saved. Set up fingerprint, face unlock or a phone screen lock in your phone settings, then enable app protection in Settings."
-                                    }
-                                }
                             }
                         )
                         Screen.RECORDS -> RecordsScreen(
@@ -1268,7 +1231,7 @@ private fun JournalEditScreen(
 private fun ProfileSetupScreen(
     existing: UserProfile?,
     firstRun: Boolean,
-    onSave: (UserProfile, Boolean) -> Unit
+    onSave: (UserProfile) -> Unit
 ) {
     val context = LocalContext.current
     var displayName by remember(existing) { mutableStateOf(existing?.displayName.orEmpty()) }
@@ -1283,16 +1246,13 @@ private fun ProfileSetupScreen(
         mutableStateOf(existing?.let { formatReminderTime(it.reminderHour, it.reminderMinute) } ?: "9:00 AM")
     }
     var message by remember { mutableStateOf("") }
-    var enableBiometric by remember(existing) {
-        mutableStateOf(existing == null || context.getSharedPreferences("nivara_app_lock", android.content.Context.MODE_PRIVATE).getBoolean("biometric_enabled", true))
-    }
     var pendingProfile by remember { mutableStateOf<UserProfile?>(null) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         val candidate = pendingProfile
         if (candidate != null) {
-            onSave(if (granted) candidate else candidate.copy(remindersEnabled = false), enableBiometric)
+            onSave(if (granted) candidate else candidate.copy(remindersEnabled = false))
             message = if (granted) "" else "Your profile is saved. You can enable notifications later in your phone settings."
             pendingProfile = null
         }
@@ -1386,15 +1346,7 @@ private fun ProfileSetupScreen(
     }
     Section("Your privacy", "Your profile and health records stay private on this phone.") {
         Text("You can edit your profile later in Settings or erase it using Delete all personal records.")
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-        ) {
-            Text("Enable fingerprint, face unlock or phone screen lock", modifier = Modifier.weight(1f))
-            Switch(checked = enableBiometric, onCheckedChange = { enableBiometric = it })
-        }
-        Text("This option is on by default. When you save your profile, Android will ask you to confirm with your fingerprint, face unlock or phone screen lock. Nivara never receives or stores your fingerprint or face data. You can turn this option off before continuing.")
+        Text("Biometric app protection is optional and is turned off by default. You can enable it at any time in Settings. Nivara never receives or stores your fingerprint or face data.")
         Text("Cycle dates and reminders are estimates, not medical advice or contraception guidance.")
     }
     if (message.isNotBlank()) Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -1431,7 +1383,7 @@ private fun ProfileSetupScreen(
             ) {
                 pendingProfile = candidate
                 permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-            } else onSave(candidate, enableBiometric)
+            } else onSave(candidate)
         }
     }, modifier = Modifier.fillMaxWidth()) {
         Text(if (firstRun) "Save profile and continue" else "Save profile")
