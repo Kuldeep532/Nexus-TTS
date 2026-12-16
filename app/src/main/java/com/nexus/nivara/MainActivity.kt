@@ -485,10 +485,17 @@ private fun NivaraApp() {
                             biometricEnabled = biometricEnabled,
                             pinEnabled = pinEnabled,
                             onBiometricToggle = { enabled ->
-                                lockManager.setBiometricEnabled(enabled)
-                                biometricEnabled = enabled
-                                lockEnabled = enabled || pinEnabled
-                                if (!lockEnabled) locked = false
+                                val available = !enabled || BiometricManager.from(context)
+                                    .canAuthenticate(BIOMETRIC_WEAK or DEVICE_CREDENTIAL) == BiometricManager.BIOMETRIC_SUCCESS
+                                if (available) {
+                                    lockManager.setBiometricEnabled(enabled)
+                                    biometricEnabled = enabled
+                                    lockEnabled = enabled || pinEnabled
+                                    if (!lockEnabled) locked = false
+                                    notice = ""
+                                } else {
+                                    notice = "Set up fingerprint, face unlock or a phone screen lock in your phone settings first."
+                                }
                             },
                             store = store,
                             onDataChanged = { refresh() },
@@ -928,7 +935,7 @@ private fun CalendarScreen(cycles: List<CycleRecord>, symptoms: List<SymptomReco
         if (day in 1..visibleMonth.lengthOfMonth()) visibleMonth.atDay(day) else null
     }
 
-    Section("Monthly calendar", "Choose a date to hear its saved information. A full written history is also available below.", isHeading = true) {
+    Section("Monthly calendar", "Choose a date to see the information saved for that day.", isHeading = true) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             OutlinedButton(onClick = { NivaraSoundEffects.playClick(); 
                 val target = visibleMonth.minusMonths(1)
@@ -991,7 +998,7 @@ private fun CalendarScreen(cycles: List<CycleRecord>, symptoms: List<SymptomReco
             val key = selectedDate.toString()
             val dayCycles = cycleByDate[key].orEmpty()
             val daySymptoms = symptomsByDate[key].orEmpty()
-            if (dayCycles.isEmpty() && daySymptoms.isEmpty()) Text("No records for this date.")
+            if (dayCycles.isEmpty() && daySymptoms.isEmpty()) Text("Nothing has been saved for this date yet.")
             dayCycles.forEach { record ->
                 Text(when (record.event) {
                     "start" -> "Period started. Flow: " + record.flow + "."
@@ -1008,11 +1015,11 @@ private fun CalendarScreen(cycles: List<CycleRecord>, symptoms: List<SymptomReco
         }
     }
 
-    Section("Complete written history", "This list can be read from top to bottom with TalkBack.") {
+    Section("All saved dates", "Your cycle and symptom entries, in date order.") {
         val events = (cycles.map { Triple(it.date, when (it.event) { "start" -> "Period started"; "end" -> "Period ended"; else -> "Spotting recorded" }, if (it.event == "spotting") "" else it.flow + if (it.contraception.isBlank()) "" else ", contraception: " + it.contraception) } +
             symptoms.map { Triple(it.date, "Symptoms: " + it.symptoms.joinToString().ifBlank { "Note" }, it.severity) })
             .sortedByDescending { it.first }
-        if (events.isEmpty()) Text("No cycle or symptom dates recorded yet.")
+        if (events.isEmpty()) Text("No cycle or symptom entries yet.")
         events.forEach { (date, label, detail) -> Text(formatDate(date) + ". " + label + ". " + detail + ".") }
     }
 }
