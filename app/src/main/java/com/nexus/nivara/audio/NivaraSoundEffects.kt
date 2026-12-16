@@ -20,8 +20,7 @@ object NivaraSoundEffects {
     @Volatile private var notificationVibrationEnabled = true
     @Volatile private var pool: SoundPool? = null
     @Volatile private var appContext: Context? = null
-    @Volatile private var clickId = 0
-    @Volatile private var reminderId = 0
+    @Volatile private var confirmationId = 0
     private val loaded = java.util.Collections.synchronizedSet(mutableSetOf<Int>())
 
     fun initialize(context: Context) {
@@ -42,10 +41,9 @@ object NivaraSoundEffects {
                 if (status == 0) loaded.add(sampleId)
             }
             pool = soundPool
-            val clickResource = context.resources.getIdentifier("secure_click", "raw", context.packageName)
-            if (clickResource != 0) clickId = soundPool.load(context, clickResource, 1)
-            val reminderResource = context.resources.getIdentifier("gentle_reminder", "raw", context.packageName)
-            if (reminderResource != 0) reminderId = soundPool.load(context, reminderResource, 1)
+            // The existing secure_click asset is a confirmation cue, not a tap sound.
+            val confirmationResource = context.resources.getIdentifier("secure_click", "raw", context.packageName)
+            if (confirmationResource != 0) confirmationId = soundPool.load(context, confirmationResource, 1)
         }
     }
 
@@ -99,8 +97,8 @@ object NivaraSoundEffects {
         }
     }
 
-    fun playButtonPreview() = play(clickId, 0.48f)
-    fun playReminderPreview() = play(reminderId, 0.72f)
+    /** Play only after a user action has actually succeeded. */
+    fun playConfirmation() = play(confirmationId, 0.48f)
 
     private fun play(sampleId: Int, volume: Float) {
         if (!enabled || sampleId == 0 || !loaded.contains(sampleId)) return
