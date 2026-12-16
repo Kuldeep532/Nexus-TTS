@@ -245,13 +245,7 @@ private fun NivaraApp() {
                                     }
                                 }
                             },
-                            actions = {
-                                if (screen == Screen.HOME) {
-                                    IconButton(onClick = { screen = Screen.SETTINGS; notice = "" }) {
-                                        Icon(Icons.Filled.Settings, contentDescription = "Settings")
-                                    }
-                                }
-                            }
+                            actions = { }
                         )
                     }
                 },
@@ -315,7 +309,8 @@ private fun NivaraApp() {
                             profileName = profile?.displayName.orEmpty(),
                             onOpen = { screen = it; notice = "" },
                             today = wellness.firstOrNull { it.date == LocalDate.now().toString() },
-                            lastPeriod = cycles.firstOrNull { it.event == "start" }
+                            lastPeriod = cycles.firstOrNull { it.event == "start" },
+                            pregnancyModeEnabled = profile?.pregnancyModeEnabled == true
                         )
                         Screen.CHECK_IN -> CheckInScreen(
                             existing = wellness.firstOrNull { it.date == LocalDate.now().toString() },
@@ -455,36 +450,35 @@ private fun RecordsScreen(
     pregnancyModeEnabled: Boolean,
     onOpen: (Screen) -> Unit
 ) {
-    Section("Your records", "Your saved health information.") {
+    Section("Your records", "A summary of information you have saved.") {
         Text("Daily check-ins: ${wellness.size}")
         Text("Journal entries: ${wellness.count { it.notes.isNotBlank() }}")
         Text("Cycle records: ${cycles.size}")
         Text("Symptom records: ${symptoms.size}")
-    }
-    FeatureButton("Journal", "Read and update your private notes.", Screen.JOURNAL, onOpen)
-    FeatureButton("Cycle tracking", "Review period dates and spotting records.", Screen.CYCLE, onOpen)
-    FeatureButton("Symptoms", "Review saved symptom records.", Screen.SYMPTOMS, onOpen)
-    FeatureButton("Calendar", "View recorded dates in the calendar.", Screen.CALENDAR, onOpen)
-    FeatureButton("Reports", "See summaries of your saved information.", Screen.REPORTS, onOpen)
-    FeatureButton("Symptom insights", "Review patterns in symptoms, mood, energy and sleep.", Screen.INSIGHTS, onOpen)
-    FeatureButton("Doctor visit summary", "Prepare a private text report to share with your clinician.", Screen.VISIT_SUMMARY, onOpen)
-    FeatureButton("Cycle guide", "Read information about cycle records and estimates.", Screen.CYCLE_GUIDE, onOpen)
-    FeatureButton("Reminders", "Manage private reminders.", Screen.REMINDERS, onOpen)
-    if (pregnancyModeEnabled) {
-        FeatureButton("Pregnancy support", "View your approximate pregnancy timeline and offline care guide.", Screen.PREGNANCY, onOpen)
+        if (wellness.isEmpty() && cycles.isEmpty() && symptoms.isEmpty()) {
+            Text("Your saved records will appear here after your first entry.")
+        }
     }
 }
 
 @Composable
-private fun HomeScreen(profileName: String, onOpen: (Screen) -> Unit, today: WellnessEntry?, lastPeriod: CycleRecord?) {
+private fun HomeScreen(profileName: String, onOpen: (Screen) -> Unit, today: WellnessEntry?, lastPeriod: CycleRecord?, pregnancyModeEnabled: Boolean) {
     Section("Welcome, " + profileName, "Your personal wellness space.") {
         Text(if (today == null) "Your daily check-in is ready when you are." else "Today's check-in is saved.")
         Text(if (lastPeriod == null) "Start by recording a period date whenever you are ready." else "Latest recorded period start: " + formatDate(lastPeriod.date) + ".")
     }
     FeatureButton("Daily check-in", "Record mood, energy, sleep and personal notes.", Screen.CHECK_IN, onOpen)
-    FeatureButton("Health guide", "Read trusted health answers that are available offline.", Screen.HEALTH_GUIDE, onOpen)
     FeatureButton("Cycle tracking", "Record period dates and view approximate calendar estimates.", Screen.CYCLE, onOpen)
-    Text("More records and tools are available in the Records tab.", style = MaterialTheme.typography.bodyMedium)
+    FeatureButton("Symptoms", "Record and review symptoms.", Screen.SYMPTOMS, onOpen)
+    FeatureButton("Calendar", "View your recorded dates.", Screen.CALENDAR, onOpen)
+    FeatureButton("Journal", "Write and review private notes.", Screen.JOURNAL, onOpen)
+    FeatureButton("Reminders", "Manage private reminders.", Screen.REMINDERS, onOpen)
+    FeatureButton("Reports", "Review summaries of your records.", Screen.REPORTS, onOpen)
+    FeatureButton("Symptom insights", "Review patterns in symptoms, mood, energy and sleep.", Screen.INSIGHTS, onOpen)
+    FeatureButton("Doctor visit summary", "Prepare a private summary for an appointment.", Screen.VISIT_SUMMARY, onOpen)
+    FeatureButton("Cycle guide", "Learn about cycle records and estimates.", Screen.CYCLE_GUIDE, onOpen)
+    FeatureButton("Health guide", "Read trusted health information offline.", Screen.HEALTH_GUIDE, onOpen)
+    if (pregnancyModeEnabled) FeatureButton("Pregnancy support", "View pregnancy information and your approximate timeline.", Screen.PREGNANCY, onOpen)
 }
 
 @Composable
@@ -554,14 +548,23 @@ private fun CycleScreen(records: List<CycleRecord>, usualCycleLength: Int?, preg
     }
     var notes by remember(date, records) { mutableStateOf(existingCycleRecord?.notes ?: "") }
     var error by remember { mutableStateOf("") }
+    var recordType by remember { mutableStateOf("Period start") }
     val starts = records.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }
     val forecast = if (pregnancyModeEnabled) null else CycleCalculator.forecast(starts, usualCycleLength)
     val estimate = forecast?.nextPeriodStart
     Section("Cycle tracking", "Record period dates. Estimates use only dates you enter and may not match your body's pattern.", isHeading = true) {
         Text("Choose a date using the accessible date picker.")
         DatePickerField("Period date", date) { date = it; error = "" }
-        Text("Flow intensity")
-        ChoiceRow(listOf("Light", "Medium", "Heavy"), flow) { flow = it }
+        ChoiceRow(
+            options = listOf("Period start", "Period end", "Spotting"),
+            selected = recordType,
+            onSelect = { recordType = it },
+            label = "Record type"
+        )
+        if (recordType != "Spotting") {
+            Text("Flow intensity")
+            ChoiceRow(listOf("Light", "Medium", "Heavy"), flow) { flow = it }
+        }
         Text("Contraception use, optional")
         ChoiceRow(
             listOf("Not recorded", "Barrier method", "Hormonal method", "IUD", "Other", "Prefer not to say"),
@@ -570,25 +573,30 @@ private fun CycleScreen(records: List<CycleRecord>, usualCycleLength: Int?, preg
         OutlinedTextField(notes, { if (it.length <= 1000) notes = it },
             label = { Text("Notes, optional") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
-        Button(onClick = { NivaraSoundEffects.playClick(); 
+        Button(onClick = {
             val parsed = parseDate(date)
-            if (parsed == null || parsed.isAfter(LocalDate.now())) error = "Enter a valid date that is today or earlier."
-            else onSave(CycleRecord(date, "start", flow, notes.trim(), if (contraception == "Not recorded") "" else contraception))
-        }, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text("Record period start") }
-        OutlinedButton(onClick = { NivaraSoundEffects.playClick(); 
-            val parsed = parseDate(date)
+            val event = when (recordType) {
+                "Period end" -> "end"
+                "Spotting" -> "spotting"
+                else -> "start"
+            }
             val precedingStart = parsed?.let { selected -> starts.lastOrNull { !it.isAfter(selected) } }
             val nextStart = if (precedingStart == null) null else starts.firstOrNull { it.isAfter(precedingStart) }
-            if (parsed == null || parsed.isAfter(LocalDate.now())) error = "Enter a valid date that is today or earlier."
-            else if (precedingStart == null) error = "Record a period start on or before this date first."
-            else if (nextStart != null && !parsed.isBefore(nextStart)) error = "Choose a period end date before the next period start."
-            else onSave(CycleRecord(date, "end", flow, notes.trim(), if (contraception == "Not recorded") "" else contraception))
-        }, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text("Record period end") }
-        OutlinedButton(onClick = { NivaraSoundEffects.playClick(); 
-            val parsed = parseDate(date)
-            if (parsed == null || parsed.isAfter(LocalDate.now())) error = "Enter a valid date that is today or earlier."
-            else onSave(CycleRecord(date, "spotting", "Spotting", notes.trim()))
-        }, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text("Record spotting") }
+            when {
+                parsed == null || parsed.isAfter(LocalDate.now()) ->
+                    error = "Choose a valid date that is today or earlier."
+                event == "end" && precedingStart == null ->
+                    error = "Record a period start on or before this date first."
+                event == "end" && nextStart != null && !parsed.isBefore(nextStart) ->
+                    error = "Choose an end date before the next period starts."
+                else -> onSave(CycleRecord(
+                    date, event, if (event == "spotting") "Spotting" else flow,
+                    notes.trim(), if (event == "spotting" || contraception == "Not recorded") "" else contraception
+                ))
+            }
+        }, enabled = !saving, modifier = Modifier.fillMaxWidth()) {
+            Text(if (saving) "Saving record" else "Save record")
+        }
     }
     if (pregnancyModeEnabled) {
         Section("Cycle estimates paused", "Pregnancy Mode is active.") {
@@ -1369,14 +1377,11 @@ private fun SettingsScreen(
                         Text("Period predictions and period reminders are paused. Your previous cycle records have not been deleted.")
                         Text("When you end pregnancy mode, period reminders will remain off. You can choose to turn them on again later.")
                     } else {
-                        Text("Enter the first day of your last menstrual period. Use YYYY-MM-DD, for example 2026-01-15. Nivara will calculate an approximate timeline and pause period reminders.")
-                        OutlinedTextField(
-                            value = pregnancyStartInput,
-                            onValueChange = { if (it.length <= 10) pregnancyStartInput = it },
-                            label = { Text("First day of last menstrual period") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                        Text("Choose the first day of your last menstrual period. Nivara will calculate an approximate timeline and pause period reminders.")
+                        DatePickerField(
+                            "First day of last menstrual period",
+                            pregnancyStartInput
+                        ) { pregnancyStartInput = it; pregnancyMessage = "" }
                     }
                     if (pregnancyMessage.isNotBlank()) {
                         Text(pregnancyMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -2056,14 +2061,11 @@ private fun DatePickerField(label: String, value: String, onDateSelected: (Strin
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         OutlinedTextField(
             value = value,
-            onValueChange = { typed ->
-                if (typed.length <= 10 && typed.all { it.isDigit() || it == '-' }) {
-                    onDateSelected(typed)
-                }
-            },
+            onValueChange = { },
             label = { Text(label) },
-            supportingText = { Text("Enter as YYYY-MM-DD, or choose a date below.") },
+            supportingText = { Text("Choose a date from the calendar.") },
             modifier = Modifier.fillMaxWidth(),
+            readOnly = true,
             singleLine = true,
             isError = value.length == 10 && parseDate(value) == null
         )
@@ -2149,7 +2151,7 @@ private fun SettingsGroup(
     Card(
         onClick = { expanded = !expanded },
         modifier = Modifier.fillMaxWidth().semantics {
-            stateDescription = if (expanded) "Options expanded" else "Options collapsed"
+            stateDescription = if (expanded) "Expanded" else "Collapsed"
         },
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
@@ -2173,7 +2175,7 @@ private fun SettingsGroup(
                 )
             }
             Text(
-                if (expanded) "Hide options" else "Show options",
+                if (expanded) "Collapse" else "Expand",
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary
             )
