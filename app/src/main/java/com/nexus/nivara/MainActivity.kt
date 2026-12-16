@@ -1716,7 +1716,7 @@ private fun SettingsScreen(
                 onDismissRequest = { soundMenuExpanded = false }
             ) {
                 DropdownMenuItem(
-                    text = { Text("Sound effects") },
+                    text = { Text("Sound effects: " + if (soundEnabled) "On" else "Off") },
                     trailingIcon = { Text(if (soundEnabled) "On" else "Off") },
                     onClick = {
                         soundEnabled = !soundEnabled
@@ -1724,7 +1724,7 @@ private fun SettingsScreen(
                     }
                 )
                 DropdownMenuItem(
-                    text = { Text("Touch haptic feedback") },
+                    text = { Text("Touch haptic feedback: " + if (hapticsEnabled) "On" else "Off") },
                     trailingIcon = { Text(if (hapticsEnabled) "On" else "Off") },
                     onClick = {
                         hapticsEnabled = !hapticsEnabled
@@ -1732,7 +1732,7 @@ private fun SettingsScreen(
                     }
                 )
                 DropdownMenuItem(
-                    text = { Text("Reminder vibration") },
+                    text = { Text("Reminder vibration: " + if (vibrationEnabled) "On" else "Off") },
                     trailingIcon = { Text(if (vibrationEnabled) "On" else "Off") },
                     onClick = {
                         vibrationEnabled = !vibrationEnabled
@@ -1760,8 +1760,8 @@ private fun SettingsScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("The individual sound files are not yet installed. These previews will be enabled after the selected sound pack is added.")
                     if (hasClickSound) {
-                        OutlinedButton(onClick = { NivaraSoundEffects.playClick() }, enabled = soundEnabled,
-                            modifier = Modifier.fillMaxWidth()) { Text("Preview button feedback") }
+                        OutlinedButton(onClick = { NivaraSoundEffects.playButtonPreview() }, enabled = soundEnabled,
+                            modifier = Modifier.fillMaxWidth()) { Text("Preview button sound") }
                     } else Text("Button sound file is not installed.")
                     if (hasReminderSound) {
                         OutlinedButton(onClick = { NivaraSoundEffects.playReminderPreview() }, enabled = soundEnabled,
@@ -2483,7 +2483,6 @@ private fun SettingsGroup(
     var expanded by remember(title) {
         mutableStateOf(title == "Your profile" || title == "Appearance")
     }
-    val view = LocalView.current
     Card(
         onClick = { NivaraSoundEffects.playClick(); expanded = !expanded },
         modifier = Modifier.fillMaxWidth().semantics {
