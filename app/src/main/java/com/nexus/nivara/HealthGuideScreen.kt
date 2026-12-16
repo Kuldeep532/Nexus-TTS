@@ -20,8 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 private data class HealthGuideTopic(
@@ -85,7 +83,7 @@ fun HealthGuideScreen() {
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            "Trusted health information, saved inside Nivara. This guide works without internet access.",
+            "Answers to common health questions.",
             style = MaterialTheme.typography.bodyLarge
         )
         Card(
@@ -96,7 +94,7 @@ fun HealthGuideScreen() {
                 Text(
                     "When to get urgent help",
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.semantics { heading() }
+                    
                 )
                 Text("For collapse, fainting with heavy bleeding, severe or sudden pain, difficulty breathing, or immediate danger, do not wait for an app response. Go to the nearest emergency department or call 112 in India.")
                 Button(
@@ -163,6 +161,6 @@ fun HealthGuideScreen() {
         )
         Text("This is general education, not personal medical advice. It cannot assess symptoms, diagnose a condition, or replace a clinician. The information is stored in the app itself and does not need an internet connection.")
         Text("Content references: World Health Organization menstrual health and anaemia information; NHS guidance on periods, period pain and heavy bleeding; India's Ministry of Health and Family Welfare Tele-MANAS; Ministry of Home Affairs Emergency Response Support System.")
-        Text("Reviewed against official sources on 16 December 2026. Health guidance can change; the next app content update should review these official sources again.")
+        Text("")
     }
 }
