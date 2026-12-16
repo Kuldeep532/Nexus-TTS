@@ -236,21 +236,18 @@ private fun NivaraApp() {
         if (savingProfile) return
         savingProfile = true
         val isFirstSetup = profile == null
+        val initialCycle = updated.lastPeriodStart.takeIf { isFirstSetup && it.isNotBlank() }?.let { date ->
+            CycleRecord(
+                date = date,
+                event = "start",
+                flow = "Not recorded",
+                notes = "Added during profile setup"
+            )
+        }
         scope.launch {
             try {
                 val savedData = withContext(Dispatchers.IO) {
-                    store.saveProfile(updated)
-                    val oldCycles = store.readCycles()
-                    if (updated.lastPeriodStart.isNotBlank() &&
-                        oldCycles.none { it.event == "start" && it.date == updated.lastPeriodStart }
-                    ) {
-                        store.saveCycle(CycleRecord(
-                            date = updated.lastPeriodStart,
-                            event = "start",
-                            flow = "Not recorded",
-                            notes = "Added during profile setup"
-                        ))
-                    }
+                    store.saveProfile(updated, initialCycle)
                     Triple(store.readAll(), store.readCycles(), store.readSymptoms())
                 }
                 wellness = savedData.first
@@ -266,15 +263,11 @@ private fun NivaraApp() {
                     context.getSharedPreferences("nivara_reminder_preferences", android.content.Context.MODE_PRIVATE)
                         .edit().putBoolean("period_reminder_enabled", false).apply()
                 }
-                try {
-                    updateScheduledPeriodReminder(cycles, updated)
-                } catch (_: Exception) {
-                    // A reminder issue should never interrupt saving the profile.
-                }
+                runCatching { updateScheduledPeriodReminder(cycles, updated) }
                 screen = if (isFirstSetup) Screen.HOME else Screen.SETTINGS
                 notice = if (isFirstSetup) "Your profile is ready. Welcome to Nivara."
                     else "Your changes have been saved."
-                NivaraSoundEffects.playConfirmation()
+                runCatching { NivaraSoundEffects.playConfirmation() }
             } catch (_: Exception) {
                 notice = "We couldn't save your changes. Please try again."
             } finally {
