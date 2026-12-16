@@ -129,6 +129,43 @@ private fun showBiometricUnlock(
     }
 }
 
+private fun showBiometricEnableConfirmation(
+    activity: FragmentActivity,
+    onSuccess: () -> Unit,
+    onUnavailable: (String) -> Unit
+) {
+    try {
+        val authenticator = BIOMETRIC_WEAK
+        if (BiometricManager.from(activity).canAuthenticate(authenticator) != BiometricManager.BIOMETRIC_SUCCESS) {
+            onUnavailable("Set up fingerprint or face unlock on your phone before turning this on.")
+            return
+        }
+        val prompt = BiometricPrompt(
+            activity,
+            ContextCompat.getMainExecutor(activity),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    onSuccess()
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    if (errorCode != BiometricPrompt.ERROR_USER_CANCELED &&
+                        errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON
+                    ) onUnavailable("We couldn't confirm your fingerprint. Please try again.")
+                }
+            }
+        )
+        val promptInfo = BiometricPrompt.PromptInfo.Builder()
+            .setTitle("Turn on app protection")
+            .setSubtitle("Touch your fingerprint sensor to confirm.")
+            .setAllowedAuthenticators(authenticator)
+            .build()
+        prompt.authenticate(promptInfo)
+    } catch (_: Exception) {
+        onUnavailable("Fingerprint confirmation couldn't be opened. Biometric protection is still off.")
+    }
+}
+
 class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -167,6 +204,7 @@ private fun NivaraApp() {
     var symptoms by remember { mutableStateOf<List<SymptomRecord>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var saving by remember { mutableStateOf(false) }
+    var savingProfile by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf("") }
     var showExitConfirmation by remember { mutableStateOf(false) }
 
@@ -195,13 +233,16 @@ private fun NivaraApp() {
 
 
     fun persistProfile(updated: UserProfile) {
+        if (savingProfile) return
+        savingProfile = true
         val isFirstSetup = profile == null
         scope.launch {
             try {
-                withContext(Dispatchers.IO) {
+                val savedData = withContext(Dispatchers.IO) {
                     store.saveProfile(updated)
+                    val oldCycles = store.readCycles()
                     if (updated.lastPeriodStart.isNotBlank() &&
-                        store.readCycles().none { it.event == "start" && it.date == updated.lastPeriodStart }
+                        oldCycles.none { it.event == "start" && it.date == updated.lastPeriodStart }
                     ) {
                         store.saveCycle(CycleRecord(
                             date = updated.lastPeriodStart,
@@ -210,7 +251,11 @@ private fun NivaraApp() {
                             notes = "Added during profile setup"
                         ))
                     }
+                    Triple(store.readAll(), store.readCycles(), store.readSymptoms())
                 }
+                wellness = savedData.first
+                cycles = savedData.second
+                symptoms = savedData.third
                 profile = updated
                 if (updated.remindersEnabled) {
                     context.getSharedPreferences("nivara_reminder_preferences", android.content.Context.MODE_PRIVATE)
@@ -221,13 +266,19 @@ private fun NivaraApp() {
                     context.getSharedPreferences("nivara_reminder_preferences", android.content.Context.MODE_PRIVATE)
                         .edit().putBoolean("period_reminder_enabled", false).apply()
                 }
-                refresh()
+                try {
+                    updateScheduledPeriodReminder(cycles, updated)
+                } catch (_: Exception) {
+                    // A reminder issue should never interrupt saving the profile.
+                }
                 screen = if (isFirstSetup) Screen.HOME else Screen.SETTINGS
                 notice = if (isFirstSetup) "Your profile is ready. Welcome to Nivara."
-                    else "Your profile has been updated."
+                    else "Your changes have been saved."
                 NivaraSoundEffects.playConfirmation()
             } catch (_: Exception) {
-                notice = "Your profile was not saved. Please try again."
+                notice = "We couldn't save your changes. Please try again."
+            } finally {
+                savingProfile = false
             }
         }
     }
@@ -261,6 +312,42 @@ private fun NivaraApp() {
         } else {
             showExitConfirmation = true
         }
+    }
+
+    fun updateBiometricProtection(enabled: Boolean) {
+        if (!enabled) {
+            lockManager.setBiometricEnabled(false)
+            biometricEnabled = false
+            lockEnabled = pinEnabled
+            if (!lockEnabled) locked = false
+            notice = "Biometric protection is off."
+            return
+        }
+        val activity = context as? FragmentActivity
+        if (activity == null) {
+            notice = "Please close and reopen Nivara, then try again."
+            return
+        }
+        val available = try {
+            BiometricManager.from(activity).canAuthenticate(BIOMETRIC_WEAK) == BiometricManager.BIOMETRIC_SUCCESS
+        } catch (_: Exception) {
+            false
+        }
+        if (!available) {
+            notice = "Set up fingerprint or face unlock on your phone before turning this on."
+            return
+        }
+        showBiometricEnableConfirmation(
+            activity,
+            onSuccess = {
+                lockManager.setBiometricEnabled(true)
+                biometricEnabled = true
+                lockEnabled = true
+                notice = "Biometric protection is on. Nivara will ask for confirmation when you open it."
+                NivaraSoundEffects.playConfirmation()
+            },
+            onUnavailable = { notice = it }
+        )
     }
 
     MaterialTheme(colorScheme = if (dark) DarkColors else LightColors) {
@@ -344,6 +431,9 @@ private fun NivaraApp() {
                         Screen.PROFILE_SETUP, Screen.PROFILE -> ProfileSetupScreen(
                             existing = profile,
                             firstRun = screen == Screen.PROFILE_SETUP,
+                            biometricEnabled = biometricEnabled,
+                            onBiometricToggle = { updateBiometricProtection(it) },
+                            saving = savingProfile,
                             onSave = { updated ->
                                 persistProfile(updated)
                             }
@@ -486,36 +576,6 @@ private fun NivaraApp() {
                             lockEnabled = lockEnabled,
                             biometricEnabled = biometricEnabled,
                             pinEnabled = pinEnabled,
-                            onBiometricToggle = { enabled ->
-                                if (!enabled) {
-                                    lockManager.setBiometricEnabled(false)
-                                    biometricEnabled = false
-                                    lockEnabled = pinEnabled
-                                    if (!lockEnabled) locked = false
-                                    notice = "Biometric app protection is off."
-                                } else {
-                                    val available = BiometricManager.from(context)
-                                        .canAuthenticate(BIOMETRIC_WEAK or DEVICE_CREDENTIAL) == BiometricManager.BIOMETRIC_SUCCESS
-                                    val activity = context as? FragmentActivity
-                                    if (available && activity != null) {
-                                        showBiometricUnlock(
-                                            activity,
-                                            onSuccess = {
-                                                lockManager.setBiometricEnabled(true)
-                                                biometricEnabled = true
-                                                lockEnabled = true
-                                                notice = "Biometric app protection is on."
-                                                NivaraSoundEffects.playConfirmation()
-                                            },
-                                            onUnavailable = {
-                                                notice = "Biometric protection was not enabled. Please try again."
-                                            }
-                                        )
-                                    } else {
-                                        notice = "Set up fingerprint, face unlock or a phone screen lock in your phone settings first."
-                                    }
-                                }
-                            },
                             store = store,
                             onDataChanged = { refresh() },
                             onSetPin = { pin ->
@@ -1221,7 +1281,7 @@ private fun JournalEditScreen(
         )
         Button(onClick = { NivaraSoundEffects.playClick();  onSave(entry.copy(notes = notes.trim())) },
             enabled = !saving, modifier = Modifier.fillMaxWidth()) {
-            Text(if (saving) "Saving securely" else "Save changes")
+            Text(if (saving) "Saving..." else "Save changes")
         }
         OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
     }
@@ -1231,6 +1291,9 @@ private fun JournalEditScreen(
 private fun ProfileSetupScreen(
     existing: UserProfile?,
     firstRun: Boolean,
+    biometricEnabled: Boolean,
+    onBiometricToggle: (Boolean) -> Unit,
+    saving: Boolean,
     onSave: (UserProfile) -> Unit
 ) {
     val context = LocalContext.current
@@ -1315,7 +1378,7 @@ private fun ProfileSetupScreen(
             value = periodLength,
             onValueChange = { if (it.length <= 2 && it.all(Char::isDigit)) periodLength = it },
             label = { Text("Usual period duration in days") },
-            supportingText = { Text("Use a number from 2 to 10. This is only your personal reference.") },
+            supportingText = { Text("Enter how many days your period usually lasts (2 to 10 days).") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
@@ -1329,7 +1392,7 @@ private fun ProfileSetupScreen(
             DatePickerField("Last period start date", lastPeriodStart) { lastPeriodStart = it }
         }
     }
-    Section("Private reminders", "Choose whether you want a local reminder. Notifications use a general message and do not mention menstrual information on the lock screen.") {
+    Section("Gentle reminders", "Would you like a little reminder before your expected date? You can choose when it arrives.") {
         OutlinedButton(
             onClick = { NivaraSoundEffects.playClick();  remindersEnabled = !remindersEnabled },
             modifier = Modifier.fillMaxWidth()
@@ -1344,10 +1407,26 @@ private fun ProfileSetupScreen(
             ChoiceRow(timeOptions, reminderTime) { reminderTime = it }
         }
     }
-    Section("Your privacy", "Your profile and health records stay private on this phone.") {
-        Text("You can edit your profile later in Settings or erase it using Delete all personal records.")
-        Text("Biometric app protection is optional and is turned off by default. You can enable it at any time in Settings. Nivara never receives or stores your fingerprint or face data.")
-        Text("Cycle dates and reminders are estimates, not medical advice or contraception guidance.")
+    Section("Your privacy and app protection", "Your personal information stays on this phone.") {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        ) {
+            Text("Fingerprint protection", modifier = Modifier.weight(1f))
+            Switch(
+                checked = biometricEnabled,
+                onCheckedChange = onBiometricToggle,
+                enabled = !saving
+            )
+        }
+        Text(
+            if (biometricEnabled) "Fingerprint protection is on. Nivara will ask you to confirm when you open the app."
+            else "Fingerprint protection is off. Turn it on if you would like an extra layer of privacy."
+        )
+        Text("Your fingerprint or face data stays with your phone. Nivara never sees or saves it.")
+        Text("You can change this choice whenever you edit your profile.")
+        Text("Dates are estimates and may not match your actual cycle. For personal medical advice, speak with a healthcare professional.")
     }
     if (message.isNotBlank()) Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     Button(onClick = { NivaraSoundEffects.playClick(); 
@@ -1385,8 +1464,8 @@ private fun ProfileSetupScreen(
                 permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
             } else onSave(candidate)
         }
-    }, modifier = Modifier.fillMaxWidth()) {
-        Text(if (firstRun) "Save profile and continue" else "Save profile")
+    }, enabled = !saving, modifier = Modifier.fillMaxWidth()) {
+        Text(if (saving) "Saving..." else if (firstRun) "Save profile and continue" else "Save profile")
     }
 }
 
@@ -1412,12 +1491,12 @@ private fun RemindersScreen(
     val scheduleReminder: () -> Unit = {
         val reminderDate = predictedPeriod?.minusDays(daysBefore.toLong())
         if (reminderDate == null) {
-            message = "Add your last period start date in your profile or Cycle Tracking before setting a reminder."
+            message = "Add the date your last period started in Your Profile or Cycle Tracking, and then you can set a reminder."
         } else if (!reminderDate.isAfter(LocalDate.now())) {
-            message = "The estimated reminder date has already passed. Update your cycle dates first."
+            message = "That reminder date has passed. Update your dates to choose a new one."
         } else {
             onProfileChange(profile.copy(remindersEnabled = true, reminderDaysBefore = daysBefore))
-            message = "Your private reminder preference has been saved. The reminder is scheduled for " +
+            message = "All set. Your reminder is planned for " +
                 formatDate(reminderDate) + " at " + formatReminderTime(profile.reminderHour, profile.reminderMinute) + "."
         }
     }
@@ -1425,14 +1504,14 @@ private fun RemindersScreen(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) scheduleReminder()
-        else message = "Notifications are not allowed. Enable them for Nivara in your phone settings, then try again."
+        else message = "Nivara can't send reminders yet. Allow notifications in your phone settings if you'd like to receive them."
     }
 
-    Section("Period reminder", "Nivara can show a private notification before your estimated next period. The notification will not mention period information on your lock screen.", isHeading = true) {
+    Section("A reminder for you", "Nivara can gently remind you before your expected date. Your personal details will stay private.", isHeading = true) {
         if (profile.pregnancyModeEnabled) {
             Text("Period reminders are paused while Pregnancy Mode is active. Existing cycle records remain saved. End Pregnancy Mode in Settings when you are ready; reminders will stay off until you turn them on again.")
         } else if (predictedPeriod == null) {
-            Text("Add your last period start date in Your Profile or Cycle Tracking to begin an estimate.")
+            Text("Add the date your last period started in Your Profile or Cycle Tracking to see an estimate.")
         } else {
             Text("Estimated next period date: " + formatDate(predictedPeriod))
             Text("Estimate based on your recorded dates and your usual cycle length of " + profile.usualCycleLength + " days.")
@@ -1465,9 +1544,9 @@ private fun RemindersScreen(
         if (message.isNotBlank()) Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }
     Section("Privacy and delivery", "Your reminders stay private.") {
-        Text("Notifications use a general message so private health information is not shown on the lock screen.")
-        Text("Android may delay reminders because of battery-saving settings. Allow notifications for Nivara if you want to receive them.")
-        Text("The reminder is based on an approximate calendar estimate and may not match your actual cycle. Period reminders are suspended during Pregnancy Mode.")
+        Text("Your reminder will use a gentle, private message. It won't reveal personal details on your lock screen.")
+        Text("Your phone's battery-saving settings may sometimes delay a reminder. Make sure Nivara notifications are allowed if you want to receive them.")
+        Text("This date is only an estimate and may change as you add more dates. Reminders pause while Pregnancy Mode is on.")
     }
 }
 
@@ -1518,7 +1597,6 @@ private fun SettingsScreen(
     lockEnabled: Boolean,
     biometricEnabled: Boolean,
     pinEnabled: Boolean,
-    onBiometricToggle: (Boolean) -> Unit,
     store: EncryptedWellnessStore,
     onDataChanged: () -> Unit,
     onSetPin: (CharArray) -> Unit,
@@ -1942,10 +2020,13 @@ private fun SettingsScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
         ) {
-            Text("Biometric and screen-lock access", modifier = Modifier.weight(1f))
-            Switch(checked = biometricEnabled, onCheckedChange = onBiometricToggle)
+            Text("Biometric protection", modifier = Modifier.weight(1f))
+            Text(if (biometricEnabled) "On" else "Off")
         }
-        Text(if (biometricEnabled) "Biometric or phone screen-lock access is on." else "Biometric access is off.")
+        Text("You can change biometric protection while editing your profile.")
+        OutlinedButton(onClick = onEditProfile, modifier = Modifier.fillMaxWidth()) {
+            Text("Edit profile and privacy")
+        }
         OutlinedButton(onClick = { showLockDialog = true }, modifier = Modifier.fillMaxWidth()) {
             Text(if (pinEnabled) "Change password" else "Set password")
         }
