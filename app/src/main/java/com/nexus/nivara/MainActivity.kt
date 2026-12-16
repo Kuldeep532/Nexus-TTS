@@ -1560,16 +1560,22 @@ private fun RemindersScreen(
             Text("How many days before should Nivara remind you?")
             ChoiceRow(listOf("1 day", "2 days", "3 days", "5 days", "7 days"),
                 if (daysBefore == 1) "1 day" else "$daysBefore days") { daysBefore = it.substringBefore(" ").toInt() }
-            Text("Reminder time: " + formatReminderTime(profile.reminderHour, profile.reminderMinute))
-            OutlinedButton(
-                onClick = {
+            ChoiceRow(
+                listOf("8:00 AM", "9:00 AM", "10:00 AM", "6:00 PM", "Custom time"),
+                formatReminderTime(profile.reminderHour, profile.reminderMinute),
+                label = "Reminder time"
+            ) { selected ->
+                if (selected == "Custom time") {
                     TimePickerDialog(context, { _, hour, minute ->
                         onProfileChange(profile.copy(reminderHour = hour, reminderMinute = minute))
                         message = "Your preferred reminder time has been updated."
                     }, profile.reminderHour, profile.reminderMinute, false).show()
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("Choose custom time") }
+                } else {
+                    val time = parseReminderTime(selected)
+                    onProfileChange(profile.copy(reminderHour = time.first, reminderMinute = time.second))
+                    message = "Your preferred reminder time has been updated."
+                }
+            }
             Button(onClick = { NivaraSoundEffects.playClick(); 
                 if (Build.VERSION.SDK_INT >= 33 &&
                     ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
