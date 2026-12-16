@@ -1509,7 +1509,7 @@ private fun formatReminderTime(hour: Int, minute: Int): String {
 }
 
 private fun parseReminderTime(value: String): Pair<Int, Int> {
-    val match = Regex("""(\\d{1,2}):(\\d{2})\\s*(AM|PM)""", RegexOption.IGNORE_CASE)
+    val match = Regex("""(\d{1,2}):(\d{2})\s*(AM|PM)""", RegexOption.IGNORE_CASE)
         .matchEntire(value.trim()) ?: return 9 to 0
     val displayHour = match.groupValues[1].toIntOrNull()?.coerceIn(1, 12) ?: 9
     val minute = match.groupValues[2].toIntOrNull()?.coerceIn(0, 59) ?: 0
