@@ -19,7 +19,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
+import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -88,7 +92,41 @@ private enum class Screen(val title: String) {
     PRIVACY_POLICY("Privacy Policy"), TERMS_AND_CONDITIONS("Terms and Conditions"), ABOUT("About Nivara")
 }
 
-class MainActivity : ComponentActivity() {
+private fun showBiometricUnlock(
+    activity: FragmentActivity,
+    onSuccess: () -> Unit,
+    onUnavailable: (String) -> Unit
+) {
+    val authenticators = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
+    val availability = BiometricManager.from(activity).canAuthenticate(authenticators)
+    if (availability != BiometricManager.BIOMETRIC_SUCCESS) {
+        onUnavailable("Set up fingerprint, face unlock or a screen lock in your phone settings, then try again.")
+        return
+    }
+    val prompt = BiometricPrompt(
+        activity,
+        ContextCompat.getMainExecutor(activity),
+        object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                onSuccess()
+            }
+
+            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                if (errorCode != BiometricPrompt.ERROR_USER_CANCELED &&
+                    errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON
+                ) onUnavailable("Authentication was not completed. Please try again.")
+            }
+        }
+    )
+    val promptInfo = BiometricPrompt.PromptInfo.Builder()
+        .setTitle("Unlock Nivara")
+        .setSubtitle("Use your biometric or phone screen lock.")
+        .setAllowedAuthenticators(authenticators)
+        .build()
+    prompt.authenticate(promptInfo)
+}
+
+class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         NivaraSoundEffects.initialize(applicationContext)
