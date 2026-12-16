@@ -143,6 +143,20 @@ object ReminderScheduler {
         )
     }
 
+    fun scheduleNextDayTestReminder(context: Context, hour: Int, minute: Int): Boolean {
+        if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) return false
+        val tomorrow = LocalDate.now().plusDays(1).atTime(hour.coerceIn(0, 23), minute.coerceIn(0, 59))
+        val triggerAt = tomorrow.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val intent = Intent(context, TestReminderReceiver::class.java)
+        val pending = PendingIntent.getBroadcast(
+            context, 7416, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+        return true
+    }
+
     fun sendTestNotification(
         context: Context,
         stageLabel: String = "Notification delivery",
@@ -276,6 +290,18 @@ class ReminderBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent?.action == Intent.ACTION_BOOT_COMPLETED) {
             ReminderScheduler.rescheduleAfterBoot(context)
+        }
+    }
+}
+
+class TestReminderReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent?) {
+        if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+            ReminderScheduler.sendTestNotification(
+                context,
+                "Next-day profile timing check",
+                7415
+            )
         }
     }
 }
