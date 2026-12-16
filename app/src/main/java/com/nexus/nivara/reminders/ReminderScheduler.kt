@@ -78,17 +78,16 @@ object ReminderScheduler {
         }
     }
 
+    fun isPeriodReminderAllowed(profile: com.nexus.nivara.data.UserProfile?): Boolean =
+        profile?.remindersEnabled == true && !profile.pregnancyModeEnabled
+
     fun updatePeriodReminder(context: Context, records: List<com.nexus.nivara.data.CycleRecord>, profile: com.nexus.nivara.data.UserProfile?) {
-        if (profile?.remindersEnabled != true) {
+        if (!isPeriodReminderAllowed(profile)) {
             cancel(context)
             return
         }
         val starts = records.filter { it.event == "start" }
             .mapNotNull { try { LocalDate.parse(it.date) } catch (_: Exception) { null } }
-        if (profile.pregnancyModeEnabled) {
-            cancel(context)
-            return
-        }
         val forecast = CycleCalculator.forecast(starts, profile.usualCycleLength)
         val reminderDate = forecast?.nextPeriodStart?.minusDays(profile.reminderDaysBefore.toLong())
         val cycleLength = forecast?.medianCycleLength
