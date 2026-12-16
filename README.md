@@ -29,6 +29,8 @@ Nivara is being developed for women, with particular attention to blind and low-
 - Interactive monthly calendar with spoken date descriptions, selected-day details and a complete written history.
 - Offline Cycle Guide with simple explanations of cycle dates, estimates, safe use and record keeping.
 - Offline Health Guide with curated question-and-answer information on menstrual health, period pain, heavy bleeding, anaemia, hygiene, mental wellbeing, warning signs and preparing for a health appointment. Content is bundled in the app and does not make network requests.
+- Optional Pregnancy Mode, with encrypted on-device storage of the entered last-period date, an approximate pregnancy-week and due-date overview, an antenatal appointment preparation checklist, and offline pregnancy safety Q&A.
+- Pregnancy Mode pauses period predictions and period reminders without deleting existing cycle records. Ending the mode leaves period reminders off; the user must decide whether to re-enable them.
 - Three primary destinations: Home, Records and Settings. Secondary settings actions such as app lock, appearance, daily reminder and encrypted backup open in focused dialogs.
 - Accessible date picker for cycle and symptom entries.
 - Local period reminders using Android notifications at the time selected in the profile. The reminder text is intentionally general so sensitive information is not shown on the lock screen. Android may delay delivery to save battery.
@@ -66,7 +68,7 @@ Portable backups use a separate password-based encryption key, allowing restorat
 
 If the phone is reset, the app is uninstalled, or the protected key becomes unavailable, locally stored records may become unrecoverable unless an encrypted backup has been made.
 
-Cycle, ovulation and fertile-window dates are approximate calendar estimates. They may be inaccurate, especially when cycles are irregular or there are few recorded dates. They must not be used to avoid pregnancy or make medical decisions. Nivara is not a medical device and does not diagnose or replace professional care.
+Cycle, ovulation, fertile-window and pregnancy due-date calculations are approximate calendar estimates. They may be inaccurate and must not be used to avoid pregnancy, confirm pregnancy or make medical decisions. Pregnancy Mode does not assess maternal or fetal health. Nivara is not a medical device and does not diagnose or replace professional care.
 
 ## Public legal pages
 
