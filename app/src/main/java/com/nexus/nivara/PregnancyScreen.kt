@@ -136,7 +136,8 @@ fun PregnancyScreen(profile: UserProfile?) {
                     checked = index in checkedItems,
                     onCheckedChange = { checked ->
                         checkedItems = if (checked) checkedItems + index else checkedItems - index
-                    }
+                    },
+                    modifier = Modifier.semantics { contentDescription = item }
                 )
                 Text(item, modifier = Modifier.weight(1f).padding(top = 12.dp))
             }
@@ -179,7 +180,7 @@ fun PregnancyScreen(profile: UserProfile?) {
 
         Text("About this information", style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.semantics { heading() })
-        Text("This original, offline summary is based on public guidance from the World Health Organization, India's National Health Mission Mother and Child Protection Card, NHS pregnancy safety information, and India's Ministry of Health and Family Welfare Tele-MANAS service. Emergency number 112 is listed by India's Ministry of Home Affairs. The guide summarises these sources in original wording and does not reproduce articles.")
+        Text("Reference sources: WHO Recommendations on Antenatal Care; India's National Health Mission Revised Mother and Child Protection Card; NHS Pregnancy Due Date Calculator and Pregnancy Symptoms You Need to Get Help For; India's Ministry of Health and Family Welfare Tele-MANAS; and the Ministry of Home Affairs Emergency Response Support System. This original offline summary uses its own wording and does not reproduce articles.")
         Text("Nivara does not diagnose, prescribe, predict pregnancy outcomes or replace antenatal care. Guidance may change; follow your local clinician and current government health guidance.")
     }
 }
