@@ -23,6 +23,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
+import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
@@ -97,7 +98,14 @@ private fun showBiometricUnlock(
     onUnavailable: (String) -> Unit
 ) {
     try {
-        val authenticators = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
+        // Android 11 and newer support weak biometrics together with device
+        // credentials. Older versions use strong biometrics to avoid an
+        // unsupported authenticator combination.
+        val authenticators = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            BIOMETRIC_WEAK or DEVICE_CREDENTIAL
+        } else {
+            BIOMETRIC_STRONG
+        }
         val availability = BiometricManager.from(activity).canAuthenticate(authenticators)
         if (availability != BiometricManager.BIOMETRIC_SUCCESS) {
             onUnavailable("Set up fingerprint, face unlock or a screen lock in your phone settings, then try again.")
@@ -120,8 +128,17 @@ private fun showBiometricUnlock(
         )
         val promptInfo = BiometricPrompt.PromptInfo.Builder()
             .setTitle("Unlock Nivara")
-            .setSubtitle("Use your biometric or phone screen lock.")
+            .setSubtitle(
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+                    "Use your fingerprint, face unlock or phone screen lock."
+                else "Use your fingerprint to unlock Nivara."
+            )
             .setAllowedAuthenticators(authenticators)
+            .apply {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+                    setNegativeButtonText("Cancel")
+                }
+            }
             .build()
         prompt.authenticate(promptInfo)
     } catch (_: Exception) {
@@ -1429,7 +1446,7 @@ private fun ProfileSetupScreen(
         Text("Dates are estimates and may not match your actual cycle. For personal medical advice, speak with a healthcare professional.")
     }
     if (message.isNotBlank()) Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-    Button(onClick = { NivaraSoundEffects.playClick(); 
+    Button(onClick = { runCatching { NivaraSoundEffects.playClick() }
         val cycle = cycleLength.toIntOrNull()
         val duration = periodLength.toIntOrNull()
         val lastDate = if (includeLastPeriod) parseDate(lastPeriodStart) else null
