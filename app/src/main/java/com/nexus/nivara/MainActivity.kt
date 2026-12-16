@@ -1386,10 +1386,14 @@ private fun ProfileSetupScreen(
                 remindersEnabled = existing?.remindersEnabled ?: false
                 reminderDays = existing?.reminderDaysBefore ?: 3
                 reminderTime = existing?.let { formatReminderTime(it.reminderHour, it.reminderMinute) } ?: "9:00 AM"
-                message = "The form has been reset to its previously saved values."
+                message = if (existing == null) {
+                    "The form has been reset to its starting values."
+                } else {
+                    "Your previously saved details have been loaded."
+                }
             },
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Load previously saved details") }
+        ) { Text(if (existing == null) "Reset form" else "Load previously saved details") }
         Text("This reloads details already saved in Nivara. To restore a backup file, open Settings and choose Protected backup.")
         OutlinedTextField(
             value = displayName,
