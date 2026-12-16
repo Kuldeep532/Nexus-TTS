@@ -131,6 +131,26 @@ private fun NivaraApp() {
         }
     }
 
+    fun refresh() {
+        scope.launch {
+            try {
+                val data = withContext(Dispatchers.IO) {
+                    val records = Triple(store.readAll(), store.readCycles(), store.readSymptoms())
+                    records to store.readProfile()
+                }
+                wellness = data.first.first
+                cycles = data.first.second
+                symptoms = data.first.third
+                profile = data.second
+                if (profile == null) screen = Screen.PROFILE_SETUP
+                updateScheduledPeriodReminder(cycles, profile)
+            } catch (_: Exception) {
+                notice = "Your saved information could not be opened. Existing information has not been changed."
+            }
+        }
+    }
+
+
     fun persistProfile(updated: UserProfile) {
         val isFirstSetup = profile == null
         scope.launch {
@@ -164,25 +184,6 @@ private fun NivaraApp() {
                     else "Your profile has been updated on this phone."
             } catch (_: Exception) {
                 notice = "Your profile could not be saved. Your previous information has been kept."
-            }
-        }
-    }
-
-    fun refresh() {
-        scope.launch {
-            try {
-                val data = withContext(Dispatchers.IO) {
-                    val records = Triple(store.readAll(), store.readCycles(), store.readSymptoms())
-                    records to store.readProfile()
-                }
-                wellness = data.first.first
-                cycles = data.first.second
-                symptoms = data.first.third
-                profile = data.second
-                if (profile == null) screen = Screen.PROFILE_SETUP
-                updateScheduledPeriodReminder(cycles, profile)
-            } catch (_: Exception) {
-                notice = "Your saved information could not be opened. Existing information has not been changed."
             }
         }
     }
