@@ -804,6 +804,21 @@ private fun ProfileSetupScreen(
         if (firstRun) "This one-time setup is required before using Nivara. Your information is encrypted and stays on this phone."
         else "Update the information Nivara uses for your personal cycle estimates and reminders."
     ) {
+        OutlinedButton(
+            onClick = {
+                displayName = "Nivara Demo"
+                cycleLength = "29"
+                periodLength = "5"
+                includeLastPeriod = true
+                lastPeriodStart = LocalDate.now().minusDays(29).toString()
+                remindersEnabled = false
+                reminderDays = 3
+                reminderTime = "9:00 AM"
+                message = "Fictional testing values are filled in. Review and edit every field before saving."
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Fill sample testing profile") }
+        Text("Testing only: these sample details are fictional and are not based on a real person. You can edit every field before saving.")
         OutlinedTextField(
             value = displayName,
             onValueChange = { if (it.length <= 60) displayName = it },
@@ -1116,29 +1131,43 @@ private fun SettingsScreen(
         }
         Button(onClick = onEditProfile, modifier = Modifier.fillMaxWidth()) { Text("Edit your profile") }
     }
-    val hasPreviewSounds =
-        context.resources.getIdentifier("secure_click", "raw", context.packageName) != 0 &&
+    val hasClickSound =
+        context.resources.getIdentifier("secure_click", "raw", context.packageName) != 0
+    val hasReminderSound =
         context.resources.getIdentifier("gentle_reminder", "raw", context.packageName) != 0
-    if (hasPreviewSounds) {
-        Section("Sound effects", "Optional, gentle sounds for button interactions and reminder previews. Sound is never required to use Nivara.") {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text("Enable sound effects", modifier = Modifier.weight(1f))
-                Switch(
-                    checked = soundEnabled,
-                    onCheckedChange = {
-                        soundEnabled = it
-                        NivaraSoundEffects.setEnabled(context, it)
-                    },
-                    modifier = Modifier.semantics { contentDescription = "Enable or disable Nivara sound effects" }
-                )
+    Section("Sound effects", "Turn optional app sounds on or off. Nivara remains fully usable when sound files are not installed.") {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text("Enable sound effects", modifier = Modifier.weight(1f))
+            Switch(
+                checked = soundEnabled,
+                onCheckedChange = {
+                    soundEnabled = it
+                    NivaraSoundEffects.setEnabled(context, it)
+                },
+                modifier = Modifier.semantics {
+                    contentDescription = "Enable or disable Nivara sound effects"
+                    stateDescription = if (soundEnabled) "On" else "Off"
+                }
+            )
+        }
+        if (hasClickSound) {
+            OutlinedButton(onClick = { NivaraSoundEffects.playClick() },
+                enabled = soundEnabled, modifier = Modifier.fillMaxWidth()) {
+                Text("Preview button sound")
             }
-            Button(onClick = { NivaraSoundEffects.playClick(); NivaraSoundEffects.playReminderPreview() },
+        } else {
+            Text("Button sound not installed yet. Add secure_click.mp3 to app/src/main/res/raw/.")
+        }
+        if (hasReminderSound) {
+            OutlinedButton(onClick = { NivaraSoundEffects.playReminderPreview() },
                 enabled = soundEnabled, modifier = Modifier.fillMaxWidth()) {
                 Text("Preview gentle reminder sound")
             }
-            Text("You can also control notification sounds in your Android notification settings.")
+        } else {
+            Text("Reminder sound not installed yet. Add gentle_reminder.mp3 to app/src/main/res/raw/.")
         }
+        Text("This setting controls sounds inside Nivara. Android notification sound settings are managed separately.")
     }
     Section("Appearance", "Choose how the app looks. The default follows your phone setting.") {
         listOf("system" to "Use device setting", "light" to "Light theme", "dark" to "Dark theme").forEach { (value, label) ->
