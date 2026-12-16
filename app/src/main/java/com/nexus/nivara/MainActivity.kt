@@ -309,7 +309,7 @@ private fun NivaraApp() {
                                 }
                             }
                         )
-                        Screen.CYCLE -> CycleScreen(cycles, profile?.usualCycleLength, saving, { record ->
+                        Screen.CYCLE -> CycleScreen(cycles, profile?.usualCycleLength, profile?.pregnancyModeEnabled == true, saving, { record ->
                             saving = true
                             scope.launch {
                                 try {
@@ -504,7 +504,7 @@ private fun CheckInScreen(existing: WellnessEntry?, saving: Boolean, onSave: (We
 }
 
 @Composable
-private fun CycleScreen(records: List<CycleRecord>, usualCycleLength: Int?, saving: Boolean, onSave: (CycleRecord) -> Unit, onDelete: (CycleRecord) -> Unit) {
+private fun CycleScreen(records: List<CycleRecord>, usualCycleLength: Int?, pregnancyModeEnabled: Boolean, saving: Boolean, onSave: (CycleRecord) -> Unit, onDelete: (CycleRecord) -> Unit) {
     var date by remember { mutableStateOf(LocalDate.now().toString()) }
     val existingCycleRecord = records.firstOrNull { it.date == date }
     var flow by remember(date, records) { mutableStateOf(existingCycleRecord?.flow ?: "Medium") }
@@ -514,7 +514,7 @@ private fun CycleScreen(records: List<CycleRecord>, usualCycleLength: Int?, savi
     var notes by remember(date, records) { mutableStateOf(existingCycleRecord?.notes ?: "") }
     var error by remember { mutableStateOf("") }
     val starts = records.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }
-    val forecast = CycleCalculator.forecast(starts, usualCycleLength)
+    val forecast = if (pregnancyModeEnabled) null else CycleCalculator.forecast(starts, usualCycleLength)
     val estimate = forecast?.nextPeriodStart
     Section("Cycle tracking", "Record period dates. Estimates use only dates you enter and may not match your body's pattern.") {
         Text("Choose a date using the accessible date picker.")
@@ -549,15 +549,22 @@ private fun CycleScreen(records: List<CycleRecord>, usualCycleLength: Int?, savi
             else onSave(CycleRecord(date, "spotting", "Spotting", notes.trim()))
         }, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text("Record spotting") }
     }
-    Section("Your cycle estimate", "A simple calendar estimate only. It is not medical advice or contraception guidance.") {
-        if (estimate == null) Text("Add your last period start date to see an estimated next start date. Nivara uses your usual cycle length until enough recorded dates are available.")
-        else {
-            Text("Estimated next period start: " + formatDate(estimate),
-                style = MaterialTheme.typography.titleMedium)
-            Text("Estimated ovulation date: " + formatDate(forecast!!.ovulationDate))
-            Text("Estimated fertile window: " + formatDate(forecast.fertileWindowStart) + " to " + formatDate(forecast.fertileWindowEnd))
-            Text("These dates are approximate calendar estimates only. They must never be used as contraception or to make medical decisions.")
-            Text("The estimate uses the median gap between recent recorded period starts. Cycles can naturally vary.")
+    if (pregnancyModeEnabled) {
+        Section("Cycle estimates paused", "Pregnancy Mode is active.") {
+            Text("Next-period, ovulation and fertile-window estimates are hidden while Pregnancy Mode is on. Your previously saved cycle records remain available.")
+            Text("When you end Pregnancy Mode, period reminders stay off. You can decide later whether to turn them on again.")
+        }
+    } else {
+        Section("Your cycle estimate", "A simple calendar estimate only. It is not medical advice or contraception guidance.") {
+            if (estimate == null) Text("Add your last period start date to see an estimated next start date. Nivara uses your usual cycle length until enough recorded dates are available.")
+            else {
+                Text("Estimated next period start: " + formatDate(estimate),
+                    style = MaterialTheme.typography.titleMedium)
+                Text("Estimated ovulation date: " + formatDate(forecast!!.ovulationDate))
+                Text("Estimated fertile window: " + formatDate(forecast.fertileWindowStart) + " to " + formatDate(forecast.fertileWindowEnd))
+                Text("These dates are approximate calendar estimates only. They must never be used as contraception or to make medical decisions.")
+                Text("The estimate uses the median gap between recent recorded period starts. Cycles can naturally vary.")
+            }
         }
     }
     Section("Cycle and spotting records", "Most recent records appear first. You can record spotting separately from period flow.") {
@@ -1243,7 +1250,7 @@ private fun SettingsScreen(
         }
         Button(onClick = onEditProfile, modifier = Modifier.fillMaxWidth()) { Text("Edit your profile") }
     }
-    Section("Pregnancy support", "Optional pregnancy tools. Turning this on pauses period predictions and period reminders for up to nine months. Existing cycle records are kept.") {
+    Section("Pregnancy support", "Optional pregnancy tools. This pauses period predictions and period reminders during pregnancy. Existing cycle records are kept. You end the mode manually; period reminders are not automatically restarted.") {
         Text(if (profile?.pregnancyModeEnabled == true) "Pregnancy mode is on. Period reminders are paused." else "Pregnancy mode is off.")
         OutlinedButton(onClick = {
             pregnancyStartInput = profile?.pregnancyStartDate.orEmpty()
