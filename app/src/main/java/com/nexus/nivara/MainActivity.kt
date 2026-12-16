@@ -1503,6 +1503,7 @@ private fun ProfileSetupScreen(
     }, enabled = !saving, modifier = Modifier.fillMaxWidth()) {
         Text(if (saving) "Saving..." else if (firstRun) "Save profile and continue" else "Save profile")
     }
+    CrashReportSection()
 }
 
 private fun formatReminderTime(hour: Int, minute: Int): String {
@@ -1611,6 +1612,53 @@ private fun RemindersScreen(
 }
 
 @Composable
+private fun CrashReportSection() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var hasReport by remember { mutableStateOf(CrashReportManager.hasReport(context)) }
+    var message by remember { mutableStateOf("") }
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                try {
+                    val report = withContext(Dispatchers.IO) {
+                        CrashReportManager.readReport(context)
+                            ?: error("No recent app problem report is available.")
+                    }
+                    withContext(Dispatchers.IO) {
+                        val output = context.contentResolver.openOutputStream(uri)
+                            ?: error("Choose another place to save the report.")
+                        output.use { it.write(report) }
+                        CrashReportManager.clearReport(context)
+                    }
+                    hasReport = false
+                    message = "The report has been saved. You can attach it to a message to the developer."
+                } catch (_: Exception) {
+                    message = "The report could not be saved. Please choose another location and try again."
+                }
+            }
+        } else {
+            message = "No report was saved."
+        }
+    }
+    SettingsGroup("App support", "If Nivara closes unexpectedly, you can save a private report to help identify the problem.") {
+        Text(if (hasReport) "A recent app problem report is ready to save."
+            else "No recent app problem report is available.")
+        if (message.isNotBlank()) {
+            Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
+        OutlinedButton(
+            onClick = { exportLauncher.launch("nivara-app-problem-report.txt") },
+            enabled = hasReport,
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Save app problem report") }
+        Text("The report stays on this phone until you choose to save it. It contains technical details only, not your profile, cycle, symptom or journal entries.")
+    }
+}
+
+@Composable
 private fun ReportsScreen(wellness: List<WellnessEntry>, cycles: List<CycleRecord>, symptoms: List<SymptomRecord>) {
     val starts = cycles.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }
     val cycleLengths = CycleCalculator.cycleIntervals(starts)
@@ -1678,8 +1726,6 @@ private fun SettingsScreen(
     var pendingBackupPassword by remember { mutableStateOf("") }
     var backupMessage by remember { mutableStateOf("") }
     var confirmImport by remember { mutableStateOf(false) }
-    var hasCrashReport by remember { mutableStateOf(CrashReportManager.hasReport(context)) }
-    var diagnosticMessage by remember { mutableStateOf("") }
     var soundEnabled by remember { mutableStateOf(NivaraSoundEffects.isEnabled(context)) }
     var hapticsEnabled by remember { mutableStateOf(NivaraSoundEffects.isHapticsEnabled(context)) }
     var vibrationEnabled by remember { mutableStateOf(NivaraSoundEffects.isNotificationVibrationEnabled(context)) }
@@ -1742,32 +1788,6 @@ private fun SettingsScreen(
         } else {
             pendingBackupPassword = ""
             backupMessage = "No backup was saved."
-        }
-    }
-    val diagnosticExportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("text/plain")
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                try {
-                    val report = withContext(Dispatchers.IO) {
-                        CrashReportManager.readReport(context)
-                            ?: error("There is no recent app problem report.")
-                    }
-                    withContext(Dispatchers.IO) {
-                        val output = context.contentResolver.openOutputStream(uri)
-                            ?: error("Choose another place to save the report.")
-                        output.use { it.write(report) }
-                        CrashReportManager.clearReport(context)
-                    }
-                    hasCrashReport = false
-                    diagnosticMessage = "The app problem report has been saved. You can attach it to a message to the developer."
-                } catch (_: Exception) {
-                    diagnosticMessage = "The report could not be saved. Please choose another location and try again."
-                }
-            }
-        } else {
-            diagnosticMessage = "No report was saved."
         }
     }
     val importLauncher = rememberLauncherForActivityResult(
@@ -2322,21 +2342,7 @@ private fun SettingsScreen(
             }
         )
     }
-    SettingsGroup("App support", "If Nivara closes unexpectedly, you can save a private report to help identify the problem.") {
-        Text(
-            if (hasCrashReport) "A recent app problem report is ready to save."
-            else "No recent app problem report is available."
-        )
-        if (diagnosticMessage.isNotBlank()) {
-            Text(diagnosticMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        }
-        OutlinedButton(
-            onClick = { diagnosticExportLauncher.launch("nivara-app-problem-report.txt") },
-            enabled = hasCrashReport,
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Save app problem report") }
-        Text("The report stays on this phone until you choose to save it. It contains technical details only, not your profile, cycle, symptom or journal entries.")
-    }
+    CrashReportSection()
     SettingsGroup("Privacy and legal information", "Read how Nivara handles private information and the conditions for using the app.") {
         Button(onClick = { NivaraSoundEffects.playClick();  onOpenInfo(Screen.PRIVACY_POLICY) }, modifier = Modifier.fillMaxWidth()) {
             Text("Read Privacy Policy")
