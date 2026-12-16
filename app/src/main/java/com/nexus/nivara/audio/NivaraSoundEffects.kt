@@ -63,10 +63,10 @@ object NivaraSoundEffects {
         } ?: return
         if (!vibrator.hasVibrator()) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            vibrator.vibrate(VibrationEffect.createOneShot(12L, VibrationEffect.DEFAULT_AMPLITUDE))
+            vibrator.vibrate(VibrationEffect.createOneShot(18L, VibrationEffect.DEFAULT_AMPLITUDE))
         } else {
             @Suppress("DEPRECATION")
-            vibrator.vibrate(12L)
+            vibrator.vibrate(18L)
         }
     }
     fun playReminderPreview() = play(reminderId, 0.72f)
