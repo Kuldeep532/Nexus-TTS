@@ -73,7 +73,7 @@ private val DarkColors = darkColorScheme(
 
 private enum class Screen(val title: String) {
     PROFILE_SETUP("Set up your profile"), PROFILE("Your profile"),
-    HOME("Nivara home"), HEALTH_GUIDE("Health guide"), PREGNANCY("Pregnancy support"), RECORDS("Records"), CHECK_IN("Daily check-in"),
+    HOME("Nivara home"), HEALTH_GUIDE("Health guide"), PREGNANCY("Pregnancy support"), RECORDS("Records"), INSIGHTS("Symptom insights"), VISIT_SUMMARY("Doctor visit summary"), CHECK_IN("Daily check-in"),
     SYMPTOMS("Symptoms"), CALENDAR("Cycle calendar"), CYCLE_GUIDE("Cycle guide"), JOURNAL("Private journal"),
     REMINDERS("Reminders"), REPORTS("Reports"), SETTINGS("Settings"), JOURNAL_EDIT("Edit journal entry"),
     PRIVACY_POLICY("Privacy Policy"), TERMS_AND_CONDITIONS("Terms and Conditions"), ABOUT("About Nivara")
@@ -216,7 +216,7 @@ private fun NivaraApp() {
                         val recordsSelected = screen in setOf(
                             Screen.RECORDS, Screen.CHECK_IN, Screen.CYCLE, Screen.SYMPTOMS,
                             Screen.CALENDAR, Screen.CYCLE_GUIDE, Screen.JOURNAL,
-                            Screen.JOURNAL_EDIT, Screen.REMINDERS, Screen.REPORTS, Screen.PREGNANCY
+                            Screen.JOURNAL_EDIT, Screen.REMINDERS, Screen.REPORTS, Screen.PREGNANCY, Screen.INSIGHTS, Screen.VISIT_SUMMARY
                         )
                         NavigationBar {
                             NavigationBarItem(
@@ -366,6 +366,8 @@ private fun NivaraApp() {
                             RemindersScreen(cycles, currentProfile, onProfileChange = { persistProfile(it) })
                         }
                         Screen.REPORTS -> ReportsScreen(wellness, cycles, symptoms)
+                        Screen.INSIGHTS -> InsightsScreen(wellness, symptoms)
+                        Screen.VISIT_SUMMARY -> VisitSummaryScreen(wellness, cycles, symptoms)
                         Screen.PRIVACY_POLICY -> PrivacyPolicyScreen()
                         Screen.TERMS_AND_CONDITIONS -> TermsAndConditionsScreen()
                         Screen.ABOUT -> AboutNivaraScreen()
@@ -426,6 +428,8 @@ private fun RecordsScreen(
     FeatureButton("Symptoms", "Review saved symptom records.", Screen.SYMPTOMS, onOpen)
     FeatureButton("Calendar", "View recorded dates in the calendar.", Screen.CALENDAR, onOpen)
     FeatureButton("Reports", "See summaries of your saved information.", Screen.REPORTS, onOpen)
+    FeatureButton("Symptom insights", "Review patterns in symptoms, mood, energy and sleep.", Screen.INSIGHTS, onOpen)
+    FeatureButton("Doctor visit summary", "Prepare a private text report to share with your clinician.", Screen.VISIT_SUMMARY, onOpen)
     FeatureButton("Cycle guide", "Read information about cycle records and estimates.", Screen.CYCLE_GUIDE, onOpen)
     FeatureButton("Reminders", "Manage private reminders.", Screen.REMINDERS, onOpen)
     if (pregnancyModeEnabled) {
@@ -1128,6 +1132,7 @@ private fun SettingsScreen(
     var testingRunning by remember { mutableStateOf(false) }
     var testingProgress by remember { mutableIntStateOf(0) }
     var testingMessage by remember { mutableStateOf("") }
+    var testingJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val notificationPreferences = remember {
         context.getSharedPreferences("nivara_notification_preferences", android.content.Context.MODE_PRIVATE)
     }
@@ -1371,7 +1376,7 @@ private fun SettingsScreen(
             "Daily check-in reminder delivery",
             "Pregnancy-mode reminder check",
             "Symptom and mood reminder delivery",
-            "Monthly cycle timeline simulation",
+            "Monthly cycle calculation simulation",
             "Reports and private-data reminder check",
             "Final notification delivery check"
         )
@@ -1389,8 +1394,9 @@ private fun SettingsScreen(
                         testingRunning = true
                         testingProgress = 0
                         testingMessage = "The test sequence has started."
-                        scope.launch {
+                        testingJob = scope.launch {
                             var allSent = true
+                            try {
                             testStages.forEachIndexed { index, stage ->
                                 if (index > 0) kotlinx.coroutines.delay(50_000)
                                 val sent = ReminderScheduler.sendTestNotification(context, stage, 7400 + index)
@@ -1402,9 +1408,12 @@ private fun SettingsScreen(
                                 }
                             }
                             testingMessage = if (allSent) {
-                                "All seven notification checks were sent. Review them in your notification shade. Monthly dates are simulated; your saved records were not changed."
+                                "All seven test notifications were sent. Review them in your notification shade. The monthly calculation uses sample dates only; your saved records were not changed."
                             } else testingMessage
-                            testingRunning = false
+                            } finally {
+                                testingRunning = false
+                                testingJob = null
+                            }
                         }
                     }
                 },
@@ -1423,6 +1432,8 @@ private fun SettingsScreen(
             }
             OutlinedButton(
                 onClick = {
+                    testingJob?.cancel()
+                    testingJob = null
                     testingRunning = false
                     testingMessage = "The test sequence was stopped. No saved health records were changed."
                 },
@@ -1693,6 +1704,101 @@ private fun SettingsScreen(
                     TextButton(onClick = { NivaraSoundEffects.playClick();  confirmDelete = false }) { Text("Cancel") }
                 }
             )
+        }
+    }
+}
+
+@Composable
+private fun InsightsScreen(
+    wellness: List<WellnessEntry>,
+    symptoms: List<SymptomRecord>
+) {
+    val symptomCounts = symptoms.flatMap { it.symptoms }
+        .groupingBy { it }
+        .eachCount()
+        .entries
+        .sortedByDescending { it.value }
+    val averageEnergy = wellness.map { it.energy }.takeIf { it.isNotEmpty() }?.average()
+    val averageSleep = wellness.mapNotNull { it.sleepHours.toDoubleOrNull() }
+        .takeIf { it.isNotEmpty() }?.average()
+    Section("Your patterns", "A simple summary of the information you have chosen to record. These patterns are not a diagnosis.") {
+        Text("Symptom entries recorded: ${symptoms.size}")
+        Text("Daily check-ins recorded: ${wellness.size}")
+        Text(averageEnergy?.let { "Average recorded energy: ${"%.1f".format(Locale.getDefault(), it)} out of 5." }
+            ?: "Add a few daily check-ins to see your average energy.")
+        Text(averageSleep?.let { "Average recorded sleep: ${"%.1f".format(Locale.getDefault(), it)} hours." }
+            ?: "Add sleep hours to daily check-ins to see a sleep summary.")
+    }
+    Section("Frequently recorded symptoms", "Counts are based only on the symptom entries saved on this phone.") {
+        if (symptomCounts.isEmpty()) {
+            Text("No symptoms have been recorded yet.")
+        } else {
+            symptomCounts.take(8).forEach { item ->
+                Text("${item.key}: ${item.value} entries")
+            }
+        }
+    }
+}
+
+@Composable
+private fun VisitSummaryScreen(
+    wellness: List<WellnessEntry>,
+    cycles: List<CycleRecord>,
+    symptoms: List<SymptomRecord>
+) {
+    val context = LocalContext.current
+    var message by remember { mutableStateOf("") }
+    val report = remember(wellness, cycles, symptoms) {
+        buildString {
+            appendLine("Nivara - Personal Health Visit Summary")
+            appendLine("Prepared on: ${LocalDate.now().format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.getDefault()))}")
+            appendLine()
+            appendLine("This report contains only information recorded by the app user. It is not a diagnosis.")
+            appendLine()
+            appendLine("CYCLE RECORDS")
+            cycles.sortedByDescending { it.date }.forEach {
+                appendLine("${it.date}: ${it.event}; flow: ${it.flow}; notes: ${it.notes}")
+            }
+            appendLine()
+            appendLine("SYMPTOM RECORDS")
+            symptoms.sortedByDescending { it.date }.forEach {
+                appendLine("${it.date}: ${it.symptoms.joinToString(", ")}; severity: ${it.severity}; notes: ${it.notes}")
+            }
+            appendLine()
+            appendLine("DAILY CHECK-INS")
+            wellness.sortedByDescending { it.date }.forEach {
+                appendLine("${it.date}: mood: ${it.mood}; energy: ${it.energy}/5; sleep: ${it.sleepHours}; notes: ${it.notes}")
+            }
+            appendLine()
+            appendLine("Please review this information and discuss any concerns with a qualified healthcare professional.")
+        }
+    }
+    val saveReport = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        if (uri == null) {
+            message = "Report export was cancelled."
+        } else {
+            message = try {
+                val output = context.contentResolver.openOutputStream(uri)
+                    ?: error("The selected location could not be opened.")
+                output.use { it.write(report.toByteArray(Charsets.UTF_8)) }
+                "Your visit summary has been saved."
+            } catch (_: Exception) {
+                "The report could not be saved. Please choose another location and try again."
+            }
+        }
+    }
+    Section("Doctor visit summary", "Create a readable text report containing your saved cycle, symptom and daily check-in records.") {
+        Text("The report is created on this phone. Nothing is sent automatically.")
+        Text("Cycle records: ${cycles.size}")
+        Text("Symptom records: ${symptoms.size}")
+        Text("Daily check-ins: ${wellness.size}")
+        Button(onClick = { saveReport.launch("Nivara-visit-summary.txt") }, modifier = Modifier.fillMaxWidth()) {
+            Text("Save visit summary")
+        }
+        if (message.isNotBlank()) {
+            Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
     }
 }
