@@ -22,38 +22,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 object ReminderScheduler {
-    private val monthlyPrivateReminderMessages = listOf(
-        "A little pause for yourself can make the day feel lighter.",
-        "Take today one step at a time. You deserve a little care.",
-        "A gentle reminder to slow down and listen to what you need.",
-        "Make a little space for yourself today. You matter too.",
-        "One calm moment can be a lovely place to begin.",
-        "Be kind to yourself today. Small steps are enough.",
-        "A new month, a fresh moment to care for yourself.",
-        "You do not have to do everything at once. Take your time.",
-        "A quiet moment for yourself can make a difference.",
-        "Remember to give yourself the same kindness you give others.",
-        "Pause, breathe, and take the next step at your own pace.",
-        "A little care for yourself is always worth making time for."
-    )
-    private val monthlyDailyCheckInMessages = listOf(
-        "How are you feeling today? Take a moment to check in with yourself.",
-        "A few words about today can help you understand what you need.",
-        "Your day matters. Take a moment to notice how you are doing.",
-        "No need to rush. Pause and record how today feels.",
-        "Checking in with yourself is a small act of care.",
-        "Every day is different. How has this one been for you?",
-        "Take a breath and notice your mood, energy, and rest today.",
-        "Your feelings deserve a little attention. How are you doing?",
-        "A small check-in today can help you notice patterns over time.",
-        "There is no perfect way to feel. Just note what feels true today.",
-        "Make a little room for yourself. How has your day been?",
-        "Before the day moves on, take a moment for yourself."
-    )
-
-    private fun monthlyMessage(messages: List<String>): String =
-        messages[(LocalDate.now().monthValue - 1) % messages.size]
-
     private const val CHANNEL_SOUND_VIBRATE_ID = "nivara_private_reminders_sound_v3"
     private const val CHANNEL_SOUND_SILENT_ID = "nivara_private_reminders_sound_silent_v3"
     private const val CHANNEL_SILENT_VIBRATE_ID = "nivara_private_reminders_silent_vibrate_v3"
@@ -76,6 +44,46 @@ object ReminderScheduler {
             return
         }
         scheduleNextDailyCheckIn(context, hour, minute)
+    }
+
+    private const val MAX_NOTIFICATIONS_PER_DAY = 2
+    private const val DELIVERY_PREFERENCES = "nivara_notification_delivery"
+
+    private fun sentToday(context: Context): Int {
+        val preferences = context.getSharedPreferences(DELIVERY_PREFERENCES, Context.MODE_PRIVATE)
+        val today = LocalDate.now().toString()
+        if (preferences.getString("delivery_date", "") != today) return 0
+        return preferences.getInt("delivery_count", 0)
+    }
+
+    private fun canDeliver(context: Context): Boolean =
+        sentToday(context) < MAX_NOTIFICATIONS_PER_DAY
+
+    private fun recordDelivery(context: Context) {
+        val preferences = context.getSharedPreferences(DELIVERY_PREFERENCES, Context.MODE_PRIVATE)
+        val today = LocalDate.now().toString()
+        val count = if (preferences.getString("delivery_date", "") == today) {
+            preferences.getInt("delivery_count", 0)
+        } else 0
+        preferences.edit()
+            .putString("delivery_date", today)
+            .putInt("delivery_count", (count + 1).coerceAtMost(MAX_NOTIFICATIONS_PER_DAY))
+            .apply()
+    }
+
+    private fun messageForToday(context: Context): String {
+        val messages = com.nexus.nivara.data.OfflineMessageTemplates.notificationMessages
+        if (messages.isEmpty()) return "Take a moment for yourself, whenever you need it."
+        val index = (LocalDate.now().toEpochDay() + sentToday(context)).mod(messages.size.toLong()).toInt()
+        return messages[index]
+    }
+
+    private fun hasCompletedTodayCheckIn(context: Context): Boolean = try {
+        val store = EncryptedWellnessStore(context.filesDir.resolve("private_wellness.bin"))
+        store.readAll().any { it.date == LocalDate.now().toString() }
+    } catch (_: Exception) {
+        // If saved check-in status cannot be confirmed, do not send an unnecessary message.
+        true
     }
 
     private fun formatTime(hour: Int, minute: Int): String {
@@ -229,6 +237,10 @@ object ReminderScheduler {
             ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED
         ) return false
+        if (!testNotification) {
+            if (!canDeliver(context)) return false
+            if (dailyCheckIn && hasCompletedTodayCheckIn(context)) return false
+        }
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val soundEnabled = NivaraSoundEffects.isEnabled(context)
@@ -287,8 +299,7 @@ object ReminderScheduler {
             .setContentText(
                 when {
                     testNotification -> "Testing step complete. " + (testLabel ?: "Notification delivery") + " is working."
-                    dailyCheckIn -> monthlyMessage(monthlyDailyCheckInMessages)
-                    else -> monthlyMessage(monthlyPrivateReminderMessages)
+                    else -> messageForToday(context)
                 }
             )
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -304,6 +315,7 @@ object ReminderScheduler {
                 },
                 notification
             )
+            if (!testNotification) recordDelivery(context)
             return true
         } catch (_: SecurityException) {
             // Notification access may have been revoked after the reminder was scheduled.
