@@ -119,6 +119,7 @@ fun PregnancyScreen(profile: UserProfile?) {
                     Text("This is a calendar estimate based on the date entered, not a medical assessment. A clinician may revise the date after examination or ultrasound.")
                     if (today.isAfter(dueDate)) {
                         Text("The estimated date has passed. Contact your maternity care team for individual guidance; the app cannot assess whether labour has started.")
+                        Text("Pregnancy Mode stays active until you end it manually. Period reminders will not restart automatically.")
                     }
                 } else {
                     Text("Pregnancy progress is not available. Open Settings and enter the first day of your last menstrual period to calculate an approximate timeline.")
