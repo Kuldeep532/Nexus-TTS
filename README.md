@@ -7,7 +7,7 @@ Nivara is being developed for women, with particular attention to blind and low-
 ## Product principles
 
 - **For women:** menstrual and personal wellness are central to the experience.
-- **Designed with blind women in mind:** TalkBack-first structure, meaningful button labels, headings, labeled fields, accessible date selection and a written calendar history.
+- **Build with Accessibility:** clear spoken labels, headings, accessible date selection and written alternatives to visual-only information.
 - **Privacy first:** personal records are encrypted on the device.
 - **Offline by design:** no account, cloud sync or internet permission.
 - **No AI:** cycle estimates use transparent calendar calculations.
@@ -28,8 +28,11 @@ Nivara is being developed for women, with particular attention to blind and low-
 - Symptom logging with severity and optional notes, including loading saved entries back into the form for editing.
 - Interactive monthly calendar with spoken date descriptions, selected-day details and a complete written history.
 - Offline Cycle Guide with simple explanations of cycle dates, estimates, safe use and record keeping.
+- Offline Health Guide with curated question-and-answer information on menstrual health, period pain, heavy bleeding, anaemia, hygiene, mental wellbeing, warning signs and preparing for a health appointment. Content is bundled in the app and does not make network requests.
+- Three primary destinations: Home, Records and Settings. Secondary settings actions such as app lock, appearance, daily reminder and encrypted backup open in focused dialogs.
 - Accessible date picker for cycle and symptom entries.
 - Local period reminders using Android notifications at the time selected in the profile. The reminder text is intentionally general so sensitive information is not shown on the lock screen. Android may delay delivery to save battery.
+- Optional daily check-in reminders at a user-selected time. Notification text is generic and does not reveal cycle or symptom details. Both reminder types are scheduled on-device and restored after device restart.
 - Optional six-digit app lock. The current PIN is required before the lock can be disabled.
 - Individual record deletion and a permanent delete-all-records option.
 - In-app Privacy Policy, Terms and Conditions, and About Nivara pages; matching public static pages are in the `docs/` folder.
@@ -53,7 +56,7 @@ Use lowercase file names and underscores only. The Sound effects switch in Setti
 
 The interface includes TalkBack-oriented labels, headings, status announcements, large text-first controls, separate spotting records, and a written alternative to the monthly calendar. However, **real-device TalkBack testing with blind women has not yet been completed**. Accessibility should not be described as fully verified until that testing and any resulting fixes are complete.
 
-Automated unit tests cover cycle interval filtering, median calculations, calendar forecasts and first-cycle estimates from the saved profile. Android instrumentation tests cover encrypted local storage, profile backup restoration, portable backup restoration and wrong-password protection. A GitHub Actions validation workflow now runs unit tests, builds a debug APK and runs the Android instrumentation tests in an emulator for pull requests to main. A successful run is required before release.
+The sample testing profile and notification-delivery test are shown only in Debug/testing builds. They are not included in the production build. The notification test checks whether Android accepts a test notification; the user should also confirm that it appears on the device. Real-device notification and TalkBack checks remain part of manual release verification.
 
 ## Privacy and safety
 
@@ -86,7 +89,7 @@ The upload key is not the same as the Google Play app-signing key. Enrol in Play
 
 ## Build a debug APK
 
-APK builds are manual only. A push to the repository does not start a build.
+APK builds are manual only. A push or pull request does not start a build. The build workflow is triggered only by an explicit manual action from the Actions page.
 
 1. Open the repository's Actions page.
 2. Select **Build Nivara APK**.
