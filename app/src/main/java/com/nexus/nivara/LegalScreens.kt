@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
@@ -242,7 +244,7 @@ fun AboutNivaraScreen() {
             onDismissRequest = { showContactForm = false },
             title = { Text("Contact the developer") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Your message will open in your email app. Nothing is sent until you review and send it.")
                     OutlinedTextField(value = contactName, onValueChange = { contactName = it },
                         label = { Text("Your name (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
