@@ -499,14 +499,14 @@ private fun NivaraApp() {
                             },
                             store = store,
                             onDataChanged = { refresh() },
-                            onSetPin = { pin -> lockManager.setPin(pin); pinEnabled = true; lockEnabled = true; notice = "Your PIN is ready as another unlock option." },
+                            onSetPin = { pin -> lockManager.setPin(pin); pinEnabled = true; lockEnabled = true; notice = "Your password is ready as another unlock option." },
                             onDisablePin = { pin ->
                                 val valid = lockManager.verifyPin(pin)
                                 if (valid) {
                                     lockManager.clearPin()
                                     pinEnabled = false
                                     lockEnabled = biometricEnabled
-                                    notice = if (biometricEnabled) "Your PIN has been removed. Biometric unlock remains on." else "Your app lock has been turned off."
+                                    notice = if (biometricEnabled) "Your password has been removed. Biometric unlock remains on." else "Your app lock has been turned off."
                                 }
                                 valid
                             }
@@ -1855,7 +1855,7 @@ private fun SettingsScreen(
             label = "App appearance"
         )
     }
-    SettingsGroup("App lock", "Use fingerprint, face unlock or your phone screen lock. A PIN is optional.") {
+    SettingsGroup("App lock", "Use fingerprint, face unlock or your phone screen lock. A password is optional.") {
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1937,7 +1937,7 @@ private fun SettingsScreen(
                         }
                     } else {
                         if (pin.length < 8) lockMessage = "Your password must contain at least eight characters."
-                        else if (pin != confirmation) lockMessage = "The two PIN entries do not match."
+                        else if (pin != confirmation) lockMessage = "The two passwords do not match."
                         else {
                             onSetPin(pin.toCharArray())
                             pin = ""; confirmation = ""; lockMessage = ""
@@ -2254,7 +2254,7 @@ private fun AppLockScreen(
                     else {
                         val valid = onVerify(pin.toCharArray())
                         pin = ""
-                        message = if (valid) "" else "That PIN is not correct. Please try again."
+                        message = if (valid) "" else "That password is not correct. Please try again."
                     }
                 }, enabled = pin.length == 6, modifier = Modifier.fillMaxWidth()) {
                     Text("Unlock with password")
