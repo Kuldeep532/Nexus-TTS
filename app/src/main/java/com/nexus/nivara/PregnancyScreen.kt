@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.nexus.nivara.data.UserProfile
@@ -100,7 +101,7 @@ fun PregnancyScreen(profile: UserProfile?) {
         Text(
             "Pregnancy support",
             style = MaterialTheme.typography.titleLarge,
-            
+            modifier = Modifier.semantics { heading() }
         )
         Text("Your pregnancy dates stay private on this phone. This guide is available offline.")
 
