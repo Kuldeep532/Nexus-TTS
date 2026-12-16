@@ -285,6 +285,7 @@ private fun NivaraApp() {
                             wellness = wellness,
                             cycles = cycles,
                             symptoms = symptoms,
+                            pregnancyModeEnabled = profile?.pregnancyModeEnabled == true,
                             onOpen = { screen = it; notice = "" }
                         )
                         Screen.HEALTH_GUIDE -> HealthGuideScreen()
@@ -429,6 +430,7 @@ private fun RecordsScreen(
     wellness: List<WellnessEntry>,
     cycles: List<CycleRecord>,
     symptoms: List<SymptomRecord>,
+    pregnancyModeEnabled: Boolean,
     onOpen: (Screen) -> Unit
 ) {
     Section("Your records", "Review the information saved privately on this phone.") {
@@ -444,6 +446,9 @@ private fun RecordsScreen(
     FeatureButton("Reports", "See summaries of your saved information.", Screen.REPORTS, onOpen)
     FeatureButton("Cycle guide", "Read information about cycle records and estimates.", Screen.CYCLE_GUIDE, onOpen)
     FeatureButton("Reminders", "Manage private reminders.", Screen.REMINDERS, onOpen)
+    if (pregnancyModeEnabled) {
+        FeatureButton("Pregnancy support", "View your approximate pregnancy timeline and offline care guide.", Screen.PREGNANCY, onOpen)
+    }
 }
 
 @Composable
