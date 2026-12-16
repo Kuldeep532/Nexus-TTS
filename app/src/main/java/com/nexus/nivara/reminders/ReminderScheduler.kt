@@ -89,10 +89,11 @@ object ReminderScheduler {
         var reminderDate = forecast?.nextPeriodStart?.minusDays(profile.reminderDaysBefore.toLong())
         val cycleLength = forecast?.medianCycleLength
         if (reminderDate != null && cycleLength != null) {
-            while (!reminderDate.isAfter(LocalDate.now())) {
-                reminderDate = reminderDate.plusDays(cycleLength.toLong())
+            var nextReminderDate = reminderDate
+            while (!nextReminderDate.isAfter(LocalDate.now())) {
+                nextReminderDate = nextReminderDate.plusDays(cycleLength.toLong())
             }
-            schedule(context, reminderDate, profile.reminderHour, profile.reminderMinute)
+            schedule(context, nextReminderDate, profile.reminderHour, profile.reminderMinute)
         } else {
             cancel(context)
         }
@@ -243,14 +244,7 @@ object ReminderScheduler {
 class ReminderNotificationReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         ReminderScheduler.showPrivateNotification(context)
-        try {
-            val store = EncryptedWellnessStore(context.filesDir.resolve("private_wellness.bin"))
-            store.readProfile()?.let { profile ->
-                if (profile.remindersEnabled) store.saveProfile(profile.copy(remindersEnabled = false))
-            }
-        } catch (_: Exception) {
-            // The notification has already been delivered; the app can reconcile the profile later.
-        }
+        ReminderScheduler.rescheduleAfterBoot(context)
     }
 }
 
