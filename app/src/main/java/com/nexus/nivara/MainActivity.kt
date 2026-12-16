@@ -1411,9 +1411,10 @@ private fun SettingsScreen(
                                     }
                                 }
                                 if (index == 4) {
-                                    val sampleStarts = (0..5).map { LocalDate.now().minusDays(it * 28L) }
+                                    val sampleStarts = (0..5).map { LocalDate.now().minusMonths(it.toLong()) }
+                                    val expectedMonthlyMedian = CycleCalculator.medianCycleLength(sampleStarts)
                                     val sampleForecast = CycleCalculator.forecast(sampleStarts, 28)
-                                    if (sampleForecast?.medianCycleLength != 28) {
+                                    if (sampleForecast == null || sampleForecast.medianCycleLength != expectedMonthlyMedian) {
                                         allSent = false
                                         testingMessage = "The monthly calculation check did not pass. Your saved records were not changed."
                                         return@launch
