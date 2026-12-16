@@ -13,6 +13,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -22,12 +24,12 @@ private fun LegalPage(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun LegalBlock(title: String, body: String) {
+private fun LegalBlock(title: String, body: String, isHeading: Boolean = false) {
     Surface(modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface,
         shape = MaterialTheme.shapes.large, tonalElevation = 1.dp) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium,
-                )
+                modifier = if (isHeading) Modifier.semantics { heading() } else Modifier)
             Text(body, style = MaterialTheme.typography.bodyLarge)
         }
     }
@@ -71,7 +73,7 @@ fun TermsAndConditionsScreen() {
     LegalPage {
         Text("Last updated: 16 December 2026", style = MaterialTheme.typography.bodyMedium)
         LegalBlock("1. Agreement",
-            "These Terms and Conditions apply to your use of the Nivara Android application (com.nexus.nivara), developed by Kuldeep Kumar Yadav as an independent personal project. By installing or using Nivara, you agree to these terms. If you do not agree, do not use the app.")
+            "These Terms and Conditions apply to your use of the Nivara Android application (com.nexus.nivara), developed by Kuldeep Kumar Yadav as an independent personal project. By installing or using Nivara, you agree to these terms. If you do not agree, do not use the app.", isHeading = true)
         LegalBlock("2. Intended users",
             "Nivara is intended for adults aged 18 and over. It is not designed or marketed as an app for children.")
         LegalBlock("3. What Nivara does",
@@ -130,7 +132,7 @@ private fun SocialProfiles() {
 fun AboutNivaraScreen() {
     LegalPage {
         LegalBlock("Nivara",
-            "A private women's menstrual and everyday wellness companion, built around the idea that personal health records should remain under the user's control.")
+            "A private women's menstrual and everyday wellness companion, built around the idea that personal health records should remain under the user's control.", isHeading = true)
         LegalBlock("The story behind Nivara",
             "Nivara began with an ordinary conversation with a close friend. She wanted a simple way to keep track of period dates and everyday wellbeing, but maintaining separate notes and spreadsheets felt inconvenient. She was also uncomfortable with the idea of placing personal health notes in an online account. That conversation led to a practical question: could a small, straightforward app keep these records organised on the phone, without asking for an account or sending them to a cloud service? Nivara is an independent project shaped by that everyday need. The friend's identity and private details are not shared.")
         LegalBlock("निवारा की शुरुआत",
