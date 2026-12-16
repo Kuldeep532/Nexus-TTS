@@ -73,7 +73,7 @@ private val DarkColors = darkColorScheme(
 
 private enum class Screen(val title: String) {
     PROFILE_SETUP("Set up your profile"), PROFILE("Your profile"),
-    HOME("Nivara home"), RECORDS("Records"), CHECK_IN("Daily check-in"), CYCLE("Cycle tracking"),
+    HOME("Nivara home"), HEALTH_GUIDE("Health guide"), RECORDS("Records"), CHECK_IN("Daily check-in"), CYCLE("Cycle tracking"),
     SYMPTOMS("Symptoms"), CALENDAR("Cycle calendar"), CYCLE_GUIDE("Cycle guide"), JOURNAL("Private journal"),
     REMINDERS("Reminders"), REPORTS("Reports"), SETTINGS("Settings"), JOURNAL_EDIT("Edit journal entry"),
     PRIVACY_POLICY("Privacy Policy"), TERMS_AND_CONDITIONS("Terms and Conditions"), ABOUT("About Nivara")
@@ -197,6 +197,7 @@ private fun NivaraApp() {
     BackHandler(enabled = !locked && profile != null && screen != Screen.HOME && screen != Screen.PROFILE_SETUP) {
         when (screen) {
             Screen.JOURNAL_EDIT -> { screen = Screen.JOURNAL; editingEntry = null }
+            Screen.HEALTH_GUIDE -> screen = Screen.HOME
             Screen.PROFILE, Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT -> screen = Screen.SETTINGS
             else -> screen = Screen.HOME
         }
@@ -218,7 +219,7 @@ private fun NivaraApp() {
                         )
                         NavigationBar {
                             NavigationBarItem(
-                                selected = screen == Screen.HOME,
+                                selected = screen == Screen.HOME || screen == Screen.HEALTH_GUIDE,
                                 onClick = { screen = Screen.HOME; notice = "" },
                                 icon = {},
                                 label = { Text("Home") }
@@ -249,6 +250,7 @@ private fun NivaraApp() {
                     if (screen != Screen.HOME && screen != Screen.PROFILE_SETUP) TextButton(onClick = { NivaraSoundEffects.playClick(); 
                         when (screen) {
                             Screen.JOURNAL_EDIT -> { screen = Screen.JOURNAL; editingEntry = null }
+                            Screen.HEALTH_GUIDE -> screen = Screen.HOME
                             Screen.PROFILE, Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT -> screen = Screen.SETTINGS
                             else -> screen = Screen.HOME
                         }
@@ -282,6 +284,7 @@ private fun NivaraApp() {
                             symptoms = symptoms,
                             onOpen = { screen = it; notice = "" }
                         )
+                        Screen.HEALTH_GUIDE -> HealthGuideScreen()
                         Screen.HOME -> HomeScreen(
                             profileName = profile?.displayName.orEmpty(),
                             onOpen = { screen = it; notice = "" },
@@ -440,20 +443,14 @@ private fun RecordsScreen(
 
 @Composable
 private fun HomeScreen(profileName: String, onOpen: (Screen) -> Unit, today: WellnessEntry?, lastPeriod: CycleRecord?) {
-    Section("Welcome, " + profileName, "A private women's wellness companion designed to be used with a screen reader.") {
-        Text(if (today == null) "You have not added today's check-in." else "Today's check-in is saved.")
-        if (today != null) Text("Water servings recorded today: " + today.waterServings)
-        Text(if (lastPeriod == null) "No period start has been recorded yet." else "Your latest recorded period start is " + formatDate(lastPeriod.date) + ".")
+    Section("Welcome, " + profileName, "Your private wellness space. Your personal records stay on this phone.") {
+        Text(if (today == null) "Your daily check-in is ready when you are." else "Today's check-in is saved.")
+        Text(if (lastPeriod == null) "Start by recording a period date whenever you are ready." else "Latest recorded period start: " + formatDate(lastPeriod.date) + ".")
     }
-    Text("Choose a feature. Each feature opens on its own screen.", style = MaterialTheme.typography.bodyLarge)
-    FeatureButton("Daily check-in", "Record mood, energy, sleep, water servings and personal notes.", Screen.CHECK_IN, onOpen)
-    FeatureButton("Cycle tracking", "Record period dates, spotting and view simple calendar estimates.", Screen.CYCLE, onOpen)
-    FeatureButton("Symptoms", "Record symptoms and their severity.", Screen.SYMPTOMS, onOpen)
-    FeatureButton("Calendar", "Review your recorded cycle and symptom dates.", Screen.CALENDAR, onOpen)
-    FeatureButton("Cycle guide", "Read simple information about cycle tracking and estimates.", Screen.CYCLE_GUIDE, onOpen)
-    FeatureButton("Journal", "Read your private daily notes.", Screen.JOURNAL, onOpen)
-    FeatureButton("Reminders", "Set a private reminder before your estimated next period.", Screen.REMINDERS, onOpen)
-    FeatureButton("Reports", "Review summaries of information you have recorded.", Screen.REPORTS, onOpen)
+    FeatureButton("Daily check-in", "Record mood, energy, sleep and personal notes.", Screen.CHECK_IN, onOpen)
+    FeatureButton("Health guide", "Read trusted health answers that are available offline.", Screen.HEALTH_GUIDE, onOpen)
+    FeatureButton("Cycle tracking", "Record period dates and view approximate calendar estimates.", Screen.CYCLE, onOpen)
+    Text("More records and tools are available in the Records tab.", style = MaterialTheme.typography.bodyMedium)
 }
 
 @Composable
