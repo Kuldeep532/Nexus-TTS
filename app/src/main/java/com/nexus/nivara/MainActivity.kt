@@ -607,34 +607,88 @@ private fun FeatureButton(title: String, description: String, destination: Scree
 }
 @Composable
 private fun CheckInScreen(existing: WellnessEntry?, saving: Boolean, onSave: (WellnessEntry) -> Unit) {
+    var showAddDialog by remember { mutableStateOf(false) }
     var mood by remember(existing) { mutableStateOf(existing?.mood ?: "Okay") }
     var energy by remember(existing) { mutableStateOf((existing?.energy ?: 3).toFloat().coerceIn(1f, 5f)) }
     var sleep by remember(existing) { mutableStateOf(existing?.sleepHours ?: "") }
     var waterServings by remember(existing) { mutableIntStateOf(existing?.waterServings?.coerceIn(0, 20) ?: 0) }
     var notes by remember(existing) { mutableStateOf(existing?.notes ?: "") }
-    Section("Daily check-in", "Your answers stay private on this phone.", isHeading = true) {
-        Text("How are you feeling today?")
-        ChoiceRow(listOf("Low", "Okay", "Good", "Great"), mood) { mood = it }
-        Text("Energy level: " + energy.toInt() + " out of 5")
-        Slider(value = energy, onValueChange = { energy = it }, valueRange = 1f..5f, steps = 3, modifier = Modifier.semantics { contentDescription = "Energy level"; stateDescription = energy.toInt().toString() + " out of 5" })
-        OutlinedTextField(sleep, { value -> if (value.length <= 5 && value.all { it.isDigit() || it == '.' }) sleep = value },
-            label = { Text("Sleep hours, optional") }, supportingText = { Text("Enter 0 to 24, for example 7.5") },
-            modifier = Modifier.fillMaxWidth(), singleLine = true)
-        Text("Water servings today: " + waterServings,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite; stateDescription = waterServings.toString() + " servings" })
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            OutlinedButton(onClick = { NivaraSoundEffects.playClick();  waterServings = (waterServings - 1).coerceAtLeast(0) },
-                enabled = waterServings > 0, modifier = Modifier.weight(1f)) { Text("Remove one water serving") }
-            Button(onClick = { NivaraSoundEffects.playClick();  waterServings = (waterServings + 1).coerceAtMost(20) },
-                enabled = waterServings < 20, modifier = Modifier.weight(1f)) { Text("Add one water serving") }
+    var error by remember { mutableStateOf("") }
+
+    Section("Daily check-in", "Record how you are feeling today.") {
+        Text(if (existing == null) "You have not added today's check-in yet." else "Today's check-in is saved.")
+        Button(onClick = { showAddDialog = true; error = "" }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (existing == null) "Add Record" else "Update Record")
         }
-        Text("Count your own usual servings. Serving sizes vary; this is a personal log, not a hydration target.")
-        OutlinedTextField(notes, { if (it.length <= 3000) notes = it },
-            label = { Text("Personal notes, optional") }, modifier = Modifier.fillMaxWidth(), minLines = 4)
-        Button(onClick = { NivaraSoundEffects.playClick();  onSave(WellnessEntry(LocalDate.now().toString(), mood, energy.toInt(), sleep, notes.trim(), waterServings)) },
-            enabled = !saving && validSleep(sleep), modifier = Modifier.fillMaxWidth()) {
-            Text(if (saving) "Saving securely" else "Save daily check-in")
-        }
+    }
+
+    if (showAddDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!saving) showAddDialog = false },
+            title = { Text(if (existing == null) "Add daily check-in" else "Update daily check-in") },
+            text = {
+                Column(
+                    Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("How are you feeling today?")
+                    ChoiceRow(listOf("Low", "Okay", "Good", "Great"), mood) { mood = it }
+                    Text("Energy level: " + energy.toInt() + " out of 5")
+                    Slider(
+                        value = energy,
+                        onValueChange = { energy = it },
+                        valueRange = 1f..5f,
+                        steps = 3,
+                        modifier = Modifier.semantics {
+                            contentDescription = "Energy level"
+                            stateDescription = energy.toInt().toString() + " out of 5"
+                        }
+                    )
+                    OutlinedTextField(
+                        value = sleep,
+                        onValueChange = { value -> if (value.length <= 5 && value.all { it.isDigit() || it == '.' }) sleep = value },
+                        label = { Text("Sleep hours, optional") },
+                        supportingText = { Text("Enter 0 to 24, for example 7.5") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+                    Text("Water servings today: $waterServings")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(
+                            onClick = { waterServings = (waterServings - 1).coerceAtLeast(0) },
+                            enabled = waterServings > 0,
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Remove one") }
+                        Button(
+                            onClick = { waterServings = (waterServings + 1).coerceAtMost(20) },
+                            enabled = waterServings < 20,
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Add one") }
+                    }
+                    Text("Count your usual servings. This is a personal log, not a hydration target.")
+                    OutlinedTextField(
+                        value = notes,
+                        onValueChange = { if (it.length <= 3000) notes = it },
+                        label = { Text("Personal notes, optional") },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 3
+                    )
+                    if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !saving, onClick = {
+                    if (!validSleep(sleep)) error = "Enter sleep hours from 0 to 24."
+                    else {
+                        onSave(WellnessEntry(LocalDate.now().toString(), mood, energy.toInt(), sleep, notes.trim(), waterServings))
+                        showAddDialog = false
+                    }
+                }) { Text(if (saving) "Saving" else "Save record") }
+            },
+            dismissButton = {
+                TextButton(enabled = !saving, onClick = { showAddDialog = false }) { Text("Cancel") }
+            }
+        )
     }
 }
 
