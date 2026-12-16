@@ -22,6 +22,38 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 object ReminderScheduler {
+    private val monthlyPrivateReminderMessages = listOf(
+        "A little pause for yourself can make the day feel lighter.",
+        "Take today one step at a time. You deserve a little care.",
+        "A gentle reminder to slow down and listen to what you need.",
+        "Make a little space for yourself today. You matter too.",
+        "One calm moment can be a lovely place to begin.",
+        "Be kind to yourself today. Small steps are enough.",
+        "A new month, a fresh moment to care for yourself.",
+        "You do not have to do everything at once. Take your time.",
+        "A quiet moment for yourself can make a difference.",
+        "Remember to give yourself the same kindness you give others.",
+        "Pause, breathe, and take the next step at your own pace.",
+        "A little care for yourself is always worth making time for."
+    )
+    private val monthlyDailyCheckInMessages = listOf(
+        "How are you feeling today? Take a moment to check in with yourself.",
+        "A few words about today can help you understand what you need.",
+        "Your day matters. Take a moment to notice how you are doing.",
+        "No need to rush. Pause and record how today feels.",
+        "Checking in with yourself is a small act of care.",
+        "Every day is different. How has this one been for you?",
+        "Take a breath and notice your mood, energy, and rest today.",
+        "Your feelings deserve a little attention. How are you doing?",
+        "A small check-in today can help you notice patterns over time.",
+        "There is no perfect way to feel. Just note what feels true today.",
+        "Make a little room for yourself. How has your day been?",
+        "Before the day moves on, take a moment for yourself."
+    )
+
+    private fun monthlyMessage(messages: List<String>): String =
+        messages[(LocalDate.now().monthValue - 1) % messages.size]
+
     private const val CHANNEL_SOUND_VIBRATE_ID = "nivara_private_reminders_sound_v3"
     private const val CHANNEL_SOUND_SILENT_ID = "nivara_private_reminders_sound_silent_v3"
     private const val CHANNEL_SILENT_VIBRATE_ID = "nivara_private_reminders_silent_vibrate_v3"
@@ -215,7 +247,7 @@ object ReminderScheduler {
             val channel = NotificationChannel(
                 channelId, "Private reminders", NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "Private reminders created inside Nivara"
+                description = "Gentle reminders from Nivara. Your personal details stay private."
                 setLockscreenVisibility(android.app.Notification.VISIBILITY_PRIVATE)
                 enableVibration(vibrationEnabled)
                 if (vibrationEnabled) setVibrationPattern(longArrayOf(0L, 90L, 70L, 90L))
@@ -248,15 +280,15 @@ object ReminderScheduler {
             .setContentTitle(
                 when {
                     testNotification -> "Nivara test: " + (testLabel ?: "Notification delivery")
-                    dailyCheckIn -> "A gentle daily check-in"
-                    else -> "Nivara reminder"
+                    dailyCheckIn -> "A moment for yourself"
+                    else -> "A gentle note from Nivara"
                 }
             )
             .setContentText(
                 when {
                     testNotification -> "Testing step complete. " + (testLabel ?: "Notification delivery") + " is working."
-                    dailyCheckIn -> "Take a moment to record how you are feeling in Nivara."
-                    else -> "Open Nivara to view the private reminder you set."
+                    dailyCheckIn -> monthlyMessage(monthlyDailyCheckInMessages)
+                    else -> monthlyMessage(monthlyPrivateReminderMessages)
                 }
             )
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
