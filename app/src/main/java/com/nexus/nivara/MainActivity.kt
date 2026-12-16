@@ -26,6 +26,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.Icon
+import androidx.compose.material.IconButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -74,8 +80,8 @@ private val DarkColors = darkColorScheme(
 
 private enum class Screen(val title: String) {
     PROFILE_SETUP("Set up your profile"), PROFILE("Your profile"),
-    HOME("Nivara home"), HEALTH_GUIDE("Health guide"), PREGNANCY("Pregnancy support"), RECORDS("Records"), INSIGHTS("Symptom insights"), VISIT_SUMMARY("Doctor visit summary"), CHECK_IN("Daily check-in"),
-    SYMPTOMS("Symptoms"), CALENDAR("Cycle calendar"), CYCLE_GUIDE("Cycle guide"), JOURNAL("Private journal"),
+    HOME("Nivara"), HEALTH_GUIDE("Health guide"), PREGNANCY("Pregnancy support"), RECORDS("Records"), INSIGHTS("Symptom insights"), VISIT_SUMMARY("Doctor visit summary"), CHECK_IN("Daily check-in"),
+    CYCLE("Cycle tracking"), SYMPTOMS("Symptoms"), CALENDAR("Cycle calendar"), CYCLE_GUIDE("Cycle guide"), JOURNAL("Private journal"),
     REMINDERS("Reminders"), REPORTS("Reports"), SETTINGS("Settings"), JOURNAL_EDIT("Edit journal entry"),
     PRIVACY_POLICY("Privacy Policy"), TERMS_AND_CONDITIONS("Terms and Conditions"), ABOUT("About Nivara")
 }
@@ -88,6 +94,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun NivaraApp() {
     val context = LocalContext.current
@@ -212,6 +219,42 @@ private fun NivaraApp() {
             Scaffold(
                 modifier = if (locked) Modifier.clearAndSetSemantics {} else Modifier,
                 containerColor = MaterialTheme.colorScheme.background,
+                topBar = {
+                    if (profile != null && !loading && !locked && screen != Screen.PROFILE_SETUP) {
+                        TopAppBar(
+                            title = {
+                                Text(
+                                    screen.title,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    maxLines = 1
+                                )
+                            },
+                            navigationIcon = {
+                                if (screen != Screen.HOME) {
+                                    IconButton(onClick = {
+                                        when (screen) {
+                                            Screen.JOURNAL_EDIT -> { screen = Screen.JOURNAL; editingEntry = null }
+                                            Screen.HEALTH_GUIDE -> screen = Screen.HOME
+                                            Screen.PREGNANCY -> screen = Screen.RECORDS
+                                            Screen.PROFILE, Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT -> screen = Screen.SETTINGS
+                                            else -> screen = Screen.HOME
+                                        }
+                                        notice = ""
+                                    }) {
+                                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                                    }
+                                }
+                            },
+                            actions = {
+                                if (screen == Screen.HOME) {
+                                    IconButton(onClick = { screen = Screen.SETTINGS; notice = "" }) {
+                                        Icon(Icons.Filled.Settings, contentDescription = "Settings")
+                                    }
+                                }
+                            }
+                        )
+                    }
+                },
                 bottomBar = {
                     if (profile != null && !loading && !locked && screen != Screen.PROFILE_SETUP) {
                         val recordsSelected = screen in setOf(
@@ -223,13 +266,13 @@ private fun NivaraApp() {
                             NavigationBarItem(
                                 selected = screen == Screen.HOME || screen == Screen.HEALTH_GUIDE,
                                 onClick = { screen = Screen.HOME; notice = "" },
-                                icon = {},
+                                icon = { Icon(Icons.Filled.Home, contentDescription = null) },
                                 label = { Text("Home") }
                             )
                             NavigationBarItem(
                                 selected = recordsSelected,
                                 onClick = { screen = Screen.RECORDS; notice = "" },
-                                icon = {},
+                                icon = { Icon(Icons.Filled.Folder, contentDescription = null) },
                                 label = { Text("Records") }
                             )
                             NavigationBarItem(
@@ -237,7 +280,7 @@ private fun NivaraApp() {
                                     screen == Screen.PRIVACY_POLICY || screen == Screen.TERMS_AND_CONDITIONS ||
                                     screen == Screen.ABOUT,
                                 onClick = { screen = Screen.SETTINGS; notice = "" },
-                                icon = {},
+                                icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
                                 label = { Text("Settings") }
                             )
                         }
@@ -250,12 +293,6 @@ private fun NivaraApp() {
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
 
-                    if (screen == Screen.HOME) {
-                        Text("Nivara", color = MaterialTheme.colorScheme.primary,
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.semantics { heading() })
-                    }
                     if (loading) {
                         CircularProgressIndicator()
                         Text("Please wait.")
