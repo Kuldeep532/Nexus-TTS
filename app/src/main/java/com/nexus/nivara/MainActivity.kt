@@ -1111,6 +1111,7 @@ private fun SettingsScreen(
     var showAppearanceDialog by remember { mutableStateOf(false) }
     var showReminderDialog by remember { mutableStateOf(false) }
     var showBackupDialog by remember { mutableStateOf(false) }
+    var showSoundDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var backupPassword by remember { mutableStateOf("") }
@@ -1239,93 +1240,50 @@ private fun SettingsScreen(
         context.resources.getIdentifier("gentle_reminder", "raw", context.packageName) != 0
     val hasNotificationSound =
         context.resources.getIdentifier("soft_mar_notification", "raw", context.packageName) != 0
-    Section("Sound effects", "Turn optional app sounds on or off. Nivara remains fully usable when sound files are not installed.") {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text("Enable sound effects", modifier = Modifier.weight(1f))
-            Switch(
-                checked = soundEnabled,
-                onCheckedChange = {
-                    soundEnabled = it
-                    NivaraSoundEffects.setEnabled(context, it)
-                },
-                modifier = Modifier.semantics {
-                    contentDescription = "Enable or disable Nivara sound effects"
-                    stateDescription = if (soundEnabled) "On" else "Off"
-                }
-            )
+    Section("Sound effects", "Control optional sounds without filling the Settings screen.") {
+        Text(if (soundEnabled) "Sound effects are on." else "Sound effects are off.")
+        OutlinedButton(onClick = { showSoundDialog = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("Manage sound effects")
         }
-        if (hasClickSound) {
-            OutlinedButton(onClick = { NivaraSoundEffects.playClick() },
-                enabled = soundEnabled, modifier = Modifier.fillMaxWidth()) {
-                Text("Preview button sound")
-            }
-        } else {
-            Text("Button sound not installed yet. Add secure_click.mp3 to app/src/main/res/raw/.")
-        }
-        if (hasReminderSound) {
-            OutlinedButton(onClick = { NivaraSoundEffects.playReminderPreview() },
-                enabled = soundEnabled, modifier = Modifier.fillMaxWidth()) {
-                Text("Preview gentle reminder sound")
-            }
-        } else {
-            Text("Reminder sound not installed yet. Add gentle_reminder.mp3 to app/src/main/res/raw/.")
-        }
-        Text(
-            if (hasNotificationSound) "Private notification sound is installed."
-            else "Notification sound not installed yet. Add soft_mar_notification.mp3 to app/src/main/res/raw/."
-        )
-        Text("This setting controls sounds inside Nivara and its private reminder notifications. Android may also let you change notification sound behaviour in phone settings.")
     }
-    Section("Daily check-in reminder", "An optional, gentle reminder to pause and record a daily check-in. You can turn it off at any time.") {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-        ) {
-            Text("Daily reminder", modifier = Modifier.weight(1f))
-            Switch(
-                checked = dailyReminderEnabled,
-                onCheckedChange = { enabled ->
-                    if (enabled) {
-                        if (Build.VERSION.SDK_INT >= 33 &&
-                            ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
-                                != PackageManager.PERMISSION_GRANTED
-                        ) {
-                            dailyReminderPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                        } else {
-                            val selectedTime = when (dailyReminderTime) {
-                                "8:00 AM" -> 8 to 0
-                                "6:00 PM" -> 18 to 0
-                                else -> 9 to 0
+    if (showSoundDialog) {
+        AlertDialog(
+            onDismissRequest = { showSoundDialog = false },
+            title = { Text("Sound effects") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                    ) {
+                        Text("Enable sound effects", modifier = Modifier.weight(1f))
+                        Switch(
+                            checked = soundEnabled,
+                            onCheckedChange = {
+                                soundEnabled = it
+                                NivaraSoundEffects.setEnabled(context, it)
+                            },
+                            modifier = Modifier.semantics {
+                                contentDescription = "Enable or disable Nivara sound effects"
+                                stateDescription = if (soundEnabled) "On" else "Off"
                             }
-                            dailyReminderEnabled = true
-                            ReminderScheduler.scheduleDailyCheckIn(context, true, selectedTime.first, selectedTime.second)
-                        }
-                    } else {
-                        dailyReminderEnabled = false
-                        ReminderScheduler.scheduleDailyCheckIn(context, false, 9, 0)
+                        )
                     }
-                },
-                modifier = Modifier.semantics {
-                    contentDescription = "Daily check-in reminder"
-                    stateDescription = if (dailyReminderEnabled) "On" else "Off"
+                    if (hasClickSound) {
+                        OutlinedButton(onClick = { NivaraSoundEffects.playClick() }, enabled = soundEnabled,
+                            modifier = Modifier.fillMaxWidth()) { Text("Preview button sound") }
+                    } else Text("Button sound file is not installed.")
+                    if (hasReminderSound) {
+                        OutlinedButton(onClick = { NivaraSoundEffects.playReminderPreview() }, enabled = soundEnabled,
+                            modifier = Modifier.fillMaxWidth()) { Text("Preview reminder sound") }
+                    } else Text("Reminder sound file is not installed.")
+                    Text(if (hasNotificationSound) "Notification sound file is installed." else "Notification sound file is not installed.")
+                    Text("Android may also control notification sound behaviour in phone settings.")
                 }
-            )
-        }
-        if (dailyReminderEnabled) {
-            Text("Preferred time")
-            ChoiceRow(listOf("8:00 AM", "9:00 AM", "6:00 PM"), dailyReminderTime) { selected ->
-                dailyReminderTime = selected
-                notificationPreferences.edit().putString("daily_checkin_time", selected).apply()
-                val selectedTime = when (selected) {
-                    "8:00 AM" -> 8 to 0
-                    "6:00 PM" -> 18 to 0
-                    else -> 9 to 0
-                }
-                ReminderScheduler.scheduleDailyCheckIn(context, true, selectedTime.first, selectedTime.second)
-            }
-        }
+            },
+            confirmButton = { TextButton(onClick = { showSoundDialog = false }) { Text("Done") } }
+        )
     }
     if (BuildConfig.DEBUG) {
         Section("Testing tools", "These checks are included only in testing builds. They are not part of the public app.") {
