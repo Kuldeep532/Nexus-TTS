@@ -179,7 +179,7 @@ fun PregnancyScreen(profile: UserProfile?) {
 
         Text("About this information", style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.semantics { heading() })
-        Text("This original, offline summary is based on public guidance from the World Health Organization, India's National Health Mission Mother and Child Protection Card, and official NHS pregnancy safety information. It does not reproduce articles.")
+        Text("This original, offline summary is based on public guidance from the World Health Organization, India's National Health Mission Mother and Child Protection Card, NHS pregnancy safety information, and India's Ministry of Health and Family Welfare Tele-MANAS service. Emergency number 112 is listed by India's Ministry of Home Affairs. The guide summarises these sources in original wording and does not reproduce articles.")
         Text("Nivara does not diagnose, prescribe, predict pregnancy outcomes or replace antenatal care. Guidance may change; follow your local clinician and current government health guidance.")
     }
 }
