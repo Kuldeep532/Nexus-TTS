@@ -1009,7 +1009,7 @@ private fun RemindersScreen(
     var daysBefore by remember(profile) { mutableStateOf(profile.reminderDaysBefore) }
     var message by remember { mutableStateOf("") }
     val starts = cycles.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }
-    val forecast = CycleCalculator.forecast(starts, profile.usualCycleLength)
+    val forecast = if (profile.pregnancyModeEnabled) null else CycleCalculator.forecast(starts, profile.usualCycleLength)
     val predictedPeriod = forecast?.nextPeriodStart
 
     val scheduleReminder: () -> Unit = {
@@ -1032,7 +1032,9 @@ private fun RemindersScreen(
     }
 
     Section("Period reminder", "Nivara can show a private notification before your estimated next period. The notification will not mention period information on your lock screen.") {
-        if (predictedPeriod == null) {
+        if (profile.pregnancyModeEnabled) {
+            Text("Period reminders are paused while Pregnancy Mode is active. Existing cycle records remain saved. End Pregnancy Mode in Settings when you are ready; reminders will stay off until you turn them on again.")
+        } else if (predictedPeriod == null) {
             Text("Add your last period start date in Your Profile or Cycle Tracking to begin an estimate.")
         } else {
             Text("Estimated next period date: " + formatDate(predictedPeriod))
@@ -1052,7 +1054,7 @@ private fun RemindersScreen(
                 Text(if (profile.remindersEnabled) "Update period reminder" else "Turn on period reminder")
             }
         }
-        if (profile.remindersEnabled) {
+        if (!profile.pregnancyModeEnabled && profile.remindersEnabled) {
             if (predictedPeriod != null) {
                 Text("A reminder is enabled. Nivara recalculates its date when your cycle records or profile settings change.")
             } else {
@@ -1068,7 +1070,7 @@ private fun RemindersScreen(
     Section("Privacy and delivery", "Reminders are scheduled on this phone. No account, internet connection or health-data upload is used.") {
         Text("Notifications use a general message so private health information is not shown on the lock screen.")
         Text("Android may delay reminders because of battery-saving settings. Allow notifications for Nivara if you want to receive them.")
-        Text("The reminder is based on an approximate calendar estimate and may not match your actual cycle.")
+        Text("The reminder is based on an approximate calendar estimate and may not match your actual cycle. Period reminders are suspended during Pregnancy Mode.")
     }
 }
 
