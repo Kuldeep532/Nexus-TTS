@@ -141,7 +141,7 @@ private fun NivaraApp() {
                 if (profile == null) screen = Screen.PROFILE_SETUP
                 updateScheduledPeriodReminder(cycles, profile)
             } catch (_: Exception) {
-                notice = "Your information is unavailable right now. Please try again."
+                notice = "Your information is unavailable. Please try again."
             }
         }
     }
@@ -197,7 +197,7 @@ private fun NivaraApp() {
             if (profile == null) screen = Screen.PROFILE_SETUP
             updateScheduledPeriodReminder(cycles, profile)
         } catch (_: Exception) {
-            notice = "Your information is unavailable right now. Please try again."
+            notice = "Your information is unavailable. Please try again."
         } finally { loading = false }
     }
     BackHandler(enabled = profile == null || locked) { }
@@ -324,7 +324,7 @@ private fun NivaraApp() {
                                 scope.launch {
                                     try {
                                         withContext(Dispatchers.IO) { store.save(entry) }
-                                        refresh(); notice = "Your daily check-in has been saved securely on this device."
+                                        refresh(); notice = "Your check-in is saved."
                                     } catch (_: Exception) { notice = "Your check-in was not saved. Please try again." }
                                     finally { saving = false }
                                 }
@@ -335,7 +335,7 @@ private fun NivaraApp() {
                             scope.launch {
                                 try {
                                     withContext(Dispatchers.IO) { store.saveCycle(record) }
-                                    refresh(); notice = "Your cycle record has been saved securely on this device."
+                                    refresh(); notice = "Your period record is saved."
                                 } catch (_: Exception) { notice = "Your period record was not saved. Please try again." }
                                 finally { saving = false }
                             }
@@ -352,7 +352,7 @@ private fun NivaraApp() {
                             scope.launch {
                                 try {
                                     withContext(Dispatchers.IO) { store.saveSymptoms(record) }
-                                    refresh(); notice = "Your symptom record has been saved securely on this device."
+                                    refresh(); notice = "Your symptom is saved."
                                 } catch (_: Exception) { notice = "Your symptom was not saved. Please try again." }
                                 finally { saving = false }
                             }
@@ -1227,7 +1227,7 @@ private fun SettingsScreen(
                     val bytes = withContext(Dispatchers.IO) { store.exportEncryptedBackup(password.toCharArray()) }
                     withContext(Dispatchers.IO) {
                         val output = context.contentResolver.openOutputStream(uri)
-                            ?: error("The selected location could not be opened.")
+                            ?: error("That location is unavailable. Please choose another one.")
                         output.use { it.write(bytes) }
                     }
                     backupMessage = "Your password-protected backup has been saved."
@@ -1239,7 +1239,7 @@ private fun SettingsScreen(
             }
         } else {
             pendingBackupPassword = ""
-            backupMessage = "Backup export was cancelled."
+            backupMessage = "No backup was saved."
         }
     }
     val importLauncher = rememberLauncherForActivityResult(
@@ -1251,7 +1251,7 @@ private fun SettingsScreen(
                 try {
                     val bytes = withContext(Dispatchers.IO) {
                         context.contentResolver.openInputStream(uri)?.use { readBackupBytes(it) }
-                            ?: error("The selected backup could not be opened.")
+                            ?: error("That backup could not be opened. Please choose another file.")
                     }
                     withContext(Dispatchers.IO) { store.importEncryptedBackup(bytes, password.toCharArray()) }
                     onDataChanged()
@@ -1264,7 +1264,7 @@ private fun SettingsScreen(
             }
         } else {
             pendingBackupPassword = ""
-            backupMessage = "Backup import was cancelled."
+            backupMessage = "The restore was cancelled."
         }
     }
 
@@ -1500,7 +1500,7 @@ private fun SettingsScreen(
                                         }
                                     } catch (_: Exception) {
                                         allSent = false
-                                        testingMessage = "The private storage or backup check could not be completed. Your real records were not changed."
+                                        testingMessage = "The saved-information check did not finish. Your personal records were not changed."
                                         return@launch
                                     } finally {
                                         testFile.delete()
@@ -1513,7 +1513,7 @@ private fun SettingsScreen(
                                 testingProgress = index + 1
                                 if (!sent) {
                                     allSent = false
-                                    testingMessage = "A test notification could not be sent. Check notification permission and try again."
+                                    testingMessage = "A test reminder was not sent. Check that notifications are allowed, then try again."
                                     return@launch
                                 }
                             }
@@ -1525,7 +1525,7 @@ private fun SettingsScreen(
                             testingMessage = if (allSent && nextDayScheduled) {
                                 "All seven test notifications were sent. A next-day timing check is also scheduled for your profile reminder time. The monthly calculation used sample dates only; your saved records were not changed."
                             } else if (allSent) {
-                                "All seven test notifications were sent, but the next-day timing check could not be scheduled."
+                                "The seven test reminders were sent, but the next-day check was not scheduled."
                             } else testingMessage
                             } finally {
                                 testingRunning = false
@@ -1814,7 +1814,7 @@ private fun SettingsScreen(
                                 onDataChanged()
                                 deleteMessage = "All personal records have been deleted."
                             } catch (_: Exception) {
-                                deleteMessage = "Your records could not be deleted. Please try again."
+                                deleteMessage = "Your records were not deleted. Please try again."
                             }
                         }
                     }) { Text("Delete permanently") }
@@ -1900,7 +1900,7 @@ private fun VisitSummaryScreen(
         } else {
             message = try {
                 val output = context.contentResolver.openOutputStream(uri)
-                    ?: error("The selected location could not be opened.")
+                    ?: error("That location is unavailable. Please choose another one.")
                 output.use { it.write(report.toByteArray(Charsets.UTF_8)) }
                 "Your visit summary has been saved."
             } catch (_: Exception) {
