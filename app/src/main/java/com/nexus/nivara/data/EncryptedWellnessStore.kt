@@ -373,7 +373,8 @@ class EncryptedWellnessStore(file: File) {
         return PrivateWellnessData(
             wellness = root.optJSONArray("wellness").toWellness(),
             cycles = root.optJSONArray("cycles").toCycles(),
-            symptoms = root.optJSONArray("symptoms").toSymptoms()
+            symptoms = root.optJSONArray("symptoms").toSymptoms(),
+            profile = root.optJSONObject("profile")?.toProfile()
         )
     }
 
