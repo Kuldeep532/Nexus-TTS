@@ -358,6 +358,7 @@ private fun NivaraApp() {
                                                 biometricEnabled = true
                                                 lockEnabled = true
                                                 notice = "Biometric app protection is enabled."
+                                                NivaraSoundEffects.playConfirmation()
                                             },
                                             onUnavailable = {
                                                 lockManager.setBiometricEnabled(false)
@@ -532,6 +533,7 @@ private fun NivaraApp() {
                                                 biometricEnabled = true
                                                 lockEnabled = true
                                                 notice = "Biometric app protection is on."
+                                                NivaraSoundEffects.playConfirmation()
                                             },
                                             onUnavailable = {
                                                 notice = "Biometric protection was not enabled. Please try again."
@@ -558,6 +560,7 @@ private fun NivaraApp() {
                                     pinEnabled = false
                                     lockEnabled = biometricEnabled
                                     notice = if (biometricEnabled) "Your password has been removed. Biometric unlock remains on." else "Your app lock has been turned off."
+                                    NivaraSoundEffects.playConfirmation()
                                 }
                                 valid
                             }
