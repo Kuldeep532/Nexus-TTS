@@ -2003,7 +2003,6 @@ private fun AppLockScreen(onVerify: (CharArray) -> Boolean) {
     }
 }
 
-@Composable
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ChoiceRow(
@@ -2094,7 +2093,6 @@ private fun DatePickerField(label: String, value: String, onDateSelected: (Strin
     }
 }
 
-@Composable
 @Composable
 private fun Section(
     title: String,
