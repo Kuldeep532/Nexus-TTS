@@ -1758,7 +1758,7 @@ private fun SettingsScreen(
             title = { Text("Sound previews") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("The individual sound files are not yet installed. These previews will be enabled after the selected sound pack is added.")
+                    Text("Nivara currently includes a button sound, a gentle reminder preview and a notification sound. More feature-specific sounds will be added after you approve the sound list.")
                     if (hasClickSound) {
                         OutlinedButton(onClick = { NivaraSoundEffects.playButtonPreview() }, enabled = soundEnabled,
                             modifier = Modifier.fillMaxWidth()) { Text("Preview button sound") }
@@ -1989,7 +1989,7 @@ private fun SettingsScreen(
                         )
                         OutlinedTextField(
                             value = confirmation,
-                            onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) confirmation = it },
+                            onValueChange = { if (it.length <= 64) confirmation = it },
                             label = { Text("Confirm password") },
                             singleLine = true,
                             visualTransformation = PasswordVisualTransformation(),
