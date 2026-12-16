@@ -1107,6 +1107,9 @@ private fun SettingsScreen(
     var pin by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
     var lockMessage by remember { mutableStateOf("") }
+    var showLockDialog by remember { mutableStateOf(false) }
+    var showAppearanceDialog by remember { mutableStateOf(false) }
+    var showReminderDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var backupPassword by remember { mutableStateOf("") }
@@ -1322,6 +1325,202 @@ private fun SettingsScreen(
                 ReminderScheduler.scheduleDailyCheckIn(context, true, selectedTime.first, selectedTime.second)
             }
         }
+    }
+    if (BuildConfig.DEBUG) {
+        Section("Testing tools", "These checks are included only in testing builds. They are not part of the public app.") {
+            OutlinedButton(
+                onClick = {
+                    if (Build.VERSION.SDK_INT >= 33 &&
+                        ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
+                            != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        notificationTestMessage = if (ReminderScheduler.sendTestNotification(context)) {
+                            "A test notification was sent. Check your notification shade."
+                        } else {
+                            "Nivara could not send the test notification. Check the app's notification settings."
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Send test notification") }
+            if (notificationTestMessage.isNotBlank()) {
+                Text(notificationTestMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            }
+        }
+    }
+    Section("Appearance", "Change the app theme without leaving Settings.") {
+        Text(when (theme) { "light" -> "Light theme is selected."; "dark" -> "Dark theme is selected."; else -> "Following your phone's appearance setting." })
+        OutlinedButton(onClick = { showAppearanceDialog = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("Change appearance")
+        }
+    }
+    if (showAppearanceDialog) {
+        AlertDialog(
+            onDismissRequest = { showAppearanceDialog = false },
+            title = { Text("Appearance") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("system" to "Use device setting", "light" to "Light theme", "dark" to "Dark theme")
+                        .forEach { (value, label) ->
+                            OutlinedButton(
+                                onClick = { onTheme(value); showAppearanceDialog = false },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text(if (theme == value) "$label. Selected" else label) }
+                        }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showAppearanceDialog = false }) { Text("Close") } }
+        )
+    }
+    Section("App lock", "Keep private records protected with an optional six-digit PIN.") {
+        Text(if (lockEnabled) "App lock is on." else "App lock is off.")
+        OutlinedButton(onClick = { showLockDialog = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (lockEnabled) "Manage app lock" else "Set app lock")
+        }
+    }
+    if (showLockDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showLockDialog = false
+                pin = ""; confirmation = ""; lockMessage = ""
+            },
+            title = { Text("App lock") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (lockEnabled) {
+                        Text("Enter your current six-digit PIN to turn off app lock.")
+                        OutlinedTextField(
+                            value = pin,
+                            onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) pin = it },
+                            label = { Text("Current six-digit PIN") },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    } else {
+                        Text("Create a six-digit PIN and confirm it.")
+                        OutlinedTextField(
+                            value = pin,
+                            onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) pin = it },
+                            label = { Text("Create a six-digit PIN") },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = confirmation,
+                            onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) confirmation = it },
+                            label = { Text("Confirm your PIN") },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    if (lockMessage.isNotBlank()) {
+                        Text(lockMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                    }
+                    Text("Keep your PIN somewhere safe. Nivara cannot recover a forgotten PIN.")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (lockEnabled) {
+                        if (pin.length != 6) lockMessage = "Enter all six digits."
+                        else if (onDisablePin(pin.toCharArray())) {
+                            pin = ""; confirmation = ""; lockMessage = ""
+                            showLockDialog = false
+                        } else {
+                            pin = ""; lockMessage = "That PIN is not correct."
+                        }
+                    } else {
+                        if (pin.length != 6) lockMessage = "Your PIN must contain exactly six digits."
+                        else if (pin != confirmation) lockMessage = "The two PIN entries do not match."
+                        else {
+                            onSetPin(pin.toCharArray())
+                            pin = ""; confirmation = ""; lockMessage = ""
+                            showLockDialog = false
+                        }
+                    }
+                }) { Text(if (lockEnabled) "Turn off" else "Enable app lock") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showLockDialog = false
+                    pin = ""; confirmation = ""; lockMessage = ""
+                }) { Text("Cancel") }
+            }
+        )
+    }
+    Section("Daily check-in reminder", "Choose whether Nivara should send a gentle reminder at a time you select.") {
+        Text(if (dailyReminderEnabled) "Daily reminder is on. Preferred time: $dailyReminderTime." else "Daily reminder is off.")
+        OutlinedButton(onClick = { showReminderDialog = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("Manage daily reminder")
+        }
+    }
+    if (showReminderDialog) {
+        AlertDialog(
+            onDismissRequest = { showReminderDialog = false },
+            title = { Text("Daily reminder") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("This optional notification contains only a general check-in message. It never displays period or symptom details.")
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                    ) {
+                        Text("Enable daily reminder", modifier = Modifier.weight(1f))
+                        Switch(
+                            checked = dailyReminderEnabled,
+                            onCheckedChange = { enabled ->
+                                if (enabled) {
+                                    if (Build.VERSION.SDK_INT >= 33 &&
+                                        ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
+                                            != PackageManager.PERMISSION_GRANTED
+                                    ) {
+                                        dailyReminderPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        val selectedTime = when (dailyReminderTime) {
+                                            "8:00 AM" -> 8 to 0
+                                            "6:00 PM" -> 18 to 0
+                                            else -> 9 to 0
+                                        }
+                                        dailyReminderEnabled = true
+                                        ReminderScheduler.scheduleDailyCheckIn(context, true, selectedTime.first, selectedTime.second)
+                                    }
+                                } else {
+                                    dailyReminderEnabled = false
+                                    ReminderScheduler.scheduleDailyCheckIn(context, false, 9, 0)
+                                }
+                            },
+                            modifier = Modifier.semantics {
+                                contentDescription = "Daily check-in reminder"
+                                stateDescription = if (dailyReminderEnabled) "On" else "Off"
+                            }
+                        )
+                    }
+                    if (dailyReminderEnabled) {
+                        Text("Reminder time")
+                        ChoiceRow(listOf("8:00 AM", "9:00 AM", "6:00 PM"), dailyReminderTime) { selected ->
+                            dailyReminderTime = selected
+                            notificationPreferences.edit().putString("daily_checkin_time", selected).apply()
+                            val selectedTime = when (selected) {
+                                "8:00 AM" -> 8 to 0
+                                "6:00 PM" -> 18 to 0
+                                else -> 9 to 0
+                            }
+                            ReminderScheduler.scheduleDailyCheckIn(context, true, selectedTime.first, selectedTime.second)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showReminderDialog = false }) { Text("Done") } }
+        )
     }
     if (BuildConfig.DEBUG) {
         Section("Testing tools", "These checks are included only in testing builds. They are not part of the public app.") {
