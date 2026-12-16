@@ -1,11 +1,15 @@
 package com.nexus.nivara
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -14,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -76,6 +81,7 @@ private val offlineHealthTopics = listOf(
 @Composable
 fun HealthGuideScreen() {
     var expandedTopic by remember { mutableIntStateOf(-1) }
+    val context = LocalContext.current
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
@@ -93,7 +99,23 @@ fun HealthGuideScreen() {
                     modifier = Modifier.semantics { heading() }
                 )
                 Text("For collapse, fainting with heavy bleeding, severe or sudden pain, difficulty breathing, or immediate danger, do not wait for an app response. Go to the nearest emergency department or call 112 in India.")
+                Button(
+                    onClick = {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:112")))
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Open dialler for emergency number 112") }
                 Text("For emotional crisis or thoughts of self-harm, call Tele-MANAS at 14416. It is a free, 24-hour Government of India mental health support service.")
+                OutlinedButton(
+                    onClick = {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:14416")))
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Open dialler for Tele-MANAS 14416") }
             }
         }
 
