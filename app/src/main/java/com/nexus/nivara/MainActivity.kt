@@ -667,14 +667,9 @@ private fun MultiSelectDropdown(
             options.forEach { option ->
                 val checked = option in selected
                 DropdownMenuItem(
-                    text = { Text(option) },
+                    text = { Text(if (checked) "$option, selected" else option) },
                     leadingIcon = {
-                        Checkbox(
-                            checked = checked,
-                            onCheckedChange = { value ->
-                                onSelectionChanged(if (value) selected + option else selected - option)
-                            }
-                        )
+                        Checkbox(checked = checked, onCheckedChange = null)
                     },
                     onClick = {
                         onSelectionChanged(if (checked) selected - option else selected + option)
@@ -2147,6 +2142,7 @@ private fun Section(
 private fun SettingsGroup(
     title: String,
     description: String,
+    isHeading: Boolean = false,
     content: @Composable () -> Unit
 ) {
     var expanded by remember(title) {
@@ -2163,7 +2159,12 @@ private fun SettingsGroup(
             Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = if (isHeading) Modifier.semantics { heading() } else Modifier
+            )
             if (description.isNotBlank()) {
                 Text(
                     description,
