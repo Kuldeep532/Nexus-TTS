@@ -14,6 +14,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
 import androidx.compose.runtime.setValue
 import android.os.Build
 import android.widget.Toast
@@ -54,25 +61,25 @@ fun PrivacyPolicyScreen() {
         LegalBlock("1. Who this policy covers",
             "This Privacy Policy applies to the Nivara Android application (package name: com.nexus.nivara). Nivara is developed by Kuldeep Kumar Yadav as an independent personal project in India.", isHeading = true)
         LegalBlock("2. Our privacy approach",
-            "Nivara is designed to work offline. The app does not require an account and does not send your health or profile records to the developer or to a Nivara server. The current app build has no internet permission, advertising SDK, analytics SDK, crash-reporting service, AI service or cloud-sync service.")
+            "Nivara is designed to keep personal wellness records on your phone. The app does not require an account and does not upload cycle, pregnancy, symptom, journal or profile records. An internet connection is used only when you voluntarily submit a message through Contact the developer. That message is sent to FormSubmit for delivery to the developer's support email. The app does not include advertising, analytics, crash-reporting, AI or cloud-sync services.")
         LegalBlock("3. Information saved on your phone",
-            "Depending on the features you choose, Nivara can save your display name; usual cycle length and period duration; optional last period start date; period start and end dates; spotting dates; flow details; optional cycle notes and contraception notes; symptoms, severity and notes; daily mood, energy, sleep duration, water-serving counts and journal notes; reminder preferences; and app appearance and sound preferences. If you enable Pregnancy Mode, the first day of the last menstrual period that you enter and the Pregnancy Mode setting are stored in the encrypted profile to calculate an approximate timeline. If you enable the app lock, Nivara stores a salted, derived verifier for your six-digit PIN rather than the PIN itself.")
+            "Depending on the features you choose, Nivara can save your display name; usual cycle length and period duration; optional last period start date; period start and end dates; spotting dates; flow details; optional cycle notes and contraception notes; symptoms, severity and notes; daily mood, energy, sleep duration, water-serving counts and journal notes; reminder preferences; and app appearance and sound preferences. If you enable Pregnancy Mode, the first day of the last menstrual period that you enter and the Pregnancy Mode setting are stored in the encrypted profile to calculate an approximate timeline. If you enable the app lock, Nivara stores a salted, derived verifier for your app-lock password rather than the password itself.")
         LegalBlock("4. Why this information is used",
             "The information is used only on your device to display your records, calculate approximate cycle and pregnancy calendar estimates, prepare reports, show your private journal and schedule reminders that you request. Pregnancy Mode pauses period predictions and period reminders while it is enabled; ending it does not automatically turn period reminders back on. It is not used for advertising, profiling, sale, AI training or automated medical decisions.")
         LegalBlock("5. Storage and security",
-            "Wellness records and your profile are encrypted on the device using AES-GCM. The encryption key is protected by Android Keystore. The optional app-lock PIN verifier is derived using PBKDF2 with a random salt. Android automatic app-data backup is disabled for Nivara. These safeguards reduce risk but cannot guarantee that every device, operating system or backup location is secure.")
+            "Wellness records and your profile are encrypted on the device using AES-GCM. The encryption key is protected by Android Keystore. The optional app-lock password verifier is derived using PBKDF2 with a random salt. Android automatic app-data backup is disabled for Nivara. These safeguards reduce risk but cannot guarantee that every device, operating system or backup location is secure.")
         LegalBlock("6. Reminders and permissions",
             "If you enable reminders, Android may ask permission to show notifications. Daily check-in and period reminders are scheduled locally on your phone. Their notification text is intentionally general and does not state period, pregnancy or symptom information. Pregnancy Mode pauses period reminders while it is active. Nivara also uses the Android boot notification to reschedule an enabled reminder after the phone restarts. You can turn reminders off in the app or in Android notification settings.")
         LegalBlock("7. Exported backups",
             "You may create a portable, password-protected backup and choose where Android saves it. Nivara encrypts the backup before handing it to the Android file picker. Nivara does not receive the backup file or its password. If you choose a cloud-backed folder or share the file, that storage or sharing provider handles the copy under its own terms. Keep the backup password safe; Nivara cannot recover it.")
         LegalBlock("8. Sharing, feedback and third parties",
-            "Nivara does not send your wellness records to the developer and does not share them with advertisers, data brokers or analytics providers. If you choose Contact the developer, the app opens an email application with the message you entered; nothing is sent until you review and send it from that application. Do not include unnecessary sensitive health details. If you choose to rate Nivara, Android opens the app listing in the store where it was installed when that store can be identified. Store providers independently handle downloads, ratings and store activity under their own privacy terms. Nivara does not receive your store account or payment details.")
+            "Nivara does not send your wellness records to the developer and does not share them with advertisers, data brokers or analytics providers. If you choose Contact the developer and submit the form, the name and reply email you provide (if any), subject and message are sent over an encrypted internet connection to FormSubmit, a third-party form-delivery service, which forwards the message to the developer's support email. FormSubmit states that submissions are retained for 30 days. Do not include period dates, pregnancy details, symptoms or other sensitive health information. If you choose to rate Nivara, Android opens the app listing in the store where it was installed when that store can be identified. Store providers independently handle downloads, ratings and store activity under their own privacy terms. Nivara does not receive your store account or payment details.")
         LegalBlock("9. Retention and deletion",
             "Your records remain in the app's private storage until you delete them or remove the app. Use Settings, then Delete personal records, to erase the saved profile, check-ins, journal notes, cycle records and symptom records from this phone. This action does not erase backup files that you previously exported, and it does not remove general app preferences or the optional app-lock PIN. Delete exported copies separately using the storage location where you saved them. Uninstalling the app removes its private app data through Android; an exported backup remains wherever you saved it.")
         LegalBlock("10. Children",
             "Nivara is intended for adults aged 18 and over and is not designed for children. The app does not knowingly collect information from children through a server because it does not transmit personal records to a server.")
         LegalBlock("11. Your choices and questions",
-            "You can choose what to enter, turn reminders and sounds off, export an encrypted backup, and delete records from within the app. You can contact the developer from About Nivara using the contact form; it opens your email application so you can review and send the message yourself. For privacy questions, email kuldeepky538@gmail.com. Please do not send unnecessary sensitive health details by email.")
+            "You can choose what to enter, turn reminders and sounds off, export an encrypted backup, and delete records from within the app. You can contact the developer from About Nivara using the in-app message form. Messages are delivered through FormSubmit to kuldeepky538@gmail.com. For privacy questions, email kuldeepky538@gmail.com. Please do not send sensitive health details through the contact form or email.")
         LegalBlock("12. Changes to this policy",
             "If app features or data practices change, this policy will be updated before the changed practice is introduced. The latest version will be available in Nivara and on the public Nivara policy website.")
         LegalBlock("13. Applicable law",
@@ -148,6 +155,8 @@ fun AboutNivaraScreen() {
     var contactEmail by remember { mutableStateOf("") }
     var contactSubject by remember { mutableStateOf("General question") }
     var contactMessage by remember { mutableStateOf("") }
+    var isSending by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     fun openStoreListing() {
         val packageName = context.packageName
@@ -188,24 +197,58 @@ fun AboutNivaraScreen() {
 
     fun sendContactMessage() {
         if (contactMessage.isBlank()) {
-            Toast.makeText(context, "Please write a message before continuing.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Please write a message before sending.", Toast.LENGTH_SHORT).show()
             return
         }
-        val body = "Hello,\n\n" + contactMessage.trim() +
-            "\n\nName: " + contactName.ifBlank { "Not provided" } +
-            "\nReply email: " + contactEmail.ifBlank { "Not provided" } +
-            "\nApp: Nivara\nPackage: " + context.packageName +
-            "\n\nPlease do not reply with sensitive health information."
-        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:kuldeepky538@gmail.com")).apply {
-            putExtra(Intent.EXTRA_SUBJECT, "Nivara: " + contactSubject.trim().ifBlank { "Contact request" })
-            putExtra(Intent.EXTRA_TEXT, body)
+        if (isSending) return
+        isSending = true
+        scope.launch {
+            val sent = withContext(Dispatchers.IO) {
+                runCatching {
+                    val endpoint = URL("https://formsubmit.co/ajax/kuldeepky538@gmail.com")
+                    val fields = linkedMapOf(
+                        "name" to contactName.trim(),
+                        "email" to contactEmail.trim(),
+                        "_subject" to ("Nivara: " + contactSubject.trim().ifBlank { "Contact request" }),
+                        "message" to contactMessage.trim(),
+                        "app" to "Nivara",
+                        "package" to context.packageName
+                    )
+                    val body = fields.entries.joinToString("&") { (key, value) ->
+                        URLEncoder.encode(key, "UTF-8") + "=" + URLEncoder.encode(value, "UTF-8")
+                    }
+                    val connection = (endpoint.openConnection() as HttpURLConnection).apply {
+                        requestMethod = "POST"
+                        connectTimeout = 15000
+                        readTimeout = 15000
+                        doOutput = true
+                        setRequestProperty("Accept", "application/json")
+                        setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
+                    }
+                    try {
+                        connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                        val code = connection.responseCode
+                        val response = (if (code in 200..299) connection.inputStream else connection.errorStream)
+                            ?.bufferedReader()?.use { it.readText() }.orEmpty()
+                        code in 200..299 && response.contains("success", ignoreCase = true)
+                    } finally {
+                        connection.disconnect()
+                    }
+                }.getOrDefault(false)
+            }
+            isSending = false
+            if (sent) {
+                Toast.makeText(context, "Your message has been submitted.", Toast.LENGTH_LONG).show()
+                contactName = ""
+                contactEmail = ""
+                contactSubject = "General question"
+                contactMessage = ""
+                showContactForm = false
+            } else {
+                Toast.makeText(context, "Your message could not be sent. Please check your internet connection and try again.", Toast.LENGTH_LONG).show()
+            }
         }
-        runCatching { context.startActivity(intent) }.onFailure {
-            Toast.makeText(context, "No email app is available. You can email kuldeepky538@gmail.com.", Toast.LENGTH_LONG).show()
-        }
-        showContactForm = false
     }
-
     LegalPage {
         LegalBlock("Nivara",
             "A private women's menstrual and everyday wellness companion, built around the idea that personal health records should remain under the user's control.", isHeading = true)
@@ -218,7 +261,7 @@ fun AboutNivaraScreen() {
         LegalBlock("What you can do",
             "Record period dates and spotting; track symptoms and daily check-ins; keep a private journal; view cycle calendars and approximate estimates; optionally pause period predictions and reminders with Pregnancy Mode; view an approximate pregnancy timeline and offline educational information; set local reminders; protect the app with an optional PIN; and create a password-protected backup.")
         LegalBlock("Privacy by design",
-            "Nivara works offline. Your wellness records are encrypted and stored on your phone. The app does not require sign-in, cloud sync, AI, advertising or analytics.")
+            "Your wellness records are encrypted and stored on your phone and are not uploaded. An internet connection is used only for optional contact-form submissions. Nivara does not require sign-in, cloud sync, AI, advertising or analytics.")
         LegalBlock("Accessibility",
             "Nivara is designed with accessibility in mind, with clear text labels, screen-reader-friendly controls, structured headings and written alternatives for information that might otherwise be shown visually.")
         LegalBlock("Health information",
@@ -226,7 +269,7 @@ fun AboutNivaraScreen() {
         LegalBlock("Developer",
             "Developed by Kuldeep Kumar Yadav. Nivara is an independently developed personal project.")
         LegalBlock("Support and contact",
-            "Use the Contact the developer form below to send a message directly to the developer through your email application. You can review the message before sending. Email: kuldeepky538@gmail.com")
+            "Use the Contact the developer form below to send a message to the developer without opening an email application. FormSubmit forwards it to the support email after the receiving address has been activated once. Email: kuldeepky538@gmail.com")
         Button(onClick = { showContactForm = true }, modifier = Modifier.fillMaxWidth()) {
             Text("Contact the developer")
         }
@@ -245,7 +288,7 @@ fun AboutNivaraScreen() {
             title = { Text("Contact the developer") },
             text = {
                 Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Your message will open in your email app. Nothing is sent until you review and send it.")
+                    Text("Write your message here and submit it. The first test submission may trigger a one-time email to the developer to activate the receiving address. After that address is confirmed, later messages should be delivered directly. Do not include private health details.")
                     OutlinedTextField(value = contactName, onValueChange = { contactName = it },
                         label = { Text("Your name (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     OutlinedTextField(value = contactEmail, onValueChange = { contactEmail = it },
@@ -256,7 +299,7 @@ fun AboutNivaraScreen() {
                         label = { Text("Message") }, modifier = Modifier.fillMaxWidth(), minLines = 4)
                 }
             },
-            confirmButton = { Button(onClick = { sendContactMessage() }) { Text("Continue to email") } },
+            confirmButton = { Button(onClick = { sendContactMessage() }, enabled = !isSending) { Text(if (isSending) "Sending…" else "Send message") } },
             dismissButton = { TextButton(onClick = { showContactForm = false }) { Text("Cancel") } }
         )
     }

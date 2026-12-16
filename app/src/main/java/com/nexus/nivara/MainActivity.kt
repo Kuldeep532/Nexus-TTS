@@ -1,7 +1,6 @@
 package com.nexus.nivara
 
 import android.os.Bundle
-import android.view.HapticFeedbackConstants
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import android.os.Build
@@ -40,7 +39,6 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -582,9 +580,8 @@ private fun HomeScreen(profileName: String, onOpen: (Screen) -> Unit, today: Wel
 
 @Composable
 private fun FeatureButton(title: String, description: String, destination: Screen, onOpen: (Screen) -> Unit) {
-    val view = LocalView.current
     Card(
-        onClick = { view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); onOpen(destination) },
+        onClick = { NivaraSoundEffects.playClick(); onOpen(destination) },
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
@@ -1505,6 +1502,7 @@ private fun SettingsScreen(
     var pregnancyStartInput by remember { mutableStateOf(profile?.pregnancyStartDate.orEmpty()) }
     var pregnancyMessage by remember { mutableStateOf("") }
     var showSoundDialog by remember { mutableStateOf(false) }
+    var soundMenuExpanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var backupPassword by remember { mutableStateOf("") }
@@ -1512,6 +1510,8 @@ private fun SettingsScreen(
     var backupMessage by remember { mutableStateOf("") }
     var confirmImport by remember { mutableStateOf(false) }
     var soundEnabled by remember { mutableStateOf(NivaraSoundEffects.isEnabled(context)) }
+    var hapticsEnabled by remember { mutableStateOf(NivaraSoundEffects.isHapticsEnabled(context)) }
+    var vibrationEnabled by remember { mutableStateOf(NivaraSoundEffects.isNotificationVibrationEnabled(context)) }
     var testingRunning by remember { mutableStateOf(false) }
     var testingProgress by remember { mutableIntStateOf(0) }
     var testingMessage by remember { mutableStateOf("") }
@@ -1705,38 +1705,59 @@ private fun SettingsScreen(
         context.resources.getIdentifier("gentle_reminder", "raw", context.packageName) != 0
     val hasNotificationSound =
         context.resources.getIdentifier("soft_mar_notification", "raw", context.packageName) != 0
-    SettingsGroup("Sound effects", "Choose whether Nivara plays sounds.") {
-        Text(if (soundEnabled) "Sound effects are on." else "Sound effects are off.")
-        OutlinedButton(onClick = { showSoundDialog = true }, modifier = Modifier.fillMaxWidth()) {
-            Text("Manage sound effects")
+    SettingsGroup("Sound and vibration", "Keep this compact menu for sound and touch preferences.") {
+        Box(Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = { soundMenuExpanded = true },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Sound and vibration options") }
+            DropdownMenu(
+                expanded = soundMenuExpanded,
+                onDismissRequest = { soundMenuExpanded = false }
+            ) {
+                DropdownMenuItem(
+                    text = { Text("Sound effects: " + if (soundEnabled) "On" else "Off") },
+                    onClick = {
+                        soundEnabled = !soundEnabled
+                        NivaraSoundEffects.setEnabled(context, soundEnabled)
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Touch haptic feedback: " + if (hapticsEnabled) "On" else "Off") },
+                    onClick = {
+                        hapticsEnabled = !hapticsEnabled
+                        NivaraSoundEffects.setHapticsEnabled(context, hapticsEnabled)
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Reminder vibration: " + if (vibrationEnabled) "On" else "Off") },
+                    onClick = {
+                        vibrationEnabled = !vibrationEnabled
+                        NivaraSoundEffects.setNotificationVibrationEnabled(context, vibrationEnabled)
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Preview available sounds") },
+                    onClick = {
+                        soundMenuExpanded = false
+                        showSoundDialog = true
+                    }
+                )
+            }
         }
+        Text("Sound: " + if (soundEnabled) "On" else "Off")
+        Text("Touch feedback: " + if (hapticsEnabled) "On" else "Off")
+        Text("Reminder vibration: " + if (vibrationEnabled) "On" else "Off")
     }
     if (showSoundDialog) {
         AlertDialog(
             onDismissRequest = { showSoundDialog = false },
-            title = { Text("Sound effects") },
+            title = { Text("Sound previews") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-                    ) {
-                        Text("Enable sound effects", modifier = Modifier.weight(1f))
-                        Switch(
-                            checked = soundEnabled,
-                            onCheckedChange = {
-                                soundEnabled = it
-                                NivaraSoundEffects.setEnabled(context, it)
-                            },
-                            modifier = Modifier.semantics {
-                                contentDescription = "Enable or disable Nivara sound effects"
-                                stateDescription = if (soundEnabled) "On" else "Off"
-                            }
-                        )
-                    }
+                    Text("Nivara currently includes a button sound, a gentle reminder preview and a notification sound. More feature-specific sounds will be added after you approve the sound list.")
                     if (hasClickSound) {
-                        OutlinedButton(onClick = { NivaraSoundEffects.playClick() }, enabled = soundEnabled,
+                        OutlinedButton(onClick = { NivaraSoundEffects.playButtonPreview() }, enabled = soundEnabled,
                             modifier = Modifier.fillMaxWidth()) { Text("Preview button sound") }
                     } else Text("Button sound file is not installed.")
                     if (hasReminderSound) {
@@ -1744,7 +1765,7 @@ private fun SettingsScreen(
                             modifier = Modifier.fillMaxWidth()) { Text("Preview reminder sound") }
                     } else Text("Reminder sound file is not installed.")
                     Text(if (hasNotificationSound) "Notification sound is ready." else "No notification sound is available.")
-                    Text("Android may also control notification sound behaviour in phone settings.")
+                    Text("You can also manage notification sound behaviour in your phone settings.")
                 }
             },
             confirmButton = { TextButton(onClick = { showSoundDialog = false }) { Text("Done") } }
@@ -1965,7 +1986,7 @@ private fun SettingsScreen(
                         )
                         OutlinedTextField(
                             value = confirmation,
-                            onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) confirmation = it },
+                            onValueChange = { if (it.length <= 64) confirmation = it },
                             label = { Text("Confirm password") },
                             singleLine = true,
                             visualTransformation = PasswordVisualTransformation(),
@@ -1976,7 +1997,7 @@ private fun SettingsScreen(
                     if (lockMessage.isNotBlank()) {
                         Text(lockMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                     }
-                    Text("Choose a password you can remember. Nivara cannot recover a forgotten password.")
+                    Text("Choose a password you can remember. Nivara cannot reset or recover a forgotten app-lock password because your records stay offline. If you forget it, you can only restore a previously exported backup using that backup password. We strongly recommend enabling your phone screen lock or fingerprint/face unlock as your primary protection.")
                 }
             },
             confirmButton = {
@@ -2285,7 +2306,7 @@ private fun AppLockScreen(
         ) {
             Text("Nivara is locked", style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.semantics { heading() })
-            Text("Unlock to open your private information.")
+            Text("Unlock to open your private information. If you forget your app password, Nivara cannot reset it. You may need to restore a backup that you created earlier, using its backup password. We recommend protecting your phone with its screen lock and enabling biometric unlock.")
             if (biometricEnabled) {
                 Button(onClick = onBiometric, modifier = Modifier.fillMaxWidth()) {
                     Text("Unlock with fingerprint or screen lock")
@@ -2459,9 +2480,8 @@ private fun SettingsGroup(
     var expanded by remember(title) {
         mutableStateOf(title == "Your profile" || title == "Appearance")
     }
-    val view = LocalView.current
     Card(
-        onClick = { view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); expanded = !expanded },
+        onClick = { NivaraSoundEffects.playClick(); expanded = !expanded },
         modifier = Modifier.fillMaxWidth().semantics {
             stateDescription = if (expanded) "Expanded" else "Collapsed"
         },
