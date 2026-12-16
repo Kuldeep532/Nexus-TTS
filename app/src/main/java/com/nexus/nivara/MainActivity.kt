@@ -454,7 +454,6 @@ private fun HomeScreen(profileName: String, onOpen: (Screen) -> Unit, today: Wel
     FeatureButton("Journal", "Read your private daily notes.", Screen.JOURNAL, onOpen)
     FeatureButton("Reminders", "Set a private reminder before your estimated next period.", Screen.REMINDERS, onOpen)
     FeatureButton("Reports", "Review summaries of information you have recorded.", Screen.REPORTS, onOpen)
-    FeatureButton("Settings", "Appearance, privacy and accessibility information.", Screen.SETTINGS, onOpen)
 }
 
 @Composable
@@ -1402,13 +1401,6 @@ private fun SettingsScreen(
         }
         if (lockMessage.isNotBlank()) Text(lockMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         Text("Keep your PIN somewhere safe. If you forget it, your private records cannot be unlocked with the PIN.")
-    }
-    Section("Accessibility", "Nivara is being designed for blind and low-vision women.") {
-        Text("Every feature has a separate screen with a clear screen title.")
-        Text("Controls use text labels instead of icon-only buttons.")
-        Text("Form fields have spoken labels and instructions.")
-        Text("The calendar includes a written history as an alternative to the monthly view.")
-        Text("TalkBack testing with blind women is required before release.")
     }
     Section("Encrypted backup and restore", "Create a password-protected backup file that can be restored on another device. Nivara never receives this file or your backup password.") {
         OutlinedTextField(
