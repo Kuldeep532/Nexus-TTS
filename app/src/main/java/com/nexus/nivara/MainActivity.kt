@@ -2187,7 +2187,12 @@ private fun VisitSummaryScreen(
 }
 
 @Composable
-private fun AppLockScreen(onVerify: (CharArray) -> Boolean) {
+private fun AppLockScreen(
+    biometricEnabled: Boolean,
+    pinEnabled: Boolean,
+    onBiometric: () -> Unit,
+    onVerify: (CharArray) -> Boolean
+) {
     var pin by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -2197,24 +2202,35 @@ private fun AppLockScreen(onVerify: (CharArray) -> Boolean) {
         ) {
             Text("Nivara is locked", style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.semantics { heading() })
-            Text("Enter your six-digit PIN to open your private wellness information.")
-            OutlinedTextField(
-                value = pin, onValueChange = {
-                    if (it.length <= 6 && it.all(Char::isDigit)) { pin = it; message = "" }
-                },
-                label = { Text("Six-digit PIN") }, singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                modifier = Modifier.fillMaxWidth()
-            )
-            Button(onClick = { NivaraSoundEffects.playClick(); 
-                if (pin.length != 6) message = "Enter all six digits."
-                else {
-                    val valid = onVerify(pin.toCharArray())
-                    pin = ""
-                    message = if (valid) "" else "That PIN is not correct. Please try again."
+            Text("Unlock to open your private information.")
+            if (biometricEnabled) {
+                Button(onClick = onBiometric, modifier = Modifier.fillMaxWidth()) {
+                    Text("Unlock with fingerprint or screen lock")
                 }
-            }, enabled = pin.length == 6, modifier = Modifier.fillMaxWidth()) { Text("Unlock Nivara") }
+            }
+            if (pinEnabled) {
+                OutlinedTextField(
+                    value = pin,
+                    onValueChange = {
+                        if (it.length <= 6 && it.all(Char::isDigit)) { pin = it; message = "" }
+                    },
+                    label = { Text("Optional six-digit PIN") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Button(onClick = {
+                    if (pin.length != 6) message = "Enter all six digits."
+                    else {
+                        val valid = onVerify(pin.toCharArray())
+                        pin = ""
+                        message = if (valid) "" else "That PIN is not correct. Please try again."
+                    }
+                }, enabled = pin.length == 6, modifier = Modifier.fillMaxWidth()) {
+                    Text("Unlock with PIN")
+                }
+            }
             if (message.isNotBlank()) Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
     }
