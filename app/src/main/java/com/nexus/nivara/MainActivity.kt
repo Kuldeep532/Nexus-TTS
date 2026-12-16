@@ -1041,7 +1041,7 @@ private fun CycleGuideScreen() {
         Text("Add symptoms, their severity and any notes that matter to you. You can edit saved symptom entries by loading them back into the form.")
     }
     Section("Your privacy", "Your records stay private. You can save a protected copy or delete them.") {
-        Text("You can review your records in the calendar, read the written history, save a password-protected copy or delete your records in Settings.")
+        Text("You can review your saved dates in the calendar, save a protected backup or delete your records in Settings.")
     }
     Section("When you need personal guidance", "This guide is general information, not a diagnosis or treatment plan.") {
         Text("If you are concerned about pain, bleeding, cycle changes or another symptom, speak with a qualified healthcare professional who can consider your personal situation.")
