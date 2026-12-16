@@ -1110,6 +1110,7 @@ private fun SettingsScreen(
     var showLockDialog by remember { mutableStateOf(false) }
     var showAppearanceDialog by remember { mutableStateOf(false) }
     var showReminderDialog by remember { mutableStateOf(false) }
+    var showBackupDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var backupPassword by remember { mutableStateOf("") }
@@ -1598,28 +1599,57 @@ private fun SettingsScreen(
         if (lockMessage.isNotBlank()) Text(lockMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         Text("Keep your PIN somewhere safe. If you forget it, your private records cannot be unlocked with the PIN.")
     }
-    Section("Encrypted backup and restore", "Create a password-protected backup file that can be restored on another device. Nivara never receives this file or your backup password.") {
-        OutlinedTextField(
-            value = backupPassword,
-            onValueChange = { if (it.length <= 128) backupPassword = it },
-            label = { Text("Backup password, at least 8 characters") },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            modifier = Modifier.fillMaxWidth()
-        )
-        Button(onClick = { NivaraSoundEffects.playClick(); 
-            if (backupPassword.length < 8) backupMessage = "Choose a backup password with at least eight characters."
-            else {
-                pendingBackupPassword = backupPassword
-                exportLauncher.launch("nivara-private-backup.nivara")
+    Section("Encrypted backup", "Your records can be moved using a password-protected file.") {
+        if (backupMessage.isNotBlank()) {
+            Text(backupMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
+        OutlinedButton(onClick = { showBackupDialog = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("Manage encrypted backup")
+        }
+    }
+    if (showBackupDialog) {
+        AlertDialog(
+            onDismissRequest = { showBackupDialog = false; backupPassword = ""; pendingBackupPassword = "" },
+            title = { Text("Encrypted backup") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Create a protected backup or restore one from a file. Nivara never receives the file or your password.")
+                    OutlinedTextField(
+                        value = backupPassword,
+                        onValueChange = { if (it.length <= 128) backupPassword = it },
+                        label = { Text("Backup password, at least 8 characters") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Button(
+                        onClick = {
+                            if (backupPassword.length < 8) backupMessage = "Choose a backup password with at least eight characters."
+                            else {
+                                pendingBackupPassword = backupPassword
+                                showBackupDialog = false
+                                exportLauncher.launch("nivara-private-backup.nivara")
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Export encrypted backup") }
+                    OutlinedButton(
+                        onClick = {
+                            if (backupPassword.length < 8) backupMessage = "Enter the password used for the backup. It must have at least eight characters."
+                            else {
+                                confirmImport = true
+                                showBackupDialog = false
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Restore encrypted backup") }
+                    Text("Restoring replaces the records currently on this phone. Keep your password safe; it cannot be recovered.")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showBackupDialog = false; backupPassword = "" }) { Text("Close") }
             }
-        }, modifier = Modifier.fillMaxWidth()) { Text("Export encrypted backup") }
-        OutlinedButton(onClick = { NivaraSoundEffects.playClick(); 
-            if (backupPassword.length < 8) backupMessage = "Enter the password used for the backup. It must have at least eight characters."
-            else confirmImport = true
-        }, modifier = Modifier.fillMaxWidth()) { Text("Restore encrypted backup") }
-        if (backupMessage.isNotBlank()) Text(backupMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        Text("The backup password is not saved by Nivara. If you forget it, the backup cannot be restored. Restoring replaces the records currently on this phone.")
+        )
     }
     Section("Privacy and legal information", "Read how Nivara handles private information and the conditions for using the app.") {
         Button(onClick = { NivaraSoundEffects.playClick();  onOpenInfo(Screen.PRIVACY_POLICY) }, modifier = Modifier.fillMaxWidth()) {
