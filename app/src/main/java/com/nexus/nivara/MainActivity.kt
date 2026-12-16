@@ -1442,7 +1442,6 @@ private fun RemindersScreen(
             onProfileChange(profile.copy(remindersEnabled = true, reminderDaysBefore = daysBefore))
             message = "Your private reminder preference has been saved. The reminder is scheduled for " +
                 formatDate(reminderDate) + " at " + formatReminderTime(profile.reminderHour, profile.reminderMinute) + "."
-            NivaraSoundEffects.playConfirmation()
         }
     }
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -2201,7 +2200,7 @@ private fun SettingsScreen(
             AlertDialog(
                 onDismissRequest = { confirmDelete = false },
                 title = { Text("Delete all personal records?") },
-                text = { Text("This permanently removes your saved check-ins, journal notes, cycle dates and symptom records from this phone. This cannot be undone. Export an password-protected backup first if you want to keep them.") },
+                text = { Text("This permanently removes your saved check-ins, journal notes, cycle dates and symptom records from this phone. This cannot be undone. Export a password-protected backup first if you want to keep them.") },
                 confirmButton = {
                     TextButton(onClick = { NivaraSoundEffects.playClick(); 
                         confirmDelete = false
