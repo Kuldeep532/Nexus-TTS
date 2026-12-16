@@ -248,30 +248,13 @@ private fun NivaraApp() {
                         .padding(horizontal = 20.dp, vertical = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    if (screen != Screen.HOME && screen != Screen.PROFILE_SETUP) TextButton(onClick = { NivaraSoundEffects.playClick(); 
-                        when (screen) {
-                            Screen.JOURNAL_EDIT -> { screen = Screen.JOURNAL; editingEntry = null }
-                            Screen.HEALTH_GUIDE -> screen = Screen.HOME
-                            Screen.PREGNANCY -> screen = Screen.RECORDS
-                            Screen.PROFILE, Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT -> screen = Screen.SETTINGS
-                            else -> screen = Screen.HOME
-                        }
-                        notice = ""
-                    }) {
-                        Text(when (screen) {
-                            Screen.JOURNAL_EDIT -> "Back to journal"
-                            Screen.PREGNANCY -> "Back to records"
-                            Screen.PROFILE, Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT -> "Back to settings"
-                            else -> "Back to home"
-                        })
+
+                    if (screen == Screen.HOME) {
+                        Text("Nivara", color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.semantics { heading() })
                     }
-                    Text(
-                        if (screen == Screen.HOME) "Nivara" else screen.title,
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.semantics { heading() }
-                    )
                     if (loading) {
                         CircularProgressIndicator()
                         Text("Opening your private information.")
@@ -409,8 +392,7 @@ private fun NivaraApp() {
                         )
                     }
                     if (notice.isNotBlank()) Text(notice, color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                    Text("Nivara is a women's wellness companion. It does not diagnose conditions or replace medical care.",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
                 }
             }
             if (locked) {
@@ -1143,6 +1125,9 @@ private fun SettingsScreen(
     var confirmImport by remember { mutableStateOf(false) }
     var soundEnabled by remember { mutableStateOf(NivaraSoundEffects.isEnabled(context)) }
     var notificationTestMessage by remember { mutableStateOf("") }
+    var testingRunning by remember { mutableStateOf(false) }
+    var testingProgress by remember { mutableIntStateOf(0) }
+    var testingMessage by remember { mutableStateOf("") }
     val notificationPreferences = remember {
         context.getSharedPreferences("nivara_notification_preferences", android.content.Context.MODE_PRIVATE)
     }
@@ -1381,7 +1366,17 @@ private fun SettingsScreen(
         )
     }
     if (BuildConfig.DEBUG) {
-        Section("Testing tools", "These checks are included only in testing builds. They are not part of the public app.") {
+        val testStages = listOf(
+            "Period reminder delivery",
+            "Daily check-in reminder delivery",
+            "Pregnancy-mode reminder check",
+            "Symptom and mood reminder delivery",
+            "Monthly cycle timeline simulation",
+            "Reports and private-data reminder check",
+            "Final notification delivery check"
+        )
+        Section("Testing mode", "These tools appear only in testing builds. They do not change your saved health records.") {
+            Text("Run the reminder rehearsal to receive seven labelled test notifications over about six minutes. Keep Nivara open and allow notifications during the test.")
             OutlinedButton(
                 onClick = {
                     if (Build.VERSION.SDK_INT >= 33 &&
@@ -1389,44 +1384,70 @@ private fun SettingsScreen(
                             != PackageManager.PERMISSION_GRANTED
                     ) {
                         notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                    } else {
-                        notificationTestMessage = if (ReminderScheduler.sendTestNotification(context)) {
-                            "A test notification was sent. Check your notification shade."
-                        } else {
-                            "Nivara could not send the test notification. Check the app's notification settings."
+                        testingMessage = "Allow notifications, then select Run all tests again."
+                    } else if (!testingRunning) {
+                        testingRunning = true
+                        testingProgress = 0
+                        testingMessage = "The test sequence has started."
+                        scope.launch {
+                            var allSent = true
+                            testStages.forEachIndexed { index, stage ->
+                                if (index > 0) kotlinx.coroutines.delay(50_000)
+                                val sent = ReminderScheduler.sendTestNotification(context, stage, 7400 + index)
+                                testingProgress = index + 1
+                                if (!sent) {
+                                    allSent = false
+                                    testingMessage = "A test notification could not be sent. Check notification permission and try again."
+                                    return@launch
+                                }
+                            }
+                            testingMessage = if (allSent) {
+                                "All seven notification checks were sent. Review them in your notification shade. Monthly dates are simulated; your saved records were not changed."
+                            } else testingMessage
+                            testingRunning = false
                         }
                     }
                 },
+                enabled = !testingRunning,
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Send test notification") }
-            if (notificationTestMessage.isNotBlank()) {
-                Text(notificationTestMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            ) { Text(if (testingRunning) "Testing in progress" else "Run all tests") }
+            if (testingRunning) {
+                LinearProgressIndicator(
+                    progress = { testingProgress / testStages.size.toFloat() },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text("Notifications sent: $testingProgress of ${testStages.size}.")
+            }
+            if (testingMessage.isNotBlank()) {
+                Text(testingMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            }
+            OutlinedButton(
+                onClick = {
+                    testingRunning = false
+                    testingMessage = "The test sequence was stopped. No saved health records were changed."
+                },
+                enabled = testingRunning,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Stop testing") }
+        }
+    }
+    Section("Appearance", "Choose how Nivara should look.") {
+        val themeLabel = when (theme) {
+            "light" -> "Light"
+            "dark" -> "Dark"
+            else -> "Device preference"
+        }
+        OutlinedButton(onClick = { showAppearanceDialog = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("Appearance: $themeLabel")
+        }
+        DropdownMenu(expanded = showAppearanceDialog, onDismissRequest = { showAppearanceDialog = false }) {
+            listOf("system" to "Device preference", "light" to "Light", "dark" to "Dark").forEach { (value, label) ->
+                DropdownMenuItem(
+                    text = { Text(if (theme == value) "$label, selected" else label) },
+                    onClick = { onTheme(value); showAppearanceDialog = false }
+                )
             }
         }
-    }
-    Section("Appearance", "Change the app theme without leaving Settings.") {
-        Text(when (theme) { "light" -> "Light theme is selected."; "dark" -> "Dark theme is selected."; else -> "Following your phone's appearance setting." })
-        OutlinedButton(onClick = { showAppearanceDialog = true }, modifier = Modifier.fillMaxWidth()) {
-            Text("Change appearance")
-        }
-    }
-    if (showAppearanceDialog) {
-        AlertDialog(
-            onDismissRequest = { showAppearanceDialog = false },
-            title = { Text("Appearance") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("system" to "Use device setting", "light" to "Light theme", "dark" to "Dark theme")
-                        .forEach { (value, label) ->
-                            OutlinedButton(
-                                onClick = { onTheme(value); showAppearanceDialog = false },
-                                modifier = Modifier.fillMaxWidth()
-                            ) { Text(if (theme == value) "$label. Selected" else label) }
-                        }
-                }
-            },
-            confirmButton = { TextButton(onClick = { showAppearanceDialog = false }) { Text("Close") } }
-        )
     }
     Section("App lock", "Keep private records protected with an optional six-digit PIN.") {
         Text(if (lockEnabled) "App lock is on." else "App lock is off.")
