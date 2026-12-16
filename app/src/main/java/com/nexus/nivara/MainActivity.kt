@@ -1408,6 +1408,45 @@ private fun SettingsScreen(
                                         return@launch
                                     }
                                 }
+                                if (index == 5) {
+                                    val testFile = java.io.File(context.cacheDir, "nivara-self-test-${System.nanoTime()}.bin")
+                                    val restoredFile = java.io.File(context.cacheDir, "nivara-restore-test-${System.nanoTime()}.bin")
+                                    try {
+                                        val testStore = EncryptedWellnessStore(testFile)
+                                        val today = LocalDate.now().toString()
+                                        testStore.saveProfile(UserProfile(
+                                            displayName = "Nivara test",
+                                            usualCycleLength = 28,
+                                            usualPeriodLength = 5,
+                                            pregnancyModeEnabled = true,
+                                            pregnancyStartDate = today
+                                        ))
+                                        testStore.save(WellnessEntry(today, "Okay", 3, "7", "Temporary test note"))
+                                        testStore.saveCycle(CycleRecord(today, "start", "Medium", "Temporary test record"))
+                                        testStore.saveSymptoms(SymptomRecord(today, listOf("Cramps"), "Mild", "Temporary test symptom"))
+                                        val backup = testStore.exportEncryptedBackup("NivaraTest2026".toCharArray())
+                                        val restoredStore = EncryptedWellnessStore(restoredFile)
+                                        restoredStore.importEncryptedBackup(backup, "NivaraTest2026".toCharArray())
+                                        val dataPassed = restoredStore.readProfile()?.pregnancyModeEnabled == true &&
+                                            restoredStore.readAll().size == 1 &&
+                                            restoredStore.readCycles().size == 1 &&
+                                            restoredStore.readSymptoms().size == 1
+                                        if (!dataPassed) {
+                                            allSent = false
+                                            testingMessage = "The private records or backup check did not pass. Your real records were not changed."
+                                            return@launch
+                                        }
+                                    } catch (_: Exception) {
+                                        allSent = false
+                                        testingMessage = "The private storage or backup check could not be completed. Your real records were not changed."
+                                        return@launch
+                                    } finally {
+                                        testFile.delete()
+                                        java.io.File(testFile.path + ".bak").delete()
+                                        restoredFile.delete()
+                                        java.io.File(restoredFile.path + ".bak").delete()
+                                    }
+                                }
                                 val sent = ReminderScheduler.sendTestNotification(context, stage, 7400 + index)
                                 testingProgress = index + 1
                                 if (!sent) {
