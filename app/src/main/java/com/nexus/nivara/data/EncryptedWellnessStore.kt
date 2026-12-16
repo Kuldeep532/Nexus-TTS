@@ -82,14 +82,25 @@ class EncryptedWellnessStore(file: File) {
     fun readProfile(): UserProfile? = readData().profile
 
     @Synchronized
-    fun saveProfile(profile: UserProfile) {
+    fun saveProfile(profile: UserProfile, initialCycle: CycleRecord? = null) {
         require(profile.displayName.isNotBlank() && profile.displayName.length <= 60)
         require(profile.usualCycleLength in 15..60)
         require(profile.usualPeriodLength in 2..10)
         require(profile.reminderDaysBefore in 1..7)
         require(profile.reminderHour in 0..23 && profile.reminderMinute in 0..59)
+        require(profile.lastPeriodStart.isBlank() || runCatching {
+            java.time.LocalDate.parse(profile.lastPeriodStart)
+        }.isSuccess)
         val data = readData()
-        writeData(data.copy(profile = profile))
+        val updatedCycles = if (initialCycle == null ||
+            data.cycles.any { it.event == "start" && it.date == initialCycle.date }) {
+            data.cycles
+        } else {
+            data.cycles + initialCycle
+        }
+        // Save the profile and its optional first cycle date in one encrypted,
+        // atomic write so first-run setup cannot leave half-saved information.
+        writeData(data.copy(profile = profile, cycles = updatedCycles))
     }
 
     @Synchronized
