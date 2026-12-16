@@ -38,7 +38,7 @@ private fun LegalBlock(title: String, body: String) {
 @Composable
 fun PrivacyPolicyScreen() {
     LegalPage {
-        Text("Last updated: 15 December 2026", style = MaterialTheme.typography.bodyMedium)
+        Text("Last updated: 16 December 2026", style = MaterialTheme.typography.bodyMedium)
         LegalBlock("1. Who this policy covers",
             "This Privacy Policy applies to the Nivara Android application (package name: com.nexus.nivara). Nivara is developed by Kuldeep Kumar Yadav as an independent personal project in India.")
         LegalBlock("2. Our privacy approach",
@@ -71,7 +71,7 @@ fun PrivacyPolicyScreen() {
 @Composable
 fun TermsAndConditionsScreen() {
     LegalPage {
-        Text("Last updated: 15 December 2026", style = MaterialTheme.typography.bodyMedium)
+        Text("Last updated: 16 December 2026", style = MaterialTheme.typography.bodyMedium)
         LegalBlock("1. Agreement",
             "These Terms and Conditions apply to your use of the Nivara Android application (com.nexus.nivara), developed by Kuldeep Kumar Yadav as an independent personal project. By installing or using Nivara, you agree to these terms. If you do not agree, do not use the app.")
         LegalBlock("2. Intended users",
@@ -144,7 +144,7 @@ fun AboutNivaraScreen() {
         LegalBlock("Credits",
             "Build with Accessibility. Nivara uses clear labels, screen-reader-friendly controls and written alternatives for visual information. Real-device accessibility testing is still required before accessibility can be described as fully verified.")
         LegalBlock("Health information",
-            "Nivara is not a medical device and does not provide diagnosis, treatment or contraception advice. Calendar estimates are approximate and should not replace professional healthcare.")
+            "Nivara includes a general Health Guide bundled inside the app for offline reading. It is based on selected official information from the World Health Organization, NHS, India's Ministry of Health and Family Welfare, and Ministry of Home Affairs. It is educational only; it does not assess personal symptoms, diagnose, prescribe treatment or provide contraception advice. Calendar estimates are approximate and should not replace professional healthcare.")
         LegalBlock("Developer",
             "Developed by Kuldeep Kumar Yadav, Independent Professional Android Developer. Nivara is an independently developed personal project."
         )
