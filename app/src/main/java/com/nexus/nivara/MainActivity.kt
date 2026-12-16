@@ -730,53 +730,95 @@ private fun MultiSelectDropdown(
 }
 
 @Composable
-private fun SymptomsScreen(records: List<SymptomRecord>, saving: Boolean, onSave: (SymptomRecord) -> Unit, onDelete: (SymptomRecord) -> Unit) {
+private fun SymptomsScreen(
+    records: List<SymptomRecord>,
+    saving: Boolean,
+    onSave: (SymptomRecord) -> Unit,
+    onDelete: (SymptomRecord) -> Unit
+) {
     val choices = listOf("Cramps", "Headache", "Bloating", "Back pain", "Breast tenderness", "Acne", "Fatigue", "Nausea", "Mood changes", "Cravings", "Dizziness", "Constipation", "Diarrhea", "Pelvic pain", "Other")
+    var showAddDialog by remember { mutableStateOf(false) }
     var date by remember { mutableStateOf(LocalDate.now().toString()) }
-    val existingRecord = records.firstOrNull { it.date == date }
-    var selected by remember(date, records) { mutableStateOf(existingRecord?.symptoms?.toSet() ?: emptySet()) }
-    var severity by remember(date, records) { mutableStateOf(existingRecord?.severity ?: "Moderate") }
-    var notes by remember(date, records) { mutableStateOf(existingRecord?.notes ?: "") }
+    var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var severity by remember { mutableStateOf("Moderate") }
+    var notes by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
-    Section("Symptom log", "Choose the symptoms you want to record. Your notes stay private on this phone.", isHeading = true) {
-        DatePickerField("Symptom date", date) { date = it; error = "" }
-        Text("Select symptoms. For Other, describe the symptom in the notes field.")
-        MultiSelectDropdown(
-            label = "Symptoms",
-            options = choices,
-            selected = selected,
-            onSelectionChanged = { selected = it }
-        )
-        Text("How strong were the symptoms?")
-        ChoiceRow(listOf("Mild", "Moderate", "Severe"), severity) { severity = it }
-        OutlinedTextField(notes, { if (it.length <= 1500) notes = it },
-            label = { Text("Additional notes, optional") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
-        if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
-        Button(onClick = { NivaraSoundEffects.playClick(); 
-            val parsed = parseDate(date)
-            if (parsed == null || parsed.isAfter(LocalDate.now())) error = "Enter a valid date that is today or earlier."
-            else if (selected.isEmpty() && notes.isBlank()) error = "Choose at least one symptom or add a note."
-            else onSave(SymptomRecord(date, selected.toList(), severity, notes.trim()))
-        }, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text(if (saving) "Saving securely" else "Save symptom record") }
+
+    Section("Symptom records", "Review symptoms you have chosen to record.", isHeading = true) {
+        Button(onClick = {
+            date = LocalDate.now().toString()
+            selected = emptySet()
+            severity = "Moderate"
+            notes = ""
+            error = ""
+            showAddDialog = true
+        }, modifier = Modifier.fillMaxWidth()) { Text("Add Record") }
     }
-    Section("Saved symptom records", "Your saved symptom notes.") {
+
+    if (showAddDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!saving) showAddDialog = false },
+            title = { Text("Add symptom record") },
+            text = {
+                Column(
+                    Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    DatePickerField("Symptom date", date) { date = it; error = "" }
+                    MultiSelectDropdown(
+                        label = "Symptoms",
+                        options = choices,
+                        selected = selected,
+                        onSelectionChanged = { selected = it }
+                    )
+                    Text("How strong were the symptoms?")
+                    ChoiceRow(listOf("Mild", "Moderate", "Severe"), severity) { severity = it }
+                    OutlinedTextField(
+                        value = notes,
+                        onValueChange = { if (it.length <= 1500) notes = it },
+                        label = { Text("Additional notes, optional") },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 3
+                    )
+                    if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !saving, onClick = {
+                    val parsed = parseDate(date)
+                    when {
+                        parsed == null || parsed.isAfter(LocalDate.now()) ->
+                            error = "Choose a date that is today or earlier."
+                        selected.isEmpty() && notes.isBlank() ->
+                            error = "Choose at least one symptom or add a note."
+                        else -> {
+                            onSave(SymptomRecord(date, selected.toList(), severity, notes.trim()))
+                            showAddDialog = false
+                        }
+                    }
+                }) { Text(if (saving) "Saving" else "Save record") }
+            },
+            dismissButton = {
+                TextButton(enabled = !saving, onClick = { showAddDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
+
+    Section("Saved symptom records", "Your saved symptom entries appear here.") {
         if (records.isEmpty()) Text("No symptom records yet.")
-        records.forEach { record ->
+        records.sortedByDescending { it.date }.forEach { record ->
             var confirmDelete by remember(record.date) { mutableStateOf(false) }
             Text(formatDate(record.date) + ". " + record.symptoms.joinToString().ifBlank { "Personal note" } + ". Severity: " + record.severity + ".")
             if (record.notes.isNotBlank()) Text(record.notes)
-            OutlinedButton(onClick = { NivaraSoundEffects.playClick();  date = record.date }, modifier = Modifier.fillMaxWidth()) {
-                Text("Edit symptom record for " + formatDate(record.date))
-            }
-            TextButton(onClick = { NivaraSoundEffects.playClick();  confirmDelete = true }) { Text("Delete symptom record for " + formatDate(record.date)) }
+            TextButton(onClick = { confirmDelete = true }) { Text("Delete symptom record for " + formatDate(record.date)) }
             if (confirmDelete) AlertDialog(
                 onDismissRequest = { confirmDelete = false },
                 title = { Text("Delete this symptom record?") },
-                text = { Text("This removes the selected symptom record from this phone. It cannot be undone.") },
+                text = { Text("This removes the selected entry from this phone. You cannot undo this.") },
                 confirmButton = {
-                    TextButton(onClick = { NivaraSoundEffects.playClick();  confirmDelete = false; onDelete(record) }) { Text("Delete record") }
+                    TextButton(onClick = { confirmDelete = false; onDelete(record) }) { Text("Delete record") }
                 },
-                dismissButton = { TextButton(onClick = { NivaraSoundEffects.playClick();  confirmDelete = false }) { Text("Cancel") } }
+                dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } }
             )
         }
     }
