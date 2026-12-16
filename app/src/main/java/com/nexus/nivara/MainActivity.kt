@@ -30,7 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -272,7 +272,7 @@ private fun NivaraApp() {
                             NavigationBarItem(
                                 selected = recordsSelected,
                                 onClick = { screen = Screen.RECORDS; notice = "" },
-                                icon = { Icon(Icons.Filled.Folder, contentDescription = null) },
+                                icon = { Icon(Icons.Filled.Favorite, contentDescription = null) },
                                 label = { Text("Records") }
                             )
                             NavigationBarItem(
@@ -289,8 +289,8 @@ private fun NivaraApp() {
             ) { padding ->
                 Column(
                     Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
-                        .padding(horizontal = 20.dp, vertical = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
 
                     if (loading) {
@@ -636,6 +636,57 @@ private fun CycleScreen(records: List<CycleRecord>, usualCycleLength: Int?, preg
 }
 
 @Composable
+private fun MultiSelectDropdown(
+    label: String,
+    options: List<String>,
+    selected: Set<String>,
+    onSelectionChanged: (Set<String>) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val summary = if (selected.isEmpty()) "None selected" else selected.sorted().joinToString(", ")
+    Box(Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(label, style = MaterialTheme.typography.labelMedium)
+                Text(
+                    if (selected.isEmpty()) "Choose symptoms" else "${selected.size} selected",
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                if (selected.isNotEmpty()) {
+                    Text(summary, style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2,
+                        overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.heightIn(max = 360.dp)
+        ) {
+            options.forEach { option ->
+                val checked = option in selected
+                DropdownMenuItem(
+                    text = { Text(option) },
+                    leadingIcon = {
+                        Checkbox(
+                            checked = checked,
+                            onCheckedChange = { value ->
+                                onSelectionChanged(if (value) selected + option else selected - option)
+                            }
+                        )
+                    },
+                    onClick = {
+                        onSelectionChanged(if (checked) selected - option else selected + option)
+                    }
+                )
+            }
+            DropdownMenuItem(text = { Text("Done") }, onClick = { expanded = false })
+        }
+    }
+}
+
+@Composable
 private fun SymptomsScreen(records: List<SymptomRecord>, saving: Boolean, onSave: (SymptomRecord) -> Unit, onDelete: (SymptomRecord) -> Unit) {
     val choices = listOf("Cramps", "Headache", "Bloating", "Back pain", "Breast tenderness", "Acne", "Fatigue", "Nausea", "Mood changes", "Cravings", "Dizziness", "Constipation", "Diarrhea", "Pelvic pain", "Other")
     var date by remember { mutableStateOf(LocalDate.now().toString()) }
@@ -647,11 +698,12 @@ private fun SymptomsScreen(records: List<SymptomRecord>, saving: Boolean, onSave
     Section("Symptom log", "Choose the symptoms you want to record. Your notes stay private on this phone.", isHeading = true) {
         DatePickerField("Symptom date", date) { date = it; error = "" }
         Text("Select symptoms. For Other, describe the symptom in the notes field.")
-        choices.forEach { choice ->
-            FilterChip(selected = choice in selected, onClick = { NivaraSoundEffects.playClick(); 
-                selected = if (choice in selected) selected - choice else selected + choice
-            }, label = { Text(choice) })
-        }
+        MultiSelectDropdown(
+            label = "Symptoms",
+            options = choices,
+            selected = selected,
+            onSelectionChanged = { selected = it }
+        )
         Text("How strong were the symptoms?")
         ChoiceRow(listOf("Mild", "Moderate", "Severe"), severity) { severity = it }
         OutlinedTextField(notes, { if (it.length <= 1500) notes = it },
@@ -1287,7 +1339,7 @@ private fun SettingsScreen(
         )
     }
 
-    Section("Your profile", "Update the details used for your cycle estimates and reminders.", isHeading = true) {
+    SettingsGroup("Your profile", "Update the details used for your cycle estimates and reminders.", isHeading = true) {
         Text("Name: " + (profile?.displayName ?: "Not set"))
         Text("Usual cycle length: " + (profile?.usualCycleLength?.toString() ?: "Not set") + " days")
         Text("Usual period duration: " + (profile?.usualPeriodLength?.toString() ?: "Not set") + " days")
@@ -1297,7 +1349,7 @@ private fun SettingsScreen(
         }
         Button(onClick = onEditProfile, modifier = Modifier.fillMaxWidth()) { Text("Edit your profile") }
     }
-    Section("Pregnancy support", "Optional pregnancy tools. This pauses period predictions and period reminders during pregnancy. Existing cycle records are kept. You end the mode manually; period reminders are not automatically restarted.") {
+    SettingsGroup("Pregnancy support", "Optional pregnancy tools. This pauses period predictions and period reminders during pregnancy. Existing cycle records are kept. You end the mode manually; period reminders are not automatically restarted.") {
         Text(if (profile?.pregnancyModeEnabled == true) "Pregnancy mode is on. Period reminders are paused." else "Pregnancy mode is off.")
         OutlinedButton(onClick = {
             pregnancyStartInput = profile?.pregnancyStartDate.orEmpty()
@@ -1375,7 +1427,7 @@ private fun SettingsScreen(
         context.resources.getIdentifier("gentle_reminder", "raw", context.packageName) != 0
     val hasNotificationSound =
         context.resources.getIdentifier("soft_mar_notification", "raw", context.packageName) != 0
-    Section("Sound effects", "Choose whether Nivara plays sounds.") {
+    SettingsGroup("Sound effects", "Choose whether Nivara plays sounds.") {
         Text(if (soundEnabled) "Sound effects are on." else "Sound effects are off.")
         OutlinedButton(onClick = { showSoundDialog = true }, modifier = Modifier.fillMaxWidth()) {
             Text("Manage sound effects")
@@ -1430,7 +1482,7 @@ private fun SettingsScreen(
             "Protected records and backup",
             "Final reminder check"
         )
-        Section("Testing mode", "Run a quick check of reminders and saved information.") {
+        SettingsGroup("Testing mode", "Run a quick check of reminders and saved information.") {
             Text("Check reminders and saved information in one short test. Keep the app open and allow notifications.")
             OutlinedButton(
                 onClick = {
@@ -1560,27 +1612,26 @@ private fun SettingsScreen(
             ) { Text("Stop testing") }
         }
     }
-    Section("Appearance", "Choose how Nivara should look.") {
+    SettingsGroup("Appearance", "Choose how Nivara should look.") {
         val themeLabel = when (theme) {
             "light" -> "Light"
             "dark" -> "Dark"
             else -> "Device preference"
         }
-        Box {
-            OutlinedButton(onClick = { showAppearanceDialog = true }, modifier = Modifier.fillMaxWidth()) {
-                Text("Appearance: $themeLabel")
-            }
-            DropdownMenu(expanded = showAppearanceDialog, onDismissRequest = { showAppearanceDialog = false }) {
-                listOf("system" to "Device preference", "light" to "Light", "dark" to "Dark").forEach { (value, label) ->
-                    DropdownMenuItem(
-                        text = { Text(if (theme == value) "$label, selected" else label) },
-                        onClick = { onTheme(value); showAppearanceDialog = false }
-                    )
-                }
-            }
-        }
+        ChoiceRow(
+            options = listOf("Device preference", "Light", "Dark"),
+            selected = themeLabel,
+            onSelect = { selected ->
+                onTheme(when (selected) {
+                    "Light" -> "light"
+                    "Dark" -> "dark"
+                    else -> "system"
+                })
+            },
+            label = "App appearance"
+        )
     }
-    Section("App lock", "Keep private records protected with an optional six-digit PIN.") {
+    SettingsGroup("App lock", "Keep private records protected with an optional six-digit PIN.") {
         Text(if (lockEnabled) "App lock is on." else "App lock is off.")
         OutlinedButton(onClick = { showLockDialog = true }, modifier = Modifier.fillMaxWidth()) {
             Text(if (lockEnabled) "Manage app lock" else "Set app lock")
@@ -1662,7 +1713,7 @@ private fun SettingsScreen(
             }
         )
     }
-    Section("Daily check-in reminder", "Choose whether Nivara should send a gentle reminder at a time you select.") {
+    SettingsGroup("Daily check-in reminder", "Choose whether Nivara should send a gentle reminder at a time you select.") {
         Text(if (dailyReminderEnabled) "Daily reminder is on. Preferred time: $dailyReminderTime." else "Daily reminder is off.")
         OutlinedButton(onClick = { showReminderDialog = true }, modifier = Modifier.fillMaxWidth()) {
             Text("Manage daily reminder")
@@ -1728,7 +1779,7 @@ private fun SettingsScreen(
             confirmButton = { TextButton(onClick = { showReminderDialog = false }) { Text("Done") } }
         )
     }
-    Section("Protected backup", "Save a password-protected copy of your records.") {
+    SettingsGroup("Protected backup", "Save a password-protected copy of your records.") {
         if (backupMessage.isNotBlank()) {
             Text(backupMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
@@ -1780,7 +1831,7 @@ private fun SettingsScreen(
             }
         )
     }
-    Section("Privacy and legal information", "Read how Nivara handles private information and the conditions for using the app.") {
+    SettingsGroup("Privacy and legal information", "Read how Nivara handles private information and the conditions for using the app.") {
         Button(onClick = { NivaraSoundEffects.playClick();  onOpenInfo(Screen.PRIVACY_POLICY) }, modifier = Modifier.fillMaxWidth()) {
             Text("Read Privacy Policy")
         }
@@ -1791,7 +1842,7 @@ private fun SettingsScreen(
             Text("About Nivara")
         }
     }
-    Section("Delete personal records", "Permanently remove your saved health information.") {
+    SettingsGroup("Delete personal records", "Permanently remove your saved health information.") {
         var confirmDelete by remember { mutableStateOf(false) }
         var deleteMessage by remember { mutableStateOf("") }
         OutlinedButton(onClick = { NivaraSoundEffects.playClick();  confirmDelete = true }, modifier = Modifier.fillMaxWidth()) {
@@ -1958,16 +2009,46 @@ private fun AppLockScreen(onVerify: (CharArray) -> Boolean) {
 }
 
 @Composable
-private fun ChoiceRow(options: List<String>, selected: String, onSelect: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        options.forEach { option ->
-            OutlinedButton(onClick = { NivaraSoundEffects.playClick();  onSelect(option) }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (selected == option) option + ". Selected" else option)
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ChoiceRow(
+    options: List<String>,
+    selected: String,
+    onSelect: (String) -> Unit,
+    label: String = "Choose an option"
+) {
+    var expanded by remember { mutableStateOf(false) }
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = !expanded },
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        OutlinedTextField(
+            value = selected,
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(label) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            modifier = Modifier.menuAnchor().fillMaxWidth(),
+            singleLine = true
+        )
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(if (selected == option) "$option, selected" else option) },
+                    onClick = {
+                        NivaraSoundEffects.playClick()
+                        onSelect(option)
+                        expanded = false
+                    }
+                )
             }
         }
     }
 }
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DatePickerField(label: String, value: String, onDateSelected: (String) -> Unit) {
@@ -2019,6 +2100,7 @@ private fun DatePickerField(label: String, value: String, onDateSelected: (Strin
 }
 
 @Composable
+@Composable
 private fun Section(
     title: String,
     description: String,
@@ -2029,32 +2111,78 @@ private fun Section(
         it.contains("plain-language summary", ignoreCase = true) ||
             it.contains("saved on this device", ignoreCase = true) ||
             it.contains("saved on this phone", ignoreCase = true) ||
-            it.contains("on this phone", ignoreCase = true) ||
             it.contains("encrypted", ignoreCase = true) ||
-            it.contains("stored in encrypted", ignoreCase = true) ||
-            it.contains("stored encrypted", ignoreCase = true) ||
             it.contains("This list can be read", ignoreCase = true) ||
             it.contains("TalkBack", ignoreCase = true)
     }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            modifier = if (isHeading) Modifier.semantics { heading() } else Modifier
-        )
-        if (!shortDescription.isNullOrBlank()) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             Text(
-                shortDescription,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = if (isHeading) Modifier.semantics { heading() } else Modifier
             )
+            if (!shortDescription.isNullOrBlank()) {
+                Text(
+                    shortDescription,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            content()
         }
-        content()
     }
 }
+
+@Composable
+private fun SettingsGroup(
+    title: String,
+    description: String,
+    content: @Composable () -> Unit
+) {
+    var expanded by remember(title) {
+        mutableStateOf(title == "Your profile" || title == "Appearance")
+    }
+    Card(
+        onClick = { expanded = !expanded },
+        modifier = Modifier.fillMaxWidth().semantics {
+            stateDescription = if (expanded) "Options expanded" else "Options collapsed"
+        },
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            if (description.isNotBlank()) {
+                Text(
+                    description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Text(
+                if (expanded) "Hide options" else "Show options",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
+            if (expanded) content()
+        }
+    }
+}
+
 private fun readBackupBytes(input: InputStream): ByteArray {
     val output = ByteArrayOutputStream()
     val buffer = ByteArray(8192)
