@@ -248,7 +248,6 @@ private fun NivaraApp() {
             notice = "Your information is unavailable. Please try again."
         } finally { loading = false }
     }
-    BackHandler(enabled = locked) { }
     BackHandler(enabled = !locked) {
         if (screen != Screen.HOME && screen != Screen.PROFILE_SETUP) {
             when (screen) {
