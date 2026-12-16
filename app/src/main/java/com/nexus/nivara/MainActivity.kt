@@ -336,7 +336,17 @@ private fun NivaraApp() {
                         Screen.PROFILE_SETUP, Screen.PROFILE -> ProfileSetupScreen(
                             existing = profile,
                             firstRun = screen == Screen.PROFILE_SETUP,
-                            onSave = { persistProfile(it) }
+                            onSave = { updated, enableBiometric ->
+                                val available = BiometricManager.from(context)
+                                    .canAuthenticate(BIOMETRIC_WEAK or DEVICE_CREDENTIAL) == BiometricManager.BIOMETRIC_SUCCESS
+                                persistProfile(updated)
+                                lockManager.setBiometricEnabled(enableBiometric && available)
+                                biometricEnabled = enableBiometric && available
+                                lockEnabled = biometricEnabled || pinEnabled
+                                if (enableBiometric && !available) {
+                                    notice = "Your profile is saved. Set up a fingerprint, face unlock or phone screen lock in your phone settings to enable app protection."
+                                }
+                            }
                         )
                         Screen.RECORDS -> RecordsScreen(
                             wellness = wellness,
@@ -1119,7 +1129,7 @@ private fun JournalEditScreen(
 private fun ProfileSetupScreen(
     existing: UserProfile?,
     firstRun: Boolean,
-    onSave: (UserProfile) -> Unit
+    onSave: (UserProfile, Boolean) -> Unit
 ) {
     val context = LocalContext.current
     var displayName by remember(existing) { mutableStateOf(existing?.displayName.orEmpty()) }
@@ -1134,13 +1144,16 @@ private fun ProfileSetupScreen(
         mutableStateOf(existing?.let { formatReminderTime(it.reminderHour, it.reminderMinute) } ?: "9:00 AM")
     }
     var message by remember { mutableStateOf("") }
+    var enableBiometric by remember(existing) {
+        mutableStateOf(existing == null || context.getSharedPreferences("nivara_app_lock", android.content.Context.MODE_PRIVATE).getBoolean("biometric_enabled", true))
+    }
     var pendingProfile by remember { mutableStateOf<UserProfile?>(null) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         val candidate = pendingProfile
         if (candidate != null) {
-            onSave(if (granted) candidate else candidate.copy(remindersEnabled = false))
+            onSave(if (granted) candidate else candidate.copy(remindersEnabled = false), enableBiometric)
             message = if (granted) "" else "Your profile is saved. You can enable notifications later in your phone settings."
             pendingProfile = null
         }
@@ -1234,6 +1247,15 @@ private fun ProfileSetupScreen(
     }
     Section("Your privacy", "Your profile and health records stay private on this phone.") {
         Text("You can edit your profile later in Settings or erase it using Delete all personal records.")
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        ) {
+            Text("Enable fingerprint, face unlock or phone screen lock", modifier = Modifier.weight(1f))
+            Switch(checked = enableBiometric, onCheckedChange = { enableBiometric = it })
+        }
+        Text("This option is on by default. You can change it later in Settings.")
         Text("Cycle dates and reminders are estimates, not medical advice or contraception guidance.")
     }
     if (message.isNotBlank()) Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -1270,7 +1292,7 @@ private fun ProfileSetupScreen(
             ) {
                 pendingProfile = candidate
                 permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-            } else onSave(candidate)
+            } else onSave(candidate, enableBiometric)
         }
     }, modifier = Modifier.fillMaxWidth()) {
         Text(if (firstRun) "Save profile and continue" else "Save profile")
