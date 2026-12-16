@@ -1767,6 +1767,14 @@ private fun SettingsScreen(
             Text(if (lockEnabled) "Manage app lock" else "Set app lock")
         }
     }
+    SettingsGroup("Offline description library", "Ready-made descriptions are included in Nivara and work without internet.") {
+        Text("Period start: " + OfflineMessageTemplates.cycle("start"))
+        Text("Period end: " + OfflineMessageTemplates.cycle("end"))
+        Text("Spotting: " + OfflineMessageTemplates.cycle("spotting"))
+        Text("Symptom entries: A short description is added using the symptoms and severity you select.")
+        Text("Daily check-ins: A short summary is added using your mood, energy and sleep entry.")
+        Text("Your own notes are always kept instead of being replaced by a template.")
+    }
     if (showLockDialog) {
         AlertDialog(
             onDismissRequest = {
