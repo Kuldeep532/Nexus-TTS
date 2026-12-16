@@ -366,6 +366,24 @@ private fun NivaraApp() {
                         Screen.CYCLE_GUIDE -> CycleGuideScreen()
                         Screen.JOURNAL -> JournalScreen(
                             entries = wellness,
+                            onAddSentence = { sentence ->
+                                val today = LocalDate.now().toString()
+                                val existing = wellness.firstOrNull { it.date == today }
+                                val updated = if (existing != null) {
+                                    existing.copy(notes = listOf(existing.notes, sentence).filter { it.isNotBlank() }.joinToString("\\n"))
+                                } else {
+                                    WellnessEntry(today, "Not recorded", 3, "", sentence, 0)
+                                }
+                                scope.launch {
+                                    try {
+                                        withContext(Dispatchers.IO) { store.save(updated) }
+                                        refresh()
+                                        notice = "Your sentence has been saved."
+                                    } catch (_: Exception) {
+                                        notice = "Your sentence was not saved. Please try again."
+                                    }
+                                }
+                            },
                             onEdit = { entry -> editingEntry = entry; screen = Screen.JOURNAL_EDIT },
                             onDelete = { entry ->
                                 scope.launch {
@@ -954,30 +972,60 @@ private fun CycleGuideScreen() {
 @Composable
 private fun JournalScreen(
     entries: List<WellnessEntry>,
+    onAddSentence: (String) -> Unit,
     onEdit: (WellnessEntry) -> Unit,
     onDelete: (WellnessEntry) -> Unit
 ) {
+    var showAddDialog by remember { mutableStateOf(false) }
+    var sentence by remember { mutableStateOf("") }
     Section("Private journal", "Your notes stay private on this phone.", isHeading = true) {
-        if (entries.none { it.notes.isNotBlank() }) Text("You have not written any journal notes yet.")
-        entries.filter { it.notes.isNotBlank() }.forEach { entry ->
+        Button(onClick = { sentence = ""; showAddDialog = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("Add Sentence")
+        }
+        if (entries.none { it.notes.isNotBlank() }) Text("Your saved sentences will appear here.")
+        entries.filter { it.notes.isNotBlank() }.sortedByDescending { it.date }.forEach { entry ->
             var confirmDelete by remember(entry.date) { mutableStateOf(false) }
-            Text(formatDate(entry.date), style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold)
+            Text(formatDate(entry.date), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(entry.notes)
-            Button(onClick = { NivaraSoundEffects.playClick();  onEdit(entry) }, modifier = Modifier.fillMaxWidth()) {
-                Text("Edit journal entry for " + formatDate(entry.date))
+            Button(onClick = { onEdit(entry) }, modifier = Modifier.fillMaxWidth()) {
+                Text("Edit entry for " + formatDate(entry.date))
             }
-            TextButton(onClick = { NivaraSoundEffects.playClick();  confirmDelete = true }) { Text("Delete journal entry for " + formatDate(entry.date)) }
+            TextButton(onClick = { confirmDelete = true }) { Text("Delete entry for " + formatDate(entry.date)) }
             if (confirmDelete) AlertDialog(
                 onDismissRequest = { confirmDelete = false },
                 title = { Text("Delete this journal entry?") },
-                text = { Text("This permanently removes the selected journal entry from this phone.") },
+                text = { Text("This removes the selected journal entry from this phone. You cannot undo this.") },
                 confirmButton = {
-                    TextButton(onClick = { NivaraSoundEffects.playClick();  confirmDelete = false; onDelete(entry) }) { Text("Delete entry") }
+                    TextButton(onClick = { confirmDelete = false; onDelete(entry) }) { Text("Delete entry") }
                 },
-                dismissButton = { TextButton(onClick = { NivaraSoundEffects.playClick();  confirmDelete = false }) { Text("Cancel") } }
+                dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } }
             )
         }
+    }
+    if (showAddDialog) {
+        AlertDialog(
+            onDismissRequest = { showAddDialog = false; sentence = "" },
+            title = { Text("Add a sentence") },
+            text = {
+                OutlinedTextField(
+                    value = sentence,
+                    onValueChange = { if (it.length <= 3000) sentence = it },
+                    label = { Text("Write your sentence") },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 4
+                )
+            },
+            confirmButton = {
+                TextButton(enabled = sentence.isNotBlank(), onClick = {
+                    onAddSentence(sentence.trim())
+                    sentence = ""
+                    showAddDialog = false
+                }) { Text("Save sentence") }
+            },
+            dismissButton = {
+                TextButton(onClick = { sentence = ""; showAddDialog = false }) { Text("Cancel") }
+            }
+        )
     }
 }
 
