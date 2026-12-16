@@ -8,8 +8,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.platform.LocalContext
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -143,8 +141,8 @@ fun AboutNivaraScreen() {
             "Record period dates and spotting; track symptoms and daily check-ins; keep a private journal; view cycle calendars and approximate estimates; set local reminders; protect the app with an optional PIN; and create a password-protected backup.")
         LegalBlock("Privacy by design",
             "Nivara works offline. Your wellness records are encrypted and stored on your phone. The app does not require sign-in, cloud sync, AI, advertising or analytics.")
-        LegalBlock("Accessibility",
-            "Nivara is being built with TalkBack and blind and low-vision users in mind. It uses text-labelled controls and written alternatives to visual calendar information. Real-device accessibility testing with blind users is still required before accessibility can be described as fully verified.")
+        LegalBlock("Credits",
+            "Build with Accessibility. Nivara uses clear labels, screen-reader-friendly controls and written alternatives for visual information. Real-device accessibility testing is still required before accessibility can be described as fully verified.")
         LegalBlock("Health information",
             "Nivara is not a medical device and does not provide diagnosis, treatment or contraception advice. Calendar estimates are approximate and should not replace professional healthcare.")
         LegalBlock("Developer",
