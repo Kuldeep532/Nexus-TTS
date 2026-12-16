@@ -1390,6 +1390,7 @@ private fun ProfileSetupScreen(
             },
             modifier = Modifier.fillMaxWidth()
         ) { Text("Load previously saved details") }
+        Text("This reloads details already saved in Nivara. To restore a backup file, open Settings and choose Protected backup.")
         OutlinedTextField(
             value = displayName,
             onValueChange = { if (it.length <= 60) displayName = it },
@@ -1791,7 +1792,7 @@ private fun SettingsScreen(
         }
     }
     val importLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
+        ActivityResultContracts.GetContent()
     ) { uri ->
         if (uri != null) {
             val password = pendingBackupPassword
@@ -1805,8 +1806,14 @@ private fun SettingsScreen(
                     onDataChanged()
                     backupMessage = "Your password-protected backup has been restored to this phone."
                     NivaraSoundEffects.playConfirmation()
-                } catch (_: Exception) {
-                    backupMessage = "The backup was not restored. Check the file and password, then try again."
+                } catch (error: Exception) {
+                    backupMessage = if (error is javax.crypto.AEADBadTagException) {
+                        "That password does not match this backup, or the file may be damaged. Check the password and try again."
+                    } else if (error.message?.contains("supported Nivara backup", ignoreCase = true) == true) {
+                        "This is not a Nivara backup file. Choose a backup previously saved from Nivara."
+                    } else {
+                        "Nivara couldn't open this backup. Choose the saved backup file and check its password."
+                    }
                 } finally {
                     pendingBackupPassword = ""; backupPassword = ""
                 }
@@ -1826,7 +1833,7 @@ private fun SettingsScreen(
                 TextButton(onClick = { NivaraSoundEffects.playClick(); 
                     confirmImport = false
                     pendingBackupPassword = backupPassword
-                    importLauncher.launch(arrayOf("application/octet-stream", "*/*"))
+                    importLauncher.launch("*/*")
                 }) { Text("Choose backup file") }
             },
             dismissButton = {
