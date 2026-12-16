@@ -5,6 +5,15 @@ package com.nexus.nivara.data
  * without a network connection. User-entered notes always take priority.
  */
 object OfflineMessageTemplates {
+    fun withDescription(description: String, personalNotes: String): String {
+        val notes = personalNotes.trim()
+        return when {
+            notes.isBlank() -> description
+            notes.startsWith(description) -> notes
+            else -> "$description\\n\\n$notes"
+        }
+    }
+
     fun cycle(event: String): String = when (event) {
         "start" -> "Period start recorded. This is a personal date entry, not a medical assessment."
         "end" -> "Period end recorded. This is a personal date entry, not a medical assessment."
