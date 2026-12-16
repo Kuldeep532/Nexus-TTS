@@ -1897,7 +1897,7 @@ private fun AppLockScreen(onVerify: (CharArray) -> Boolean) {
             verticalArrangement = Arrangement.Center
         ) {
             Text("Nivara is locked", style = MaterialTheme.typography.headlineMedium,
-                )
+                modifier = Modifier.semantics { heading() })
             Text("Enter your six-digit PIN to open your private wellness information.")
             OutlinedTextField(
                 value = pin, onValueChange = {
