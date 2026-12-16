@@ -1717,7 +1717,6 @@ private fun SettingsScreen(
             ) {
                 DropdownMenuItem(
                     text = { Text("Sound effects: " + if (soundEnabled) "On" else "Off") },
-                    trailingIcon = { Text(if (soundEnabled) "On" else "Off") },
                     onClick = {
                         soundEnabled = !soundEnabled
                         NivaraSoundEffects.setEnabled(context, soundEnabled)
@@ -1725,7 +1724,6 @@ private fun SettingsScreen(
                 )
                 DropdownMenuItem(
                     text = { Text("Touch haptic feedback: " + if (hapticsEnabled) "On" else "Off") },
-                    trailingIcon = { Text(if (hapticsEnabled) "On" else "Off") },
                     onClick = {
                         hapticsEnabled = !hapticsEnabled
                         NivaraSoundEffects.setHapticsEnabled(context, hapticsEnabled)
@@ -1733,7 +1731,6 @@ private fun SettingsScreen(
                 )
                 DropdownMenuItem(
                     text = { Text("Reminder vibration: " + if (vibrationEnabled) "On" else "Off") },
-                    trailingIcon = { Text(if (vibrationEnabled) "On" else "Off") },
                     onClick = {
                         vibrationEnabled = !vibrationEnabled
                         NivaraSoundEffects.setNotificationVibrationEnabled(context, vibrationEnabled)
