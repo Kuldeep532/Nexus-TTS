@@ -117,18 +117,7 @@ private fun NivaraApp() {
     var notice by remember { mutableStateOf("") }
 
     fun updateScheduledPeriodReminder(records: List<CycleRecord>, userProfile: UserProfile?) {
-        if (userProfile?.remindersEnabled != true) {
-            ReminderScheduler.cancel(context)
-            return
-        }
-        val starts = records.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }
-        val predicted = CycleCalculator.forecast(starts, userProfile.usualCycleLength)?.nextPeriodStart
-        val reminderDate = predicted?.minusDays(userProfile.reminderDaysBefore.toLong())
-        if (reminderDate != null && reminderDate.isAfter(LocalDate.now())) {
-            ReminderScheduler.schedule(context, reminderDate, userProfile.reminderHour, userProfile.reminderMinute)
-        } else {
-            ReminderScheduler.cancel(context)
-        }
+        ReminderScheduler.updatePeriodReminder(context, records, userProfile)
     }
 
     fun refresh() {
@@ -1130,6 +1119,31 @@ private fun SettingsScreen(
     var confirmImport by remember { mutableStateOf(false) }
     var soundEnabled by remember { mutableStateOf(NivaraSoundEffects.isEnabled(context)) }
     var notificationTestMessage by remember { mutableStateOf("") }
+    val notificationPreferences = remember {
+        context.getSharedPreferences("nivara_notification_preferences", android.content.Context.MODE_PRIVATE)
+    }
+    var dailyReminderEnabled by remember {
+        mutableStateOf(notificationPreferences.getBoolean("daily_checkin_enabled", false))
+    }
+    var dailyReminderTime by remember {
+        mutableStateOf(notificationPreferences.getString("daily_checkin_time", "9:00 AM") ?: "9:00 AM")
+    }
+    val dailyReminderPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            val selectedTime = when (dailyReminderTime) {
+                "8:00 AM" -> 8 to 0
+                "6:00 PM" -> 18 to 0
+                else -> 9 to 0
+            }
+            dailyReminderEnabled = true
+            ReminderScheduler.scheduleDailyCheckIn(context, true, selectedTime.first, selectedTime.second)
+        } else {
+            dailyReminderEnabled = false
+            notificationPreferences.edit().putBoolean("daily_checkin_enabled", false).apply()
+        }
+    }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -1262,6 +1276,56 @@ private fun SettingsScreen(
             else "Notification sound not installed yet. Add soft_mar_notification.mp3 to app/src/main/res/raw/."
         )
         Text("This setting controls sounds inside Nivara and its private reminder notifications. Android may also let you change notification sound behaviour in phone settings.")
+    }
+    Section("Daily check-in reminder", "An optional, gentle reminder to pause and record a daily check-in. You can turn it off at any time.") {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        ) {
+            Text("Daily reminder", modifier = Modifier.weight(1f))
+            Switch(
+                checked = dailyReminderEnabled,
+                onCheckedChange = { enabled ->
+                    if (enabled) {
+                        if (Build.VERSION.SDK_INT >= 33 &&
+                            ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
+                                != PackageManager.PERMISSION_GRANTED
+                        ) {
+                            dailyReminderPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            val selectedTime = when (dailyReminderTime) {
+                                "8:00 AM" -> 8 to 0
+                                "6:00 PM" -> 18 to 0
+                                else -> 9 to 0
+                            }
+                            dailyReminderEnabled = true
+                            ReminderScheduler.scheduleDailyCheckIn(context, true, selectedTime.first, selectedTime.second)
+                        }
+                    } else {
+                        dailyReminderEnabled = false
+                        ReminderScheduler.scheduleDailyCheckIn(context, false, 9, 0)
+                    }
+                },
+                modifier = Modifier.semantics {
+                    contentDescription = "Daily check-in reminder"
+                    stateDescription = if (dailyReminderEnabled) "On" else "Off"
+                }
+            )
+        }
+        if (dailyReminderEnabled) {
+            Text("Preferred time")
+            ChoiceRow(listOf("8:00 AM", "9:00 AM", "6:00 PM"), dailyReminderTime) { selected ->
+                dailyReminderTime = selected
+                notificationPreferences.edit().putString("daily_checkin_time", selected).apply()
+                val selectedTime = when (selected) {
+                    "8:00 AM" -> 8 to 0
+                    "6:00 PM" -> 18 to 0
+                    else -> 9 to 0
+                }
+                ReminderScheduler.scheduleDailyCheckIn(context, true, selectedTime.first, selectedTime.second)
+            }
+        }
     }
     if (BuildConfig.DEBUG) {
         Section("Testing tools", "These checks are included only in testing builds. They are not part of the public app.") {
