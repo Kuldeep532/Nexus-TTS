@@ -430,7 +430,10 @@ private fun NivaraApp() {
                     }
                 },
                 bottomBar = {
-                    if (profile != null && !loading && !locked && screen != Screen.PROFILE_SETUP) {
+                    if (profile != null && !loading && !locked && screen in setOf(
+                        Screen.HOME, Screen.RECORDS, Screen.SETTINGS, Screen.PROFILE,
+                        Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT, Screen.CONTACT
+                    )) {
                         val recordsSelected = screen == Screen.RECORDS
                         NavigationBar {
                             NavigationBarItem(
