@@ -98,3 +98,33 @@ Additional source URLs:
 - WHO 2025 sexual-violence care training curriculum: https://www.who.int/publications/i/item/9789240100213
 
 The additions focus on under-discussed but decision-relevant details: male-factor and secondary infertility, infertility after cancer treatment, emergency contraception timing and eligibility nuances, HIV PEP time limits, and survivor-centred care. They are educational summaries, not diagnosis or individual treatment instructions. Medical and local legal review is still required before release.
+
+## Next batch — 9 health records and 5 chatbot answers on post-abortion care (2026-12-17)
+
+This batch extends only the existing app datasets. No new dataset, column, code, UI, or workflow was added.
+
+### health_knowledge.csv
+- `post_abortion_heavy_bleeding` — Government of India NHM Comprehensive Abortion Care Provider's Manual; WHO Clinical Practice Handbook.
+- `post_abortion_fever_discharge` — Government of India NHM Comprehensive Abortion Care Provider's Manual.
+- `post_abortion_severe_pain` — WHO Clinical Practice Handbook for Quality Abortion Care.
+- `post_abortion_no_bleeding_mma` — Government of India NHM Comprehensive Abortion Care Trainer's Manual.
+- `post_abortion_ongoing_pregnancy` — WHO Abortion Care Guideline, Recommendation 34.
+- `post_abortion_followup_optional` — WHO Abortion Care Guideline, Recommendation 34.
+- `post_abortion_confidential_care` — WHO Abortion Care Guideline, Recommendation 34, human-rights considerations.
+- `post_abortion_fertility_return` — Government of India NHM Comprehensive Abortion Care Provider's Manual.
+- `post_abortion_contraception_choice` — Government of India NHM Comprehensive Abortion Care Provider's Manual.
+
+### offline_chatbot.csv
+- `abortion_heavy_bleeding` — urgent assessment for heavy or increasing bleeding; NHM Provider's Manual.
+- `abortion_no_bleeding` — contact the provider after no or minimal bleeding following medication abortion; NHM Trainer's Manual.
+- `abortion_aftercare_infection` — fever, foul-smelling discharge and worsening pain need prompt assessment; NHM Provider's Manual.
+- `abortion_followup_optional` — WHO guidance on routine versus optional follow-up.
+- `abortion_contraception_pressure` — voluntary, informed contraceptive choice; NHM Provider's Manual.
+
+### Sources consulted
+- WHO, Clinical Practice Handbook for Quality Abortion Care (2023): https://cdn.who.int/media/docs/default-source/reproductive-health/clinical-practice-handbook-for-quality-abortion-care.pdf
+- WHO, Abortion Care Guideline, Recommendation 34: https://srhr.org/abortioncare/chapter-3/post-abortion-3-5/clinical-services-recommendation-34-follow-up-care-or-additional-services-after-abortion-3-5-1/
+- Government of India, NHM, Comprehensive Abortion Care Provider's Manual (April 2023): https://nhm.gov.in/images/pdf/programmes/maternal-health/guidelines/CAC-Providers-Manual.pdf
+- Government of India, NHM, Comprehensive Abortion Care Trainer's Manual: https://nhm.gov.in/images/pdf/programmes/maternal-health/guidelines/CAC_Trainers_Manual.pdf
+
+The chatbot answers do not prescribe or repeat medication doses. They direct users with warning signs to qualified care. These records are educational and still require clinician and local legal review before public release.
