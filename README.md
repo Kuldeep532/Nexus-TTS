@@ -55,7 +55,7 @@ The master sound switch controls app and reminder sounds. Touch vibration and re
 
 Personal wellness records and the profile are encrypted at rest using AES-GCM. The encryption key is protected by Android Keystore. Android automatic app-data backup is disabled. Health records are not sent to a server.
 
-The optional in-app contact form sends only the message details that the user chooses to submit (such as name, reply email, subject and message) to FormSubmit over an encrypted connection. FormSubmit forwards the message to the developer's support email and states that submissions are retained for 30 days. Do not include health details in contact messages. See the [Privacy Policy](https://nivara-legal.vercel.app/privacy-policy.html).
+The optional in-app contact form sends only the message details that the user chooses to submit (name and message are required; reply email and phone are optional, with a subject) to FormSubmit over an encrypted connection. FormSubmit states that submissions are retained for 30 days. Do not include health details in contact messages. See the [Privacy Policy](https://nivara-legal.vercel.app/privacy-policy.html).
 
 Portable backups use a separate password-based encryption key, allowing restoration on another device. The password is not saved by Nivara and cannot be recovered by the developer. Restoring a backup replaces the records currently stored in the app.
 
@@ -63,7 +63,7 @@ Cycle, ovulation, fertile-window and pregnancy due-date calculations are approxi
 
 ## Accessibility status
 
-The interface includes TalkBack-oriented labels, headings, status announcements, text-first controls and written alternatives to visual calendar information. However, real-device TalkBack testing with blind users has not yet been completed. Accessibility must not be described as fully verified until that manual testing and any resulting fixes are complete.
+The interface includes TalkBack-oriented labels, headings, status announcements, text-first controls and written alternatives to visual calendar information. Real-device TalkBack testing with blind users has not yet been completed. Accessibility must not be described as fully verified until manual testing and any resulting fixes are complete.
 
 The sample testing profile and notification-delivery test are available only in Debug/testing builds. They are not included in the production build. Real-device notification delivery and TalkBack navigation remain part of the manual release checks.
 
@@ -77,40 +77,45 @@ The public website is hosted on Vercel:
 
 Support email: kuldeepky538@gmail.com.
 
-The website is a separate static deployment. Its current content is published from the repository's `docs/` folder. If legal text changes, publish the updated files again.
+The website content is published from the repository's `docs/` folder. The Vercel project is deployed manually from the `main` branch; a GitHub edit alone does not update the live website. After website changes, create a new Production deployment for the `docs` directory.
 
-### Updating the website
-
-The public pages are simple HTML and CSS files in `docs/`:
-
-- `docs/index.html` — About Nivara and contact details.
-- `docs/privacy-policy.html` — Privacy Policy.
-- `docs/terms-and-conditions.html` — Terms and Conditions.
-- `docs/styles.css` — colours, spacing, accessibility and light/dark appearance.
-
-To edit a page from a phone, open the Nivara repository on GitHub, open the required file inside `docs/`, choose Edit, make the wording change and commit it to `main`. The current Vercel project is deployed directly and is not connected to automatic Git deployments, so a GitHub edit alone will not update the live website. After the edit, create a new Production deployment in Vercel using the four files above. You can also simply tell the developer what wording or change you want; the files can be updated and the website republished for you.
-
-
-## Release and signing workflows
+## Signing and build workflows
 
 All GitHub Actions workflows are manual. A push or pull request does not start an Android build, test or release.
 
-1. Add a strong, unique repository Actions secret named `NIVARA_KEYSTORE_PASSWORD`.
-2. Run **Generate Nivara upload signing key** once from the Actions page. Download the `nivara-upload-key` artifact and keep it in a safe place. The workflow creates a password-protected PKCS12 upload key for Kuldeep Kumar Yadav, Independent Android Developer.
-3. Note the signing-key workflow run ID. The release workflow uses that run ID to retrieve the artifact. The artifact expires after seven days.
-4. Add `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` only if you want the release workflow to upload the AAB to Google Play.
-5. Run **Release Nivara APK and publish to Google Play** with the next version code and version name. Google Play upload is disabled unless explicitly confirmed. Production publishing also requires a separate confirmation.
-6. After the upload key has been downloaded and safely backed up elsewhere, delete the temporary key-generation workflow if it is no longer needed. Deleting the workflow file does not delete an existing Actions artifact.
+### Required repository Actions secret
 
-The release workflow creates a signed APK and Android App Bundle (AAB), and attaches the APK to a GitHub Release. Google Play receives the AAB only when publishing is explicitly confirmed. New Play Store apps use Android App Bundles. Enrol in Play App Signing and keep the upload key and passwords backed up securely.
+- `NIVARA_KEYSTORE_PASSWORD` — the password used for the existing PKCS12 signing key. Keep it private; never put it in the repository or share it in chat.
 
-Before any Play upload, complete and review the store listing, public Privacy Policy URL, Data safety answers, content rating, Health Apps declaration and public contact details. Do not select production until those items have been reviewed in Play Console.
+### Existing signing key
 
-## Build and test policy
+The manual **Generate Nivara signing key** workflow creates a PKCS12 file named `nivara.p12`, with alias `nivara`, and uploads it as the `nivara-keystore` artifact. The artifact is retained for seven days. Generate a key only once, download it and keep a secure backup. Do not replace a key already used for a Play upload key.
 
-The **Build Nivara APK** workflow is manual-only and runs a debug APK build, unit tests and a release-source compilation check. Do not run it until the owner has completed the agreed manual review and explicitly chooses to run compilation and tests.
+### One combined testing and production build
 
-No APK build, compile test, unit test, device test or TalkBack test has been run as part of the current release-preparation work.
+Run **Nivara testing APK and production AAB** manually from the GitHub Actions page.
+
+1. Enter the successful signing-key workflow run ID. The existing successful run is `50077683121`; its artifact is available until 24 December 2026.
+2. Enter the version name and a positive version code.
+3. Leave Google Play publishing turned off for a build-only test.
+4. The workflow runs Debug and Release unit tests.
+5. It creates a Debug APK for device testing only. This APK uses the standard Debug key and contains Debug-only testing support.
+6. It creates a signed Release AAB using the existing Nivara key and alias `nivara`. This is the production package intended for Google Play.
+7. It verifies both files and saves two separate artifacts:
+   - `Nivara-testing-APK` — Debug APK, retained for seven days.
+   - `Nivara-production-AAB` — signed production AAB, retained for fourteen days.
+
+The workflow does not create a production APK. Google Play receives only the AAB, and only if publishing is explicitly enabled and the required confirmations and optional service-account secret are supplied.
+
+### Optional Google Play publishing secret
+
+Add `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` only if you later want the same workflow to upload the signed AAB to Google Play. Its value must be the complete service-account JSON provided for Google Play Developer API access. Do not add it for ordinary build and device testing.
+
+Before any Play upload, complete and review the store listing, public Privacy Policy URL, Data safety answers, content rating, Health Apps declaration and public contact details. Do not select the production track until those items have been reviewed in Play Console.
+
+## Build and test status
+
+A previous manual run successfully built a Debug APK, ran unit tests and checked Release source compilation on an earlier commit. The current source changes still require a fresh run of the combined workflow. Real-device installation, reminder delivery, backup/restore and TalkBack testing are also required before declaring the app release-ready.
 
 ## Project contents
 
