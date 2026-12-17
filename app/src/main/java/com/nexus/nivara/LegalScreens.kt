@@ -45,13 +45,17 @@ private fun LegalPage(content: @Composable () -> Unit) {
 
 @Composable
 private fun LegalBlock(title: String, body: String, isHeading: Boolean = false) {
-    Surface(modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface,
-        shape = MaterialTheme.shapes.large, tonalElevation = 1.dp) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium,
-                modifier = if (isHeading) Modifier.semantics { heading() } else Modifier)
-            Text(body, style = MaterialTheme.typography.bodyLarge)
-        }
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = if (isHeading) Modifier.semantics { heading() } else Modifier
+        )
+        Text(body, style = MaterialTheme.typography.bodyLarge)
     }
 }
 
