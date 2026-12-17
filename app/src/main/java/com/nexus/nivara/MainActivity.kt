@@ -490,18 +490,23 @@ private fun NivaraApp() {
                         Screen.HOME -> HomeScreen(
                             profileName = profile?.displayName.orEmpty(),
                             onOpen = { screen = it; notice = "" },
-                            today = wellness.firstOrNull { it.date == LocalDate.now().toString() },
+                            today = wellness.firstOrNull { it.date == LocalDate.now().toString() && it.mood != "Not recorded" },
                             lastPeriod = cycles.firstOrNull { it.event == "start" },
                             pregnancyModeEnabled = profile?.pregnancyModeEnabled == true
                         )
                         Screen.CHECK_IN -> CheckInScreen(
-                            existing = wellness.firstOrNull { it.date == LocalDate.now().toString() },
+                            existing = wellness.firstOrNull { it.date == LocalDate.now().toString() && it.mood != "Not recorded" },
                             saving = saving,
                             onSave = { entry ->
                                 saving = true
                                 scope.launch {
                                     try {
-                                        withContext(Dispatchers.IO) { store.save(entry.copy(notes = buildCheckInDescription(entry))) }
+                                        val existingJournalEntry = wellness.firstOrNull { it.date == entry.date && it.mood == "Not recorded" }
+                                        val savedEntry = if (existingJournalEntry?.notes?.isNotBlank() == true) {
+                                            entry.copy(notes = listOf(existingJournalEntry.notes, entry.notes)
+                                                .filter { it.isNotBlank() }.joinToString("\n\n"))
+                                        } else entry
+                                        withContext(Dispatchers.IO) { store.save(savedEntry) }
                                         context.getSharedPreferences("nivara_notification_preferences", android.content.Context.MODE_PRIVATE)
                                             .edit().putString("daily_checkin_completed_date", LocalDate.now().toString()).apply()
                                         refresh(); notice = "Your check-in is saved."; NivaraSoundEffects.playConfirmation()
@@ -514,7 +519,7 @@ private fun NivaraApp() {
                             saving = true
                             scope.launch {
                                 try {
-                                    withContext(Dispatchers.IO) { store.saveCycle(record.copy(notes = buildCycleDescription(record))) }
+                                    withContext(Dispatchers.IO) { store.saveCycle(record) }
                                     refresh(); notice = "Your period record is saved."; NivaraSoundEffects.playConfirmation()
                                 } catch (_: Exception) { notice = "Your period record was not saved. Please try again." }
                                 finally { saving = false }
@@ -531,7 +536,7 @@ private fun NivaraApp() {
                             saving = true
                             scope.launch {
                                 try {
-                                    withContext(Dispatchers.IO) { store.saveSymptoms(record.copy(notes = buildSymptomDescription(record))) }
+                                    withContext(Dispatchers.IO) { store.saveSymptoms(record) }
                                     refresh(); notice = "Your symptom is saved."; NivaraSoundEffects.playConfirmation()
                                 } catch (_: Exception) { notice = "Your symptom was not saved. Please try again." }
                                 finally { saving = false }
@@ -676,7 +681,7 @@ private fun RecordsScreen(
     onOpen: (Screen) -> Unit
 ) {
     Section("Your records", "A summary of information you have saved.") {
-        Text("Daily check-ins: ${wellness.size}")
+        Text("Daily check-ins: ${wellness.count { it.mood != "Not recorded" }}")
         Text("Journal entries: ${wellness.count { it.notes.isNotBlank() }}")
         Text("Cycle records: ${cycles.size}")
         Text("Symptom records: ${symptoms.size}")
@@ -1596,6 +1601,7 @@ private fun RemindersScreen(
 
 @Composable
 private fun ReportsScreen(wellness: List<WellnessEntry>, cycles: List<CycleRecord>, symptoms: List<SymptomRecord>) {
+    val checkIns = wellness.filter { it.mood != "Not recorded" }
     val starts = cycles.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }
     val cycleLengths = CycleCalculator.cycleIntervals(starts)
     val sortedLengths = cycleLengths.sorted()
@@ -1604,8 +1610,8 @@ private fun ReportsScreen(wellness: List<WellnessEntry>, cycles: List<CycleRecor
         .entries.sortedByDescending { it.value }
 
     Section("Your information", "Your saved health information.", isHeading = true) {
-        Text("Daily check-ins: " + wellness.size)
-        Text("Water servings recorded: " + wellness.sumOf { it.waterServings })
+        Text("Daily check-ins: " + checkIns.size)
+        Text("Water servings recorded: " + checkIns.sumOf { it.waterServings })
         Text("Period start dates: " + starts.size)
         Text("Period end dates: " + cycles.count { it.event == "end" })
         Text("Spotting records: " + cycles.count { it.event == "spotting" })
@@ -2101,12 +2107,13 @@ private fun InsightsScreen(
         .eachCount()
         .entries
         .sortedByDescending { it.value }
-    val averageEnergy = wellness.map { it.energy }.takeIf { it.isNotEmpty() }?.average()
-    val averageSleep = wellness.mapNotNull { it.sleepHours.toDoubleOrNull() }
+    val checkIns = wellness.filter { it.mood != "Not recorded" }
+    val averageEnergy = checkIns.map { it.energy }.takeIf { it.isNotEmpty() }?.average()
+    val averageSleep = checkIns.mapNotNull { it.sleepHours.toDoubleOrNull() }
         .takeIf { it.isNotEmpty() }?.average()
     Section("Your patterns", "A simple summary of the information you have chosen to record. These patterns are not a diagnosis.", isHeading = true) {
         Text("Symptom entries recorded: ${symptoms.size}")
-        Text("Daily check-ins recorded: ${wellness.size}")
+        Text("Daily check-ins recorded: ${checkIns.size}")
         Text(averageEnergy?.let { "Average recorded energy: ${"%.1f".format(Locale.getDefault(), it)} out of 5." }
             ?: "Add a few daily check-ins to see your average energy.")
         Text(averageSleep?.let { "Average recorded sleep: ${"%.1f".format(Locale.getDefault(), it)} hours." }
@@ -2131,6 +2138,7 @@ private fun VisitSummaryScreen(
 ) {
     val context = LocalContext.current
     var message by remember { mutableStateOf("") }
+    val checkIns = wellness.filter { it.mood != "Not recorded" }
     val report = remember(wellness, cycles, symptoms) {
         buildString {
             appendLine("Nivara - Personal Health Visit Summary")
@@ -2149,7 +2157,7 @@ private fun VisitSummaryScreen(
             }
             appendLine()
             appendLine("DAILY CHECK-INS")
-            wellness.sortedByDescending { it.date }.forEach {
+            checkIns.sortedByDescending { it.date }.forEach {
                 appendLine("${it.date}: mood: ${it.mood}; energy: ${it.energy}/5; sleep: ${it.sleepHours}; notes: ${it.notes}")
             }
             appendLine()
@@ -2177,7 +2185,7 @@ private fun VisitSummaryScreen(
         Text("The report is saved only when you choose a location.")
         Text("Cycle records: ${cycles.size}")
         Text("Symptom records: ${symptoms.size}")
-        Text("Daily check-ins: ${wellness.size}")
+        Text("Daily check-ins: ${wellness.count { it.mood != "Not recorded" }}")
         Button(onClick = { saveReport.launch("Nivara-visit-summary.txt") }, modifier = Modifier.fillMaxWidth()) {
             Text("Save visit summary")
         }
