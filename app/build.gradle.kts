@@ -18,10 +18,10 @@ android {
 
     signingConfigs {
         create("release") {
-            storeFile = file(System.getenv("NIVARA_KEYSTORE_FILE") ?: "missing-nivara-upload-key.p12")
+            storeFile = file(System.getenv("NIVARA_KEYSTORE_FILE") ?: "missing-nivara.p12")
             storeType = "PKCS12"
             storePassword = System.getenv("NIVARA_KEYSTORE_PASSWORD") ?: ""
-            keyAlias = System.getenv("NIVARA_KEY_ALIAS") ?: "nivara-upload"
+            keyAlias = System.getenv("NIVARA_KEY_ALIAS") ?: "nivara"
             keyPassword = System.getenv("NIVARA_KEY_PASSWORD") ?: ""
         }
     }
