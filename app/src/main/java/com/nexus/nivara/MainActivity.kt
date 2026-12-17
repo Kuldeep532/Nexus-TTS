@@ -27,8 +27,6 @@ import androidx.fragment.app.FragmentActivity
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
-import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
-import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -114,17 +112,10 @@ private fun showBiometricUnlock(
     onUnavailable: (String) -> Unit
 ) {
     try {
-        // Android 11 and newer support weak biometrics together with device
-        // credentials. Older versions use strong biometrics to avoid an
-        // unsupported authenticator combination.
-        val authenticators = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            BIOMETRIC_WEAK or DEVICE_CREDENTIAL
-        } else {
-            BIOMETRIC_STRONG
-        }
-        val availability = BiometricManager.from(activity).canAuthenticate(authenticators)
+        val authenticator = BIOMETRIC_WEAK
+        val availability = BiometricManager.from(activity).canAuthenticate(authenticator)
         if (availability != BiometricManager.BIOMETRIC_SUCCESS) {
-            onUnavailable("Set up fingerprint, face unlock or a screen lock in your phone settings, then try again.")
+            onUnavailable("Set up fingerprint or face unlock in your phone settings, then try again.")
             return
         }
         val prompt = BiometricPrompt(
@@ -134,31 +125,22 @@ private fun showBiometricUnlock(
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     onSuccess()
                 }
-
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                     if (errorCode != BiometricPrompt.ERROR_USER_CANCELED &&
                         errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON
-                    ) onUnavailable("Authentication was not completed. Please try again.")
+                    ) onUnavailable("Biometric confirmation wasn't completed. Please try again.")
                 }
             }
         )
         val promptInfo = BiometricPrompt.PromptInfo.Builder()
             .setTitle("Unlock Nivara")
-            .setSubtitle(
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
-                    "Use your fingerprint, face unlock or phone screen lock."
-                else "Use your fingerprint to unlock Nivara."
-            )
-            .setAllowedAuthenticators(authenticators)
-            .apply {
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-                    setNegativeButtonText("Cancel")
-                }
-            }
+            .setSubtitle("Use your fingerprint or face unlock.")
+            .setAllowedAuthenticators(authenticator)
+            .setNegativeButtonText("Cancel")
             .build()
         prompt.authenticate(promptInfo)
     } catch (_: Exception) {
-        onUnavailable("Biometric confirmation could not be opened. Your profile can still be saved without app protection.")
+        onUnavailable("Biometric unlock couldn't be opened. Please try again.")
     }
 }
 
@@ -213,14 +195,12 @@ class MainActivity : FragmentActivity() {
 private fun NivaraApp() {
     val context = LocalContext.current
     val lockManager = remember { AppLockManager(context) }
-    var locked by remember { mutableStateOf(lockManager.isEnabled()) }
-    var lockEnabled by remember { mutableStateOf(lockManager.isEnabled()) }
     var biometricEnabled by remember { mutableStateOf(lockManager.isBiometricEnabled()) }
-    var pinEnabled by remember { mutableStateOf(lockManager.hasPin()) }
+    var locked by remember { mutableStateOf(biometricEnabled) }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP && lockManager.isEnabled()) locked = true
+            if (event == Lifecycle.Event.ON_STOP && lockManager.isBiometricEnabled()) locked = true
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
@@ -228,8 +208,8 @@ private fun NivaraApp() {
     val preferences = remember { context.getSharedPreferences("nivara_preferences", android.content.Context.MODE_PRIVATE) }
     val store = remember { EncryptedWellnessStore(context.filesDir.resolve("private_wellness.bin")) }
     val scope = rememberCoroutineScope()
-    var theme by remember { mutableStateOf(preferences.getString("theme", "system") ?: "system") }
-    val dark = when (theme) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
+    var theme by remember { mutableStateOf(if (preferences.getString("theme", "light") == "dark") "dark" else "light") }
+    val dark = theme == "dark"
     var screen by remember { mutableStateOf(Screen.HOME) }
     var profile by remember { mutableStateOf<UserProfile?>(null) }
     var editingEntry by remember { mutableStateOf<WellnessEntry?>(null) }
@@ -364,8 +344,7 @@ private fun NivaraApp() {
         if (!enabled) {
             lockManager.setBiometricEnabled(false)
             biometricEnabled = false
-            lockEnabled = pinEnabled
-            if (!lockEnabled) locked = false
+            locked = false
             notice = "Biometric protection is off."
             return
         }
@@ -376,9 +355,7 @@ private fun NivaraApp() {
         }
         val available = try {
             BiometricManager.from(activity).canAuthenticate(BIOMETRIC_WEAK) == BiometricManager.BIOMETRIC_SUCCESS
-        } catch (_: Exception) {
-            false
-        }
+        } catch (_: Exception) { false }
         if (!available) {
             notice = "Set up fingerprint or face unlock on your phone before turning this on."
             return
@@ -388,8 +365,7 @@ private fun NivaraApp() {
             onSuccess = {
                 lockManager.setBiometricEnabled(true)
                 biometricEnabled = true
-                lockEnabled = true
-                notice = "Biometric protection is on. Nivara will ask for confirmation when you open it."
+                notice = "Biometric protection is on. Nivara will ask you to confirm your identity when you open it."
                 runCatching { NivaraSoundEffects.playConfirmation() }
             },
             onUnavailable = { notice = it }
@@ -409,7 +385,8 @@ private fun NivaraApp() {
                                 Text(
                                     screen.title,
                                     style = MaterialTheme.typography.titleLarge,
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    modifier = Modifier.semantics { heading() }
                                 )
                             },
                             navigationIcon = {
@@ -464,8 +441,8 @@ private fun NivaraApp() {
                 }
             ) { padding ->
                 Column(
-                    Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    Modifier.fillMaxSize().padding(padding).semantics { paneTitle = screen.title }
+                        .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
 
@@ -635,30 +612,10 @@ private fun NivaraApp() {
                             onOpenInfo = { screen = it },
                             theme = theme,
                             onTheme = { theme = it; preferences.edit().putString("theme", it).apply() },
-                            lockEnabled = lockEnabled,
                             biometricEnabled = biometricEnabled,
                             onBiometricToggle = { updateBiometricProtection(it) },
-                            pinEnabled = pinEnabled,
                             store = store,
-                            onDataChanged = { refresh() },
-                            onSetPin = { pin ->
-                                lockManager.setPin(pin)
-                                pinEnabled = true
-                                lockEnabled = true
-                                notice = "Your password is ready as another unlock option."
-                                NivaraSoundEffects.playConfirmation()
-                            },
-                            onDisablePin = { pin ->
-                                val valid = lockManager.verifyPin(pin)
-                                if (valid) {
-                                    lockManager.clearPin()
-                                    pinEnabled = false
-                                    lockEnabled = biometricEnabled
-                                    notice = if (biometricEnabled) "Your password has been removed. Biometric unlock remains on." else "Your app lock has been turned off."
-                                    NivaraSoundEffects.playConfirmation()
-                                }
-                                valid
-                            }
+                            onDataChanged = { refresh() }
                         )
                     }
                     if (notice.isNotBlank()) Text(notice, color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -682,9 +639,7 @@ private fun NivaraApp() {
                 )
             }
             if (locked) {
-                AppLockScreen(
-                    biometricEnabled = biometricEnabled,
-                    pinEnabled = pinEnabled,
+                BiometricUnlockScreen(
                     onBiometric = {
                         val activity = context as? FragmentActivity
                         if (activity == null) notice = "Please reopen Nivara and try again."
@@ -693,14 +648,16 @@ private fun NivaraApp() {
                             onSuccess = { locked = false; notice = "" },
                             onUnavailable = { notice = it }
                         )
-                    },
-                    onVerify = { pin ->
-                        val valid = lockManager.verifyPin(pin)
-                        if (valid) { locked = false; notice = "" }
-                        valid
                     }
                 )
             }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecordsScreen(            }
             }
         }
     }
@@ -1681,20 +1638,12 @@ private fun SettingsScreen(
     onOpenInfo: (Screen) -> Unit,
     theme: String,
     onTheme: (String) -> Unit,
-    lockEnabled: Boolean,
     biometricEnabled: Boolean,
     onBiometricToggle: (Boolean) -> Unit,
-    pinEnabled: Boolean,
     store: EncryptedWellnessStore,
-    onDataChanged: () -> Unit,
-    onSetPin: (CharArray) -> Unit,
-    onDisablePin: (CharArray) -> Boolean
+    onDataChanged: () -> Unit
 ) {
-    var pin by remember { mutableStateOf("") }
-    var confirmation by remember { mutableStateOf("") }
-    var lockMessage by remember { mutableStateOf("") }
-    var showLockDialog by remember { mutableStateOf(false) }
-    var showAppearanceDialog by remember { mutableStateOf(false) }
+    var showReminderDialog by remember { mutableStateOf(false) }
     var showReminderDialog by remember { mutableStateOf(false) }
     var showBackupDialog by remember { mutableStateOf(false) }
     var showPregnancyDialog by remember { mutableStateOf(false) }
@@ -1931,25 +1880,15 @@ private fun SettingsScreen(
         }
     }
     SettingsGroup("Appearance", "Choose how Nivara should look.") {
-        val themeLabel = when (theme) {
-            "light" -> "Light"
-            "dark" -> "Dark"
-            else -> "Device preference"
-        }
+        val themeLabel = if (theme == "dark") "Dark" else "Light"
         ChoiceRow(
-            options = listOf("Device preference", "Light", "Dark"),
+            options = listOf("Light", "Dark"),
             selected = themeLabel,
-            onSelect = { selected ->
-                onTheme(when (selected) {
-                    "Light" -> "light"
-                    "Dark" -> "dark"
-                    else -> "system"
-                })
-            },
+            onSelect = { selected -> onTheme(if (selected == "Dark") "dark" else "light") },
             label = "App appearance"
         )
     }
-    SettingsGroup("App lock", "Choose how you want to protect Nivara.") {
+    SettingsGroup("Biometric protection", "Use fingerprint or face unlock to protect your private information.") {
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1963,98 +1902,11 @@ private fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Switch(
-                checked = biometricEnabled,
-                onCheckedChange = onBiometricToggle
-            )
+            Switch(checked = biometricEnabled, onCheckedChange = onBiometricToggle)
         }
-        OutlinedButton(onClick = { showLockDialog = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (pinEnabled) "Change password" else "Set password")
-        }
-        Text(
-            if (pinEnabled) "A password is also available to unlock Nivara."
-            else "You can use a password as another way to unlock the app."
-        )
+        Text("Your fingerprint and face data stay on your phone. Nivara never sees or stores them.")
     }
 
-    if (showLockDialog) {
-        AlertDialog(
-            onDismissRequest = {
-                showLockDialog = false
-                pin = ""; confirmation = ""; lockMessage = ""
-            },
-            title = { Text("App lock") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (pinEnabled) {
-                        Text("Enter your current password to remove it.")
-                        OutlinedTextField(
-                            value = pin,
-                            onValueChange = { if (it.length <= 64) pin = it },
-                            label = { Text("Current password") },
-                            singleLine = true,
-                            visualTransformation = PasswordVisualTransformation(),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    } else {
-                        Text("Create a password with at least eight characters and confirm it.")
-                        OutlinedTextField(
-                            value = pin,
-                            onValueChange = { if (it.length <= 64) pin = it },
-                            label = { Text("Create password") },
-                            singleLine = true,
-                            visualTransformation = PasswordVisualTransformation(),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        OutlinedTextField(
-                            value = confirmation,
-                            onValueChange = { if (it.length <= 64) confirmation = it },
-                            label = { Text("Confirm password") },
-                            singleLine = true,
-                            visualTransformation = PasswordVisualTransformation(),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                    if (lockMessage.isNotBlank()) {
-                        Text(lockMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                    }
-                    if (!pinEnabled) {
-                        Text("Before setting a password: Nivara cannot reset or recover a forgotten app-lock password because your records stay offline. If you forget it, you can only restore a previously exported backup using that backup password. Biometric or phone screen-lock access is the simpler option.")
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    if (pinEnabled) {
-                        if (pin.isBlank()) lockMessage = "Enter your current password."
-                        else if (onDisablePin(pin.toCharArray())) {
-                            pin = ""; confirmation = ""; lockMessage = ""
-                            showLockDialog = false
-                        } else {
-                            pin = ""; lockMessage = "That password is not correct."
-                        }
-                    } else {
-                        if (pin.length < 8) lockMessage = "Your password must contain at least eight characters."
-                        else if (pin != confirmation) lockMessage = "The two passwords do not match."
-                        else {
-                            onSetPin(pin.toCharArray())
-                            pin = ""; confirmation = ""; lockMessage = ""
-                            showLockDialog = false
-                        }
-                    }
-                }) { Text(if (pinEnabled) "Remove password" else "Set password") }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    showLockDialog = false
-                    pin = ""; confirmation = ""; lockMessage = ""
-                }) { Text("Cancel") }
-            }
-        )
-    }
     SettingsGroup("Daily check-in reminder", "Choose whether Nivara should send a gentle reminder at a time you select.") {
         Text(if (dailyReminderEnabled) "Daily reminder is on. Preferred time: $dailyReminderTime." else "Daily reminder is off.")
         OutlinedButton(onClick = { showReminderDialog = true }, modifier = Modifier.fillMaxWidth()) {
@@ -2332,51 +2184,23 @@ private fun VisitSummaryScreen(
 }
 
 @Composable
-private fun AppLockScreen(
-    biometricEnabled: Boolean,
-    pinEnabled: Boolean,
-    onBiometric: () -> Unit,
-    onVerify: (CharArray) -> Boolean
+private fun BiometricUnlockScreen(
+    onBiometric: () -> Unit
 ) {
-    var pin by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf("") }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             Modifier.fillMaxSize().padding(24.dp),
             verticalArrangement = Arrangement.Center
         ) {
-            Text("Nivara is locked", style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.semantics { heading() })
-            Text("Use fingerprint, face unlock or your phone screen lock to open your private information.")
-            if (biometricEnabled) {
-                Button(onClick = onBiometric, modifier = Modifier.fillMaxWidth()) {
-                    Text("Unlock with fingerprint or screen lock")
-                }
+            Text(
+                "Unlock Nivara",
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.semantics { heading() }
+            )
+            Text("Use your fingerprint or face unlock to continue.")
+            Button(onClick = onBiometric, modifier = Modifier.fillMaxWidth()) {
+                Text("Continue with fingerprint or face")
             }
-            if (pinEnabled) {
-                OutlinedTextField(
-                    value = pin,
-                    onValueChange = {
-                        if (it.length <= 64) { pin = it; message = "" }
-                    },
-                    label = { Text("Password") },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Button(onClick = {
-                    if (pin.isBlank()) message = "Enter your password."
-                    else {
-                        val valid = onVerify(pin.toCharArray())
-                        pin = ""
-                        message = if (valid) "" else "That password is not correct. Please try again."
-                    }
-                }, enabled = pin.length in 8..64, modifier = Modifier.fillMaxWidth()) {
-                    Text("Unlock with password")
-                }
-            }
-            if (message.isNotBlank()) Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
     }
 }
@@ -2519,12 +2343,13 @@ private fun SettingsGroup(
     content: @Composable () -> Unit
 ) {
     var expanded by remember(title) {
-        mutableStateOf(title == "Your profile" || title == "Appearance" || title == "Contact and feedback")
+        mutableStateOf(title == "Your profile" || title == "Appearance" ||
+            title == "Biometric protection" || title == "Contact and feedback")
     }
     Card(
         onClick = { NivaraSoundEffects.playClick(); expanded = !expanded },
         modifier = Modifier.fillMaxWidth().semantics {
-            stateDescription = if (expanded) "Open" else "Closed"
+            stateDescription = if (expanded) "Expanded" else "Collapsed"
         },
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
