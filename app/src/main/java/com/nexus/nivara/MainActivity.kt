@@ -167,19 +167,19 @@ private fun showBiometricEnableConfirmation(
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                     if (errorCode != BiometricPrompt.ERROR_USER_CANCELED &&
                         errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON
-                    ) onUnavailable("We couldn't confirm your fingerprint. Please try again.")
+                    ) onUnavailable("We couldn't confirm your identity. Please try again.")
                 }
             }
         )
         val promptInfo = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("Turn on app protection")
-            .setSubtitle("Touch your fingerprint sensor to confirm.")
+            .setTitle("Turn on biometric protection")
+            .setSubtitle("Confirm with your fingerprint or face.")
             .setAllowedAuthenticators(authenticator)
             .setNegativeButtonText("Cancel")
             .build()
         prompt.authenticate(promptInfo)
     } catch (_: Exception) {
-        onUnavailable("Fingerprint confirmation couldn't be opened. Biometric protection is still off.")
+        onUnavailable("Biometric confirmation couldn't be opened. Biometric protection is still off.")
     }
 }
 
