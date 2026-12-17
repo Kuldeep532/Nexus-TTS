@@ -101,6 +101,22 @@ object OfflineIntelligence {
                 "dizziness" -> normalized.any { it.contains("dizziness") }
                 "constipation" -> normalized.any { it.contains("constipation") }
                 "diarrhea" -> normalized.any { it.contains("diarrhea") }
+                "spotting" -> normalized.any { it.contains("spotting") }
+                "period_clots" -> normalized.any { it.contains("clot") }
+                "vaginal_itching" -> normalized.any { it.contains("itch") }
+                "unusual_discharge" -> normalized.any { it.contains("discharge") }
+                "painful_urination" -> normalized.any { it.contains("urination") || it.contains("urinating") || it.contains("urine burning") }
+                "frequent_urination" -> normalized.any { it.contains("frequent urination") || it.contains("urinating often") }
+                "pelvic_pressure" -> normalized.any { it.contains("pelvic pressure") || it.contains("pelvic heaviness") }
+                "painful_bowel_movement" -> normalized.any { it.contains("painful bowel") || it.contains("painful bowel movement") }
+                "pain_during_sex" -> normalized.any { it.contains("pain during sex") || it.contains("painful sex") }
+                "hot_flushes" -> normalized.any { it.contains("hot flush") || it.contains("hot flash") }
+                "night_sweats" -> normalized.any { it.contains("night sweat") }
+                "low_libido" -> normalized.any { it.contains("low libido") || it.contains("low sex drive") }
+                "swollen_legs" -> normalized.any { it.contains("swollen legs") || it.contains("leg swelling") || it.contains("ankle swelling") }
+                "vision_changes" -> normalized.any { it.contains("vision change") || it.contains("blurred vision") }
+                "fever" -> normalized.any { it == "fever" || it.contains("fever") }
+                "vomiting" -> normalized.any { it.contains("vomit") }
                 else -> false
             }
         }
