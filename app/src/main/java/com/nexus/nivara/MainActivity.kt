@@ -100,7 +100,7 @@ internal data class ProfileTestExample(
 )
 
 private enum class Screen(val title: String) {
-    PROFILE_SETUP("Get started"), PROFILE("Your profile"),
+    PROFILE_SETUP("Get started"), PROFILE("Personal details"),
     HOME("Nivara"), HEALTH_GUIDE("Health guide"), PREGNANCY("Pregnancy support"), RECORDS("Records"), INSIGHTS("Symptom insights"), VISIT_SUMMARY("Doctor visit summary"), CHECK_IN("Daily check-in"),
     CYCLE("Cycle tracking"), SYMPTOMS("Symptoms"), CALENDAR("Cycle calendar"), CYCLE_GUIDE("Cycle guide"), JOURNAL("Journal"),
     REMINDERS("Reminders"), REPORTS("Reports"), SETTINGS("Settings"), JOURNAL_EDIT("Edit journal entry"),
@@ -1345,9 +1345,9 @@ private fun ProfileSetupScreen(
     }
 
     Section(
-        if (firstRun) "Your wellness details" else "Your personal details",
+        if (firstRun) "Your details" else "Personal details",
         if (firstRun) "Add a few details to personalise your cycle calendar and reminders."
-        else "Update the information Nivara uses for your personal cycle estimates and reminders.",
+        else "Change your name, cycle details and reminders.",
         isHeading = true
     ) {
         ProfileTestingFields { example ->
@@ -1361,25 +1361,6 @@ private fun ProfileSetupScreen(
             reminderTime = example.reminderTime
             message = example.message
         }
-        OutlinedButton(
-            onClick = {
-                displayName = existing?.displayName.orEmpty()
-                cycleLength = (existing?.usualCycleLength ?: 28).toString()
-                periodLength = (existing?.usualPeriodLength ?: 5).toString()
-                includeLastPeriod = existing?.lastPeriodStart?.isNotBlank() == true
-                lastPeriodStart = existing?.lastPeriodStart?.takeIf { it.isNotBlank() } ?: LocalDate.now().toString()
-                remindersEnabled = existing?.remindersEnabled ?: false
-                reminderDays = existing?.reminderDaysBefore ?: 3
-                reminderTime = existing?.let { formatReminderTime(it.reminderHour, it.reminderMinute) } ?: "9:00 AM"
-                message = if (existing == null) {
-                    "The form has been reset to its starting values."
-                } else {
-                    "Your previously saved details have been loaded."
-                }
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) { Text(if (existing == null) "Reset form" else "Load previously saved details") }
-        Text("This reloads details already saved in Nivara. To restore a backup file, open Settings and choose Protected backup.")
         OutlinedTextField(
             value = displayName,
             onValueChange = { if (it.length <= 60) displayName = it },
@@ -1487,8 +1468,24 @@ private fun ProfileSetupScreen(
             } else onSave(candidate)
         }
     }, enabled = !saving, modifier = Modifier.fillMaxWidth()) {
-        Text(if (saving) "Saving..." else if (firstRun) "Save profile and continue" else "Save profile")
+        Text(if (saving) "Saving..." else if (firstRun) "Continue" else "Save changes")
     }
+    Spacer(Modifier.height(8.dp))
+    OutlinedButton(
+        onClick = {
+            displayName = existing?.displayName.orEmpty()
+            cycleLength = (existing?.usualCycleLength ?: 28).toString()
+            periodLength = (existing?.usualPeriodLength ?: 5).toString()
+            includeLastPeriod = existing?.lastPeriodStart?.isNotBlank() == true
+            lastPeriodStart = existing?.lastPeriodStart?.takeIf { it.isNotBlank() } ?: LocalDate.now().toString()
+            remindersEnabled = existing?.remindersEnabled ?: false
+            reminderDays = existing?.reminderDaysBefore ?: 3
+            reminderTime = existing?.let { formatReminderTime(it.reminderHour, it.reminderMinute) } ?: "9:00 AM"
+            message = if (existing == null) "The form has been reset." else "Your saved details have been restored."
+        },
+        enabled = !saving,
+        modifier = Modifier.fillMaxWidth()
+    ) { Text(if (existing == null) "Reset form" else "Restore saved details") }
 
 }
 
@@ -1539,7 +1536,7 @@ private fun RemindersScreen(
         else message = "Nivara can't send reminders yet. Allow notifications in your phone settings if you'd like to receive them."
     }
 
-    Section("A reminder for you", "Nivara can gently remind you before your expected date. Your personal details will stay private.", isHeading = true) {
+    Section("Period reminder", "Choose when you would like a reminder before your expected date.", isHeading = true) {
         if (profile.pregnancyModeEnabled) {
             Text("Period reminders are paused while Pregnancy Mode is active. Existing cycle records remain saved. End Pregnancy Mode in Settings when you are ready; reminders will stay off until you turn them on again.")
         } else if (predictedPeriod == null) {
@@ -1590,8 +1587,8 @@ private fun RemindersScreen(
         }
         if (message.isNotBlank()) Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }
-    Section("Privacy and delivery", "Your reminders stay private.") {
-        Text("Your reminder will use a gentle, private message. It won't reveal personal details on your lock screen.")
+    Section("About reminders") {
+        Text("The notification uses a general message. It does not show your period dates or other personal details on your lock screen.")
         Text("Your phone's battery-saving settings may sometimes delay a reminder. Make sure Nivara notifications are allowed if you want to receive them.")
         Text("This date is only an estimate and may change as you add more dates. Reminders pause while Pregnancy Mode is on.")
     }
@@ -1759,7 +1756,7 @@ private fun SettingsScreen(
         )
     }
 
-    SettingsGroup("Your profile", "Update the details used for your cycle estimates and reminders.", isHeading = true) {
+    SettingsGroup("Personal details", "Change your name, cycle details and reminders.", isHeading = true) {
         Text("Name: " + (profile?.displayName ?: "Not set"))
         Text("Usual cycle length: " + (profile?.usualCycleLength?.toString() ?: "Not set") + " days")
         Text("Usual period duration: " + (profile?.usualPeriodLength?.toString() ?: "Not set") + " days")
@@ -1767,7 +1764,7 @@ private fun SettingsScreen(
         if (profile?.lastPeriodStart?.isNotBlank() == true) {
             Text("Last period start: " + formatDate(profile.lastPeriodStart))
         }
-        Button(onClick = onEditProfile, modifier = Modifier.fillMaxWidth()) { Text("Edit your profile") }
+        Button(onClick = onEditProfile, modifier = Modifier.fillMaxWidth()) { Text("Edit personal details") }
     }
     SettingsGroup("Pregnancy support", "Pause period predictions and reminders while pregnancy mode is on. Your saved records stay safe.") {
         Text(if (profile?.pregnancyModeEnabled == true) "Pregnancy mode is on. Period reminders are paused." else "Pregnancy mode is off.")
