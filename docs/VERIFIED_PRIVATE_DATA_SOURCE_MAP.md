@@ -214,3 +214,31 @@ This batch expands the existing gestational-diabetes screening entry in `pregnan
 - WHO, Diabetes fact sheet: https://www.who.int/news-room/fact-sheets/detail/diabetes
 
 The existing `pregnancy_knowledge.csv` screening prompt remains unchanged. Indian screening pathways can vary by programme and clinical context; this educational content does not set diagnostic thresholds, prescribe medication or replace antenatal care. Confirm current local protocols with the treating maternity team.
+
+
+## Next batch — 8 thyroid-health records and 5 chatbot answers (2026-12-17)
+
+This batch expands existing datasets only. It adds pregnancy-related thyroid information and postpartum thyroiditis awareness; no new file or schema was created.
+
+### health_knowledge.csv
+- `preg_thyroid_hormones_pregnancy` — Indian Thyroid Society / FOGSI recommendations: thyroid hormone needs and test results change during pregnancy.
+- `preg_thyroid_symptoms_overlap` — Indian Thyroid Society / FOGSI: symptoms can be nonspecific and overlap with normal pregnancy.
+- `preg_thyroid_history_share` — Indian Thyroid Society / FOGSI: thyroid history and risk factors should be shared with the maternity team.
+- `preg_thyroid_test_interpretation` — Indian Thyroid Society / FOGSI: pregnancy-specific interpretation of thyroid tests.
+- `preg_hypothyroid_monitoring` — Indian Thyroid Society / FOGSI: follow-up testing and clinician-led monitoring.
+- `preg_levothyroxine_do_not_stop` — Indian Thyroid Society / FOGSI: do not self-adjust prescribed thyroid treatment.
+- `preg_hyperthyroid_specialist` — Indian Thyroid Society / FOGSI: pregnancy-specific assessment and management of hyperthyroidism.
+- `postpartum_thyroiditis_awareness` — Indian Thyroid Society / FOGSI: postpartum thyroiditis can occur during the first year after childbirth.
+
+### offline_chatbot.csv
+- `preg_thyroid_diagnosed` — responds to an existing thyroid diagnosis during pregnancy.
+- `preg_thyroid_symptoms` — explains why symptoms alone cannot diagnose thyroid disease.
+- `preg_thyroid_medicine_safety` — discourages unsupervised medicine changes.
+- `preg_thyroid_stop_medicine` — advises against stopping prescribed treatment and directs missed-dose questions to a clinician or pharmacist.
+- `postpartum_thyroid_changes` — explains when postpartum thyroid changes may occur and when to seek assessment.
+
+### Sources consulted
+- Government of India, National Health Mission, *National Guidelines for Screening of Hypothyroidism during Pregnancy* (2014): https://nhm.gov.in/images/pdf/programmes/maternal-health/guidelines/National_Guidelines_for_Screening_of_Hypothyroidism_during_Pregnancy.pdf
+- Indian Thyroid Society and FOGSI, *2019 Recommendations for the Management of Thyroid Dysfunction in Pregnancy*: https://www.indianthyroidsociety.in/assets/img/guidelines/ITS_FOGSI_Recommendations.pdf
+
+The NHM document is an older programme guideline, while the Indian Thyroid Society / FOGSI document provides more detailed clinical recommendations. This batch deliberately avoids publishing fixed TSH cut-offs, medication doses, or self-treatment instructions because interpretation and treatment must be individualized by the treating clinician. The records are educational, not a diagnosis or a substitute for antenatal care.
