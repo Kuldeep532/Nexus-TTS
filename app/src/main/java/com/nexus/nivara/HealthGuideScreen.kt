@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.nexus.nivara.logic.OfflineIntelligence
 
 private data class HealthGuideTopic(
     val question: String,
@@ -82,6 +83,8 @@ private val offlineHealthTopics = listOf(
 fun HealthGuideScreen() {
     var expandedTopic by remember { mutableIntStateOf(-1) }
     val context = LocalContext.current
+    val offlineKnowledge = remember(context) { runCatching { OfflineIntelligence.load(context) }.getOrNull() }
+    val quickGuides = offlineKnowledge?.let { OfflineIntelligence.healthGuides(it) }.orEmpty()
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
@@ -151,6 +154,24 @@ fun HealthGuideScreen() {
                             )
                             Text(topic.whenToSeekHelp)
                         }
+                    }
+                }
+            }
+        }
+
+        Text(
+            "More offline health guidance",
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.semantics { heading() }
+        )
+        if (quickGuides.isEmpty()) {
+            Text("The additional guide is not available right now. The common questions above are still available.")
+        } else {
+            quickGuides.forEachIndexed { index, guide ->
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(guide.title, style = MaterialTheme.typography.titleMedium)
+                        Text(guide.message)
                     }
                 }
             }
