@@ -128,3 +128,29 @@ This batch extends only the existing app datasets. No new dataset, column, code,
 - Government of India, NHM, Comprehensive Abortion Care Trainer's Manual: https://nhm.gov.in/images/pdf/programmes/maternal-health/guidelines/CAC_Trainers_Manual.pdf
 
 The chatbot answers do not prescribe or repeat medication doses. They direct users with warning signs to qualified care. These records are educational and still require clinician and local legal review before public release.
+
+## Next batch — 8 health records and 4 chatbot answers on HPV and cervical health (2026-12-17)
+
+This batch extends existing app datasets only. The general cervical-screening entry already present was retained; these additions cover distinct questions and follow-up situations.
+
+### health_knowledge.csv
+- `hpv_positive_not_cancer` — WHO cervical cancer fact sheet: a positive HPV result is not a cancer diagnosis; persistent high-risk infection needs appropriate follow-up.
+- `hpv_common_not_infidelity` — WHO: HPV is common and often asymptomatic; a positive test cannot establish when or from whom infection was acquired.
+- `hpv_screening_after_vaccine` — WHO: vaccination does not replace cervical screening.
+- `hpv_self_sampling_option` — WHO: validated self-collected HPV samples can be as reliable as provider-collected samples; availability depends on the programme.
+- `cervical_screening_general_age` — WHO: screening from age 30 for the general population; interval and test depend on national guidance.
+- `cervical_screening_hiv_earlier` — WHO: screening from age 25 and every 3–5 years for women living with HIV.
+- `cervical_cancer_symptom_screening` — WHO: unusual bleeding, discharge and persistent pelvic/back pain need assessment even after a recent normal screen.
+- `hpv_vaccine_age_window` — WHO: girls aged 9–14 are the priority group; vaccination does not replace screening.
+
+### offline_chatbot.csv
+- `hpv_positive_meaning` — responds to fear that a positive HPV test means cancer.
+- `hpv_infidelity_fear` — addresses blame and relationship concerns without inferring timing or source of infection.
+- `hpv_self_sample_query` — explains validated self-sampling and cautions against unverified home kits.
+- `cervical_symptoms_after_normal_test` — directs symptomatic users to assessment even after a normal screening result.
+
+### Source
+- WHO, Cervical cancer fact sheet, updated 10 November 2026: https://www.who.int/news-room/fact-sheets/detail/cervical-cancer
+- WHO, Recommendations and good practice statements on screening and treatment to prevent cervical cancer: https://www.ncbi.nlm.nih.gov/books/NBK572318/
+
+These entries are educational, not diagnostic. Screening ages and intervals must be reconciled with India's current national programme and individual clinical history before release. A positive HPV result requires follow-up according to the test and local clinical pathway; chatbot answers must not diagnose cancer.
