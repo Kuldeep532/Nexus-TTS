@@ -4,6 +4,7 @@ import com.nexus.nivara.audio.NivaraSoundEffects
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -28,6 +29,8 @@ import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -78,7 +81,7 @@ fun PrivacyPolicyScreen() {
         LegalBlock("7. Exported backups",
             "You may create a portable, password-protected backup and choose where Android saves it. Nivara encrypts the backup before handing it to the Android file picker. Nivara does not receive the backup file or its password. If you choose a cloud-backed folder or share the file, that storage or sharing provider handles the copy under its own terms. Keep the backup password safe; Nivara cannot recover it.")
         LegalBlock("8. Sharing, feedback and third parties",
-            "Nivara does not send your wellness records to the developer and does not share them with advertisers, data brokers or analytics providers. If you use Contact support in Settings, the name and reply email you provide (if any), subject and message are sent over an encrypted internet connection to FormSubmit, a third-party form-delivery service, which forwards the message to the Nivara support email. FormSubmit states that submissions are retained for 30 days. Do not include period dates, pregnancy details, symptoms or other sensitive health information. If you choose to rate Nivara, the app opens its Google Play listing. Store providers independently handle downloads, ratings and store activity under their own privacy terms. Nivara does not receive your store account or payment details.")
+            "Nivara does not send your wellness records to the developer and does not share them with advertisers, data brokers or analytics providers. If you use Contact support in Settings, your name and message, plus an email address or phone number if you choose to provide one, are sent over an encrypted internet connection to FormSubmit, a third-party form-delivery service, which forwards the message to the Nivara support email. FormSubmit states that submissions are retained for 30 days. Do not include period dates, pregnancy details, symptoms or other sensitive health information. If you choose to rate Nivara, the app opens its Google Play listing. Store providers independently handle downloads, ratings and store activity under their own privacy terms. Nivara does not receive your store account or payment details.")
         LegalBlock("9. Retention and deletion",
             "Your records remain in the app's private storage until you delete them or remove the app. Use Settings, then Delete personal records, to erase the saved profile, check-ins, journal notes, cycle records and symptom records from this phone. This action does not erase backup files that you previously exported, and it does not remove general app preferences. Delete exported copies separately using the storage location where you saved them. Uninstalling the app removes its private app data through Android; an exported backup remains wherever you saved it.")
         LegalBlock("10. Children",
@@ -138,7 +141,7 @@ private fun SocialProfiles() {
         "Snapchat" to "https://www.snapchat.com/add/kuldeep81710688"
     )
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Social profiles", style = MaterialTheme.typography.titleSmall,
+        Text("Social media", style = MaterialTheme.typography.titleSmall,
             )
         profiles.forEach { (label, url) ->
             OutlinedButton(
@@ -156,10 +159,20 @@ private fun SocialProfiles() {
 fun AboutNivaraScreen() {
     val context = LocalContext.current
     LegalPage {
-        LegalBlock("Nivara",
-            "A private women's menstrual and everyday wellness companion, built around the idea that personal health records should remain under the user's control.", isHeading = true)
-        LegalBlock("About Us",
-            "Nivara is an independent project developed by Kuldeep Kumar Yadav. It began with a simple goal: make everyday menstrual and wellness tracking easier while keeping personal records private on the user's own phone.")
+        LegalBlock(
+            "About Nivara",
+            "Nivara is a menstrual and everyday wellness companion that helps you keep track of cycle dates, symptoms and daily wellbeing on your phone.",
+            isHeading = true
+        )
+        LegalBlock(
+            "Your information stays yours",
+            "Your personal records are encrypted and kept on your phone. Fingerprint or face checks are handled by Android. Nivara never sees or saves your biometric data."
+        )
+        LegalBlock(
+            "What you can do",
+            "Record period dates and symptoms, add daily check-ins, keep a journal, view cycle estimates, use Pregnancy Mode, read health information offline and create an encrypted backup."
+        )
+        LegalBlock("More from Nivara", "Visit the website or connect through social media.", isHeading = true)
         OutlinedButton(
             onClick = {
                 runCatching {
@@ -169,93 +182,136 @@ fun AboutNivaraScreen() {
                 }
             },
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Visit Nivara website") }
-        LegalBlock("The story behind Nivara",
-            "Nivara began with an ordinary conversation with a close friend. She wanted a simple way to keep track of period dates and everyday wellbeing, but maintaining separate notes and spreadsheets felt inconvenient. She was also uncomfortable with the idea of placing personal health notes in an online account. That conversation led to a practical question: could a small, straightforward app keep these records organised on the phone, without asking for an account or sending them to a cloud service? Nivara is an independent project shaped by that everyday need. The friend's identity and private details are not shared.")
-        LegalBlock("निवारा की शुरुआत",
-            "निवारा की शुरुआत एक करीबी मित्र के साथ हुई सामान्य बातचीत से हुई। उन्हें मासिक धर्म की तारीख़ों और रोज़मर्रा की सेहत से जुड़ी बातों को व्यवस्थित रखने का आसान तरीका चाहिए था, लेकिन अलग-अलग नोट्स और स्प्रेडशीट संभालना सुविधाजनक नहीं लग रहा था। वे अपनी निजी स्वास्थ्य जानकारी किसी ऑनलाइन खाते में रखने को लेकर भी सहज नहीं थीं। इसी बातचीत से एक व्यावहारिक विचार आया: क्या ऐसा सरल ऐप बनाया जा सकता है जो जानकारी को फ़ोन पर ही व्यवस्थित रखे, खाता बनाने की माँग न करे और उसे किसी क्लाउड सेवा पर न भेजे? निवारा इसी रोज़मर्रा की ज़रूरत से प्रेरित एक स्वतंत्र परियोजना है। मित्र की पहचान और उनकी निजी जानकारी साझा नहीं की जाती।")
-        LegalBlock("What you can do",
-            "Record period dates and spotting; track symptoms and daily check-ins; keep a private journal; view cycle calendars and approximate estimates; optionally pause period predictions and reminders with Pregnancy Mode; view an approximate pregnancy timeline and offline educational information; set local reminders; protect the app with an optional PIN; and create a password-protected backup.")
-        LegalBlock("Privacy by design",
-            "Your wellness records are encrypted and stored on your phone and are not uploaded. An internet connection is used only for optional contact-form submissions. Nivara does not require sign-in, cloud sync, AI, advertising or analytics.")
-        LegalBlock("Accessibility",
-            "Nivara is designed with accessibility in mind, with clear text labels, screen-reader-friendly controls, structured headings and written alternatives for information that might otherwise be shown visually.")
-        LegalBlock("Health information",
-            "Nivara includes general menstrual and pregnancy information bundled inside the app for offline reading. The original summaries are based on public guidance from the World Health Organization, India's National Health Mission Mother and Child Protection Card, NHS pregnancy safety information, and India's Ministry of Health and Family Welfare. They are educational only; they do not assess personal symptoms, confirm pregnancy, diagnose, prescribe treatment or provide contraception advice. Cycle and due-date estimates are approximate and should not replace antenatal care.")
-        LegalBlock("Made by", "Nivara is developed by Kuldeep Kumar Yadav.")
+        ) { Text("Nivara website") }
         SocialProfiles()
-        LegalBlock("App information",
-            "App name: Nivara\nPackage name: com.nexus.nivara\nMinimum Android version: Android 9 (API 28)")
+        LegalBlock("Created by", "Kuldeep Kumar Yadav")
         LegalBlock("Copyright", "© 2026 Kuldeep Kumar Yadav. All rights reserved.")
     }
-
 }
 
-
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ContactSupportScreen() {
-    val context = LocalContext.current
+fun ContactSupportScreen(onDismiss: () -> Unit) {
     var name by remember { mutableStateOf("") }
     var replyEmail by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
     var subject by remember { mutableStateOf("General question") }
     var message by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
 
-    LegalPage {
-        LegalBlock("Contact support", "Send a message without leaving Nivara.", isHeading = true)
-        Text("Ask a question or tell us about a problem. Please do not include private health details.")
-        Text("The first time you send a message, the support email may need confirmation. After that, your messages can be sent normally.")
-        OutlinedTextField(value = name, onValueChange = { name = it },
-            label = { Text("Your name (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        OutlinedTextField(value = replyEmail, onValueChange = { replyEmail = it },
-            label = { Text("Email for a reply (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        OutlinedTextField(value = subject, onValueChange = { subject = it },
-            label = { Text("Subject") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        OutlinedTextField(value = message, onValueChange = { if (it.length <= 5000) message = it },
-            label = { Text("Your message") }, modifier = Modifier.fillMaxWidth(), minLines = 5)
-        if (status.isNotBlank()) Text(status, modifier = Modifier.semantics { androidx.compose.ui.semantics.liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite })
-        Button(onClick = {
-            if (message.isBlank()) status = "Please write a message before sending."
-            else if (!sending) {
-                sending = true
-                status = ""
-                scope.launch {
-                    val sent = withContext(Dispatchers.IO) {
-                        runCatching {
-                            val endpoint = URL("https://formsubmit.co/ajax/kuldeepky538@gmail.com")
-                            val fields = linkedMapOf("name" to name.trim(), "email" to replyEmail.trim(),
-                                "_subject" to ("Nivara: " + subject.trim().ifBlank { "Contact request" }),
-                                "message" to message.trim(), "app" to "Nivara", "package" to context.packageName)
-                            val body = fields.entries.joinToString("&") { (key, value) ->
-                                URLEncoder.encode(key, "UTF-8") + "=" + URLEncoder.encode(value, "UTF-8")
-                            }
-                            val connection = (endpoint.openConnection() as HttpURLConnection).apply {
-                                requestMethod = "POST"; connectTimeout = 15000; readTimeout = 15000; doOutput = true
-                                setRequestProperty("Accept", "application/json")
-                                setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
-                            }
-                            try {
-                                connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-                                val code = connection.responseCode
-                                val response = (if (code in 200..299) connection.inputStream else connection.errorStream)
-                                    ?.bufferedReader()?.use { it.readText() }.orEmpty()
-                                code in 200..299 && response.contains("success", ignoreCase = true)
-                            } finally { connection.disconnect() }
-                        }.getOrDefault(false)
-                    }
-                    sending = false
-                    if (sent) {
-                        NivaraSoundEffects.playConfirmation()
-                        status = "Your message has been sent. Thank you."
-                        name = ""; replyEmail = ""; subject = "General question"; message = ""
-                    } else status = "Your message could not be sent. Check your internet connection and try again."
-                }
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            Modifier.fillMaxWidth().heightIn(max = 640.dp)
+                .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("Contact and feedback", style = MaterialTheme.typography.titleLarge)
+            Text("Share a question, report a problem or send feedback. Please do not include personal health information.")
+            OutlinedTextField(
+                value = name,
+                onValueChange = { if (it.length <= 80) name = it },
+                label = { Text("Name (required)") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+            OutlinedTextField(
+                value = replyEmail,
+                onValueChange = { if (it.length <= 120) replyEmail = it },
+                label = { Text("Email (optional)") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+            OutlinedTextField(
+                value = phone,
+                onValueChange = { if (it.length <= 30) phone = it },
+                label = { Text("Phone number (optional)") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+            OutlinedTextField(
+                value = subject,
+                onValueChange = { if (it.length <= 100) subject = it },
+                label = { Text("Subject") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+            OutlinedTextField(
+                value = message,
+                onValueChange = { if (it.length <= 5000) message = it },
+                label = { Text("Message (required)") },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 4
+            )
+            if (status.isNotBlank()) {
+                Text(status, modifier = Modifier.semantics {
+                    androidx.compose.ui.semantics.liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite
+                })
             }
-        }, enabled = !sending, modifier = Modifier.fillMaxWidth()) {
-            Text(if (sending) "Sending…" else "Send message")
+            Button(
+                onClick = {
+                    when {
+                        name.isBlank() -> status = "Please enter your name."
+                        message.isBlank() -> status = "Please write your message."
+                        !sending -> {
+                            sending = true
+                            status = ""
+                            scope.launch {
+                                val sent = withContext(Dispatchers.IO) {
+                                    runCatching {
+                                        val endpoint = URL("https://formsubmit.co/ajax/kuldeepky538@gmail.com")
+                                        val fields = linkedMapOf(
+                                            "name" to name.trim(),
+                                            "email" to replyEmail.trim(),
+                                            "phone" to phone.trim(),
+                                            "_subject" to ("Nivara: " + subject.trim().ifBlank { "Contact request" }),
+                                            "message" to message.trim(),
+                                            "app" to "Nivara"
+                                        )
+                                        val body = fields.entries.joinToString("&") { (key, value) ->
+                                            URLEncoder.encode(key, "UTF-8") + "=" + URLEncoder.encode(value, "UTF-8")
+                                        }
+                                        val connection = (endpoint.openConnection() as HttpURLConnection).apply {
+                                            requestMethod = "POST"
+                                            connectTimeout = 15000
+                                            readTimeout = 15000
+                                            doOutput = true
+                                            setRequestProperty("Accept", "application/json")
+                                            setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
+                                        }
+                                        try {
+                                            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                                            val code = connection.responseCode
+                                            val response = (if (code in 200..299) connection.inputStream else connection.errorStream)
+                                                ?.bufferedReader()?.use { it.readText() }.orEmpty()
+                                            code in 200..299 && response.contains("success", ignoreCase = true)
+                                        } finally {
+                                            connection.disconnect()
+                                        }
+                                    }.getOrDefault(false)
+                                }
+                                sending = false
+                                if (sent) {
+                                    NivaraSoundEffects.playConfirmation()
+                                    status = "Your message has been sent. Thank you."
+                                    name = ""
+                                    replyEmail = ""
+                                    phone = ""
+                                    subject = "General question"
+                                    message = ""
+                                } else {
+                                    status = "Your message could not be sent. Check your internet connection and try again."
+                                }
+                            }
+                        }
+                    }
+                },
+                enabled = !sending,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (sending) "Sending…" else "Send message")
+            }
         }
-        Text("Support email: kuldeepky538@gmail.com")
     }
 }
