@@ -186,9 +186,15 @@ private fun showBiometricEnableConfirmation(
 }
 
 class MainActivity : FragmentActivity() {
+    // Activity Result permission launchers use registry request codes outside
+    // the legacy 16-bit range. FragmentActivity's check is only for legacy
+    // fragment requests, so leave routing to the Activity Result Registry.
+    override fun validateRequestPermissionsRequestCode(requestCode: Int) {
+        // Intentionally empty.
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        CrashReportManager.install(applicationContext)
         NivaraSoundEffects.initialize(applicationContext)
         setContent { NivaraApp() }
     }
@@ -1508,7 +1514,7 @@ private fun ProfileSetupScreen(
     }, enabled = !saving, modifier = Modifier.fillMaxWidth()) {
         Text(if (saving) "Saving..." else if (firstRun) "Save profile and continue" else "Save profile")
     }
-    CrashReportSection()
+
 }
 
 private fun formatReminderTime(hour: Int, minute: Int): String {
@@ -1617,53 +1623,6 @@ private fun RemindersScreen(
 }
 
 @Composable
-private fun CrashReportSection() {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var hasReport by remember { mutableStateOf(CrashReportManager.hasReport(context)) }
-    var message by remember { mutableStateOf("") }
-    val exportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("text/plain")
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                try {
-                    val report = withContext(Dispatchers.IO) {
-                        CrashReportManager.readReport(context)
-                            ?: error("No recent app problem report is available.")
-                    }
-                    withContext(Dispatchers.IO) {
-                        val output = context.contentResolver.openOutputStream(uri)
-                            ?: error("Choose another place to save the report.")
-                        output.use { it.write(report) }
-                        CrashReportManager.clearReport(context)
-                    }
-                    hasReport = false
-                    message = "The report has been saved. You can attach it to a message to the developer."
-                } catch (_: Exception) {
-                    message = "The report could not be saved. Please choose another location and try again."
-                }
-            }
-        } else {
-            message = "No report was saved."
-        }
-    }
-    SettingsGroup("App support", "If Nivara closes unexpectedly, you can save a private report to help identify the problem.") {
-        Text(if (hasReport) "A recent app problem report is ready to save."
-            else "No recent app problem report is available.")
-        if (message.isNotBlank()) {
-            Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        }
-        OutlinedButton(
-            onClick = { exportLauncher.launch("nivara-app-problem-report.txt") },
-            enabled = hasReport,
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Save app problem report") }
-        Text("The report stays on this phone until you choose to save it. It contains technical details only, not your profile, cycle, symptom or journal entries.")
-    }
-}
-
-@Composable
 private fun ReportsScreen(wellness: List<WellnessEntry>, cycles: List<CycleRecord>, symptoms: List<SymptomRecord>) {
     val starts = cycles.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }
     val cycleLengths = CycleCalculator.cycleIntervals(starts)
@@ -1734,10 +1693,6 @@ private fun SettingsScreen(
     var soundEnabled by remember { mutableStateOf(NivaraSoundEffects.isEnabled(context)) }
     var hapticsEnabled by remember { mutableStateOf(NivaraSoundEffects.isHapticsEnabled(context)) }
     var vibrationEnabled by remember { mutableStateOf(NivaraSoundEffects.isNotificationVibrationEnabled(context)) }
-    var testingRunning by remember { mutableStateOf(false) }
-    var testingProgress by remember { mutableIntStateOf(0) }
-    var testingMessage by remember { mutableStateOf("") }
-    var testingJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val notificationPreferences = remember {
         context.getSharedPreferences("nivara_notification_preferences", android.content.Context.MODE_PRIVATE)
     }
@@ -1759,16 +1714,6 @@ private fun SettingsScreen(
             notificationPreferences.edit().putBoolean("daily_checkin_enabled", false).apply()
         }
     }
-    val notificationPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        testingMessage = if (granted) {
-            "Notifications are allowed. Select Run all tests again."
-        } else {
-            "Notifications are not allowed. Enable them in your phone settings, then try again."
-        }
-    }
-
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream")
     ) { uri ->
@@ -1968,146 +1913,6 @@ private fun SettingsScreen(
                     NivaraSoundEffects.setNotificationVibrationEnabled(context, enabled)
                 }
             )
-        }
-    }
-    if (BuildConfig.DEBUG) {
-        val testStages = listOf(
-            "Period reminder",
-            "Daily check-in reminder",
-            "Pregnancy reminder pause",
-            "Symptom reminder",
-            "Cycle date check",
-            "Protected records and backup",
-            "Final reminder check"
-        )
-        SettingsGroup("Testing mode", "Run a quick check of reminders and saved information.") {
-            Text("Check reminders and saved information in one short test. Keep the app open and allow notifications.")
-            OutlinedButton(
-                onClick = {
-                    if (Build.VERSION.SDK_INT >= 33 &&
-                        ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
-                            != PackageManager.PERMISSION_GRANTED
-                    ) {
-                        notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                        testingMessage = "Allow notifications, then select Run all tests again."
-                    } else if (!testingRunning) {
-                        testingRunning = true
-                        testingProgress = 0
-                        testingMessage = "The test sequence has started."
-                        testingJob = scope.launch {
-                            var allSent = true
-                            try {
-                            testStages.forEachIndexed { index, stage ->
-                                if (index > 0) kotlinx.coroutines.delay(50_000)
-                                if (index == 2) {
-                                    val regularProfile = profile?.copy(remindersEnabled = true, pregnancyModeEnabled = false)
-                                    val pregnancyProfile = profile?.copy(remindersEnabled = true, pregnancyModeEnabled = true)
-                                    if (regularProfile == null ||
-                                        !ReminderScheduler.isPeriodReminderAllowed(regularProfile) ||
-                                        ReminderScheduler.isPeriodReminderAllowed(pregnancyProfile)
-                                    ) {
-                                        allSent = false
-                                        testingMessage = "The pregnancy reminder pause check did not pass. Your saved profile was not changed."
-                                        return@launch
-                                    }
-                                }
-                                if (index == 4) {
-                                    val sampleStarts = (0..5).map { LocalDate.now().minusMonths(it.toLong()) }
-                                    val expectedMonthlyMedian = CycleCalculator.medianCycleLength(sampleStarts)
-                                    val sampleForecast = CycleCalculator.forecast(sampleStarts, 28)
-                                    if (sampleForecast == null || sampleForecast.medianCycleLength != expectedMonthlyMedian) {
-                                        allSent = false
-                                        testingMessage = "The monthly calculation check did not pass. Your saved records were not changed."
-                                        return@launch
-                                    }
-                                }
-                                if (index == 5) {
-                                    val testFile = java.io.File(context.cacheDir, "nivara-self-test-${System.nanoTime()}.bin")
-                                    val restoredFile = java.io.File(context.cacheDir, "nivara-restore-test-${System.nanoTime()}.bin")
-                                    try {
-                                        val testStore = EncryptedWellnessStore(testFile)
-                                        val today = LocalDate.now().toString()
-                                        testStore.saveProfile(UserProfile(
-                                            displayName = "Nivara test",
-                                            usualCycleLength = 28,
-                                            usualPeriodLength = 5,
-                                            pregnancyModeEnabled = true,
-                                            pregnancyStartDate = today
-                                        ))
-                                        testStore.save(WellnessEntry(today, "Okay", 3, "7", "Temporary test note"))
-                                        testStore.saveCycle(CycleRecord(today, "start", "Medium", "Temporary test record"))
-                                        testStore.saveSymptoms(SymptomRecord(today, listOf("Cramps"), "Mild", "Temporary test symptom"))
-                                        val backup = testStore.exportEncryptedBackup("NivaraTest2026".toCharArray())
-                                        val restoredStore = EncryptedWellnessStore(restoredFile)
-                                        restoredStore.importEncryptedBackup(backup, "NivaraTest2026".toCharArray())
-                                        val dataPassed = restoredStore.readProfile()?.pregnancyModeEnabled == true &&
-                                            restoredStore.readAll().size == 1 &&
-                                            restoredStore.readCycles().size == 1 &&
-                                            restoredStore.readSymptoms().size == 1
-                                        if (!dataPassed) {
-                                            allSent = false
-                                            testingMessage = "The private records or backup check did not pass. Your real records were not changed."
-                                            return@launch
-                                        }
-                                    } catch (_: Exception) {
-                                        allSent = false
-                                        testingMessage = "The saved-information check did not finish. Your personal records were not changed."
-                                        return@launch
-                                    } finally {
-                                        testFile.delete()
-                                        java.io.File(testFile.path + ".bak").delete()
-                                        restoredFile.delete()
-                                        java.io.File(restoredFile.path + ".bak").delete()
-                                    }
-                                }
-                                val sent = ReminderScheduler.sendTestNotification(context, stage, 7400 + index)
-                                testingProgress = index + 1
-                                if (!sent) {
-                                    allSent = false
-                                    testingMessage = "A test reminder was not sent. Check that notifications are allowed, then try again."
-                                    return@launch
-                                }
-                            }
-                            val nextDayScheduled = allSent && ReminderScheduler.scheduleNextDayTestReminder(
-                                context,
-                                profile?.reminderHour ?: 9,
-                                profile?.reminderMinute ?: 0
-                            )
-                            testingMessage = if (allSent && nextDayScheduled) {
-                                "All seven test notifications were sent. A next-day timing check is also scheduled for your profile reminder time. The monthly calculation used sample dates only; your saved records were not changed."
-                            } else if (allSent) {
-                                "The seven test reminders were sent, but the next-day check was not scheduled."
-                            } else testingMessage
-                            } finally {
-                                testingRunning = false
-                                testingJob = null
-                            }
-                        }
-                    }
-                },
-                enabled = !testingRunning,
-                modifier = Modifier.fillMaxWidth()
-            ) { Text(if (testingRunning) "Testing in progress" else "Run all tests") }
-            if (testingRunning) {
-                LinearProgressIndicator(
-                    progress = testingProgress / testStages.size.toFloat(),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Text("Notifications sent: $testingProgress of ${testStages.size}.")
-            }
-            if (testingMessage.isNotBlank()) {
-                Text(testingMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            }
-            OutlinedButton(
-                onClick = {
-                    testingJob?.cancel()
-                    testingJob = null
-                    testingRunning = false
-                    testingMessage = "The test sequence was stopped. No saved health records were changed."
-                },
-                enabled = testingRunning,
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("Stop testing") }
         }
     }
     SettingsGroup("Appearance", "Choose how Nivara should look.") {
@@ -2353,7 +2158,7 @@ private fun SettingsScreen(
             }
         )
     }
-    CrashReportSection()
+
     SettingsGroup("Privacy and legal information", "Read how Nivara handles private information and the conditions for using the app.") {
         Button(onClick = { NivaraSoundEffects.playClick();  onOpenInfo(Screen.PRIVACY_POLICY) }, modifier = Modifier.fillMaxWidth()) {
             Text("Read Privacy Policy")
