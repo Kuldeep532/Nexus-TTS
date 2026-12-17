@@ -502,8 +502,9 @@ private fun NivaraApp() {
                                 scope.launch {
                                     try {
                                         val existingJournalEntry = wellness.firstOrNull { it.date == entry.date && it.mood == "Not recorded" }
-                                        val savedEntry = if (existingJournalEntry?.notes?.isNotBlank() == true) {
-                                            entry.copy(notes = listOf(existingJournalEntry.notes, entry.notes)
+                                        val existingJournalNotes = existingJournalEntry?.notes.orEmpty()
+                                        val savedEntry = if (existingJournalNotes.isNotBlank()) {
+                                            entry.copy(notes = listOf(existingJournalNotes, entry.notes)
                                                 .filter { it.isNotBlank() }.joinToString("\n\n"))
                                         } else entry
                                         withContext(Dispatchers.IO) { store.save(savedEntry) }
