@@ -29,7 +29,6 @@ import androidx.biometric.BiometricPrompt
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -48,6 +47,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -221,6 +221,7 @@ private fun NivaraApp() {
     var savingProfile by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf("") }
     var showExitConfirmation by remember { mutableStateOf(false) }
+    var biometricUnlockMessage by remember { mutableStateOf("") }
 
     fun updateScheduledPeriodReminder(records: List<CycleRecord>, userProfile: UserProfile?) {
         ReminderScheduler.updatePeriodReminder(context, records, userProfile)
@@ -640,24 +641,18 @@ private fun NivaraApp() {
             }
             if (locked) {
                 BiometricUnlockScreen(
+                    message = biometricUnlockMessage,
                     onBiometric = {
                         val activity = context as? FragmentActivity
-                        if (activity == null) notice = "Please reopen Nivara and try again."
+                        if (activity == null) biometricUnlockMessage = "Please close and reopen Nivara, then try again."
                         else showBiometricUnlock(
                             activity,
-                            onSuccess = { locked = false; notice = "" },
-                            onUnavailable = { notice = it }
+                            onSuccess = { locked = false; biometricUnlockMessage = ""; notice = "" },
+                            onUnavailable = { biometricUnlockMessage = it }
                         )
                     }
                 )
             }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RecordsScreen(            }
             }
         }
     }
@@ -2185,6 +2180,7 @@ private fun VisitSummaryScreen(
 
 @Composable
 private fun BiometricUnlockScreen(
+    message: String,
     onBiometric: () -> Unit
 ) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -2198,6 +2194,9 @@ private fun BiometricUnlockScreen(
                 modifier = Modifier.semantics { heading() }
             )
             Text("Use your fingerprint or face unlock to continue.")
+            if (message.isNotBlank()) {
+                Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            }
             Button(onClick = onBiometric, modifier = Modifier.fillMaxWidth()) {
                 Text("Continue with fingerprint or face")
             }
