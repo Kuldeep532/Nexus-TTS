@@ -60,7 +60,11 @@ object OfflineIntelligence {
             else -> "late_pregnancy"
         }
         return data.pregnancy.filter { row ->
-            row["stage"] == "all" || row["stage"] == stage || row["stage"] == "0-12" && stage == "first_trimester" ||
+            val range = row["stage"].split("-").mapNotNull { it.toIntOrNull() }
+            row["stage"] == "all" ||
+                row["stage"] == stage ||
+                (range.size == 2 && pregnancyWeek in range[0]..range[1]) ||
+                row["stage"] == "0-12" && stage == "first_trimester" ||
                 row["stage"] == "13-27" && stage == "mid_pregnancy" ||
                 row["stage"] == "28-40" && stage == "late_pregnancy"
         }.mapNotNull { row ->
