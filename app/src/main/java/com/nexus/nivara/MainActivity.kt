@@ -8,6 +8,7 @@ import java.io.InputStream
 import android.os.Build
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
 import android.widget.Toast
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -650,6 +651,13 @@ private fun NivaraApp() {
                             onSuccess = { locked = false; biometricUnlockMessage = ""; notice = "" },
                             onUnavailable = { biometricUnlockMessage = it }
                         )
+                    },
+                    onOpenPhoneSettings = {
+                        runCatching {
+                            context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
+                        }.onFailure {
+                            biometricUnlockMessage = "Phone settings couldn't be opened. Please open Security settings on your phone."
+                        }
                     }
                 )
             }
@@ -2181,7 +2189,8 @@ private fun VisitSummaryScreen(
 @Composable
 private fun BiometricUnlockScreen(
     message: String,
-    onBiometric: () -> Unit
+    onBiometric: () -> Unit,
+    onOpenPhoneSettings: () -> Unit
 ) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -2199,6 +2208,9 @@ private fun BiometricUnlockScreen(
             }
             Button(onClick = onBiometric, modifier = Modifier.fillMaxWidth()) {
                 Text("Continue with fingerprint or face")
+            }
+            OutlinedButton(onClick = onOpenPhoneSettings, modifier = Modifier.fillMaxWidth()) {
+                Text("Open phone security settings")
             }
         }
     }
@@ -2360,7 +2372,7 @@ private fun SettingsGroup(
                 title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
-                modifier = if (isHeading) Modifier.semantics { heading() } else Modifier
+                modifier = Modifier.semantics { heading() }
             )
             if (description.isNotBlank()) {
                 Text(
