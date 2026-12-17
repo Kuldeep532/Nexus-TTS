@@ -78,7 +78,6 @@ fun PregnancyScreen(profile: UserProfile?, onSaveQuestions: (String) -> Unit = {
     var checkedItems by remember { mutableStateOf(setOf<Int>()) }
     var checkedBirthItems by remember { mutableStateOf(setOf<Int>()) }
     var visitQuestions by remember { mutableStateOf("") }
-    var questionsSaved by remember { mutableStateOf(false) }
     val startDate = remember(profile?.pregnancyStartDate) {
         runCatching { LocalDate.parse(profile?.pregnancyStartDate.orEmpty()) }.getOrNull()
     }
@@ -170,18 +169,16 @@ fun PregnancyScreen(profile: UserProfile?, onSaveQuestions: (String) -> Unit = {
         Text("Write down anything you would like to ask your maternity care team. Save it to your private journal when ready.")
         OutlinedTextField(
             value = visitQuestions,
-            onValueChange = { if (it.length <= 2000) { visitQuestions = it; questionsSaved = false } },
+            onValueChange = { if (it.length <= 2000) visitQuestions = it },
             label = { Text("Your questions or notes") },
             placeholder = { Text("For example: Which tests should I discuss at my next visit?") },
             modifier = Modifier.fillMaxWidth(),
             minLines = 4
         )
-        Button(onClick = { onSaveQuestions(visitQuestions.trim()); questionsSaved = true },
+        Button(onClick = { onSaveQuestions(visitQuestions.trim()) },
             enabled = visitQuestions.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
             Text("Save questions to private journal")
         }
-        if (questionsSaved) Text("Your questions have been sent to your private journal.")
-
     }
 }
 
