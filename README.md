@@ -98,12 +98,14 @@ Run **Nivara testing APK and production AAB** manually from the GitHub Actions p
 1. Enter the successful signing-key workflow run ID. The current successful key-generation run is `50077683121`; its original artifact is available until 24 December 2026. The combined build workflow preserves the same key in a new 90-day artifact after it validates the key.
 2. Enter the version name and a positive version code.
 3. Leave Google Play publishing turned off for a build-only test.
-4. The workflow runs Debug and Release unit tests.
-5. It creates a Debug APK for device testing only. This APK uses the standard Debug key and contains Debug-only testing support.
-6. It creates a signed Release AAB using the existing Nivara key and alias `nivara`. This is the production package intended for Google Play.
-7. It verifies both files and saves two separate artifacts:
+4. The workflow always runs Debug and Release unit tests.
+5. Optionally enable `run_instrumented_tests` to run the encrypted-storage and backup/restore tests on an Android emulator. This uses additional GitHub Actions time, so it is off by default.
+6. It creates a Debug APK for device testing only. This APK uses the standard Debug key and contains Debug-only testing support.
+7. It creates a signed Release AAB using the existing Nivara key and alias `nivara`. This is the production package intended for Google Play.
+8. It verifies both files and saves two separate artifacts:
    - `Nivara-testing-APK` — Debug APK, retained for seven days.
    - `Nivara-production-AAB` — signed production AAB, retained for fourteen days.
+   - `nivara-keystore` — the same validated signing key, retained for ninety days and reusable by the next build run ID.
 
 The workflow does not create a production APK. Google Play receives only the AAB, and only if publishing is explicitly enabled and the required confirmations and optional service-account secret are supplied.
 
