@@ -609,7 +609,7 @@ private fun NivaraApp() {
                             RemindersScreen(cycles, currentProfile, onProfileChange = { persistProfile(it) })
                         }
                         Screen.REPORTS -> ReportsScreen(wellness, cycles, symptoms)
-                        Screen.INSIGHTS -> InsightsScreen(wellness, symptoms)
+                        Screen.INSIGHTS -> InsightsScreen(wellness, cycles, symptoms)
                         Screen.VISIT_SUMMARY -> VisitSummaryScreen(wellness, cycles, symptoms)
                         Screen.PRIVACY_POLICY -> PrivacyPolicyScreen()
                         Screen.TERMS_AND_CONDITIONS -> TermsAndConditionsScreen()
@@ -2101,8 +2101,17 @@ private fun SettingsScreen(
 @Composable
 private fun InsightsScreen(
     wellness: List<WellnessEntry>,
+    cycles: List<CycleRecord>,
     symptoms: List<SymptomRecord>
 ) {
+    val context = LocalContext.current
+    val offlineData = remember(context) { runCatching { OfflineIntelligence.load(context) }.getOrNull() }
+    val cycleInsights = offlineData?.let { OfflineIntelligence.cycleInsights(it, cycles) }.orEmpty()
+    val symptomInsights = offlineData?.let { data ->
+        symptoms.take(3).flatMap { record ->
+            OfflineIntelligence.symptomGuidance(data, record.symptoms, record.severity)
+        }.distinctBy { it.title }.take(6)
+    }.orEmpty()
     val symptomCounts = symptoms.flatMap { it.symptoms }
         .groupingBy { it }
         .eachCount()
@@ -2126,6 +2135,28 @@ private fun InsightsScreen(
         } else {
             symptomCounts.take(8).forEach { item ->
                 Text("${item.key}: ${item.value} entries")
+            }
+        }
+    }
+    Section("Offline cycle insights", "These observations are calculated on your phone from the dates you saved. They are estimates, not medical advice.") {
+        if (offlineData == null) {
+            Text("Your offline guide could not be opened. Your saved records are unchanged.")
+        } else if (cycleInsights.isEmpty()) {
+            Text("Add period start dates to build a personal cycle summary.")
+        } else {
+            cycleInsights.forEach { insight ->
+                Text(insight.title, style = MaterialTheme.typography.titleSmall)
+                Text(insight.message)
+            }
+        }
+    }
+    Section("Guidance for recent symptoms", "General information only. Nivara cannot identify the cause of a symptom.") {
+        if (symptomInsights.isEmpty()) {
+            Text("As you record symptoms, relevant general guidance will appear here. Severe or worrying symptoms should be discussed with a health professional.")
+        } else {
+            symptomInsights.forEach { insight ->
+                Text(insight.title, style = MaterialTheme.typography.titleSmall)
+                Text(insight.message)
             }
         }
     }
