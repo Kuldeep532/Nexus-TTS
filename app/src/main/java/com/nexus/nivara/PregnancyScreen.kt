@@ -26,6 +26,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import com.nexus.nivara.logic.OfflineIntelligence
 import com.nexus.nivara.data.UserProfile
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -78,6 +80,8 @@ fun PregnancyScreen(profile: UserProfile?, onSaveQuestions: (String) -> Unit = {
     var checkedItems by remember { mutableStateOf(setOf<Int>()) }
     var checkedBirthItems by remember { mutableStateOf(setOf<Int>()) }
     var visitQuestions by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val offlineKnowledge = remember(context) { runCatching { OfflineIntelligence.load(context) }.getOrNull() }
     val startDate = remember(profile?.pregnancyStartDate) {
         runCatching { LocalDate.parse(profile?.pregnancyStartDate.orEmpty()) }.getOrNull()
     }
@@ -108,6 +112,19 @@ fun PregnancyScreen(profile: UserProfile?, onSaveQuestions: (String) -> Unit = {
                     Text(trimester)
                     Text("Estimated due date: $dueDate")
                     Text("This is a calendar estimate based on the date entered, not a medical assessment. Your clinician may revise it.")
+                    val pregnancyWeek = weeks + 1
+                    val weeklyGuidance = offlineKnowledge?.let {
+                        OfflineIntelligence.pregnancyGuides(it, pregnancyWeek)
+                    }.orEmpty()
+                    if (weeklyGuidance.isNotEmpty()) {
+                        Text("Offline guidance for this stage", style = MaterialTheme.typography.titleMedium)
+                        weeklyGuidance.forEach { guide ->
+                            Text(guide.title, style = MaterialTheme.typography.titleSmall)
+                            Text(guide.message)
+                        }
+                    } else if (offlineKnowledge == null) {
+                        Text("The built-in pregnancy guide is temporarily unavailable. Your saved information is unchanged.")
+                    }
                     if (today.isAfter(dueDate)) {
                         Text("The estimated date has passed. Contact your maternity care team for individual guidance.")
                         Text("Pregnancy Mode stays active until you end it manually. Period reminders will not restart automatically.")
