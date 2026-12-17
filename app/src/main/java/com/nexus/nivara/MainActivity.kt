@@ -502,6 +502,8 @@ private fun NivaraApp() {
                                 scope.launch {
                                     try {
                                         withContext(Dispatchers.IO) { store.save(entry.copy(notes = buildCheckInDescription(entry))) }
+                                        context.getSharedPreferences("nivara_notification_preferences", android.content.Context.MODE_PRIVATE)
+                                            .edit().putString("daily_checkin_completed_date", LocalDate.now().toString()).apply()
                                         refresh(); notice = "Your check-in is saved."; NivaraSoundEffects.playConfirmation()
                                     } catch (_: Exception) { notice = "Your check-in was not saved. Please try again." }
                                     finally { saving = false }
@@ -2069,6 +2071,8 @@ private fun SettingsScreen(
                             try {
                                 withContext(Dispatchers.IO) { store.clearAll() }
                                 ReminderScheduler.cancel(context)
+                                context.getSharedPreferences("nivara_notification_preferences", android.content.Context.MODE_PRIVATE)
+                                    .edit().remove("daily_checkin_completed_date").apply()
                                 context.getSharedPreferences("nivara_reminder_preferences", android.content.Context.MODE_PRIVATE)
                                     .edit().putBoolean("period_reminder_enabled", false).apply()
                                 onDataChanged()
