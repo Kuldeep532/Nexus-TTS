@@ -102,7 +102,7 @@ internal data class ProfileTestExample(
 private enum class Screen(val title: String) {
     PROFILE_SETUP("Get started"), PROFILE("Your profile"),
     HOME("Nivara"), HEALTH_GUIDE("Health guide"), PREGNANCY("Pregnancy support"), RECORDS("Records"), INSIGHTS("Symptom insights"), VISIT_SUMMARY("Doctor visit summary"), CHECK_IN("Daily check-in"),
-    CYCLE("Cycle tracking"), SYMPTOMS("Symptoms"), CALENDAR("Cycle calendar"), CYCLE_GUIDE("Cycle guide"), JOURNAL("Private journal"),
+    CYCLE("Cycle tracking"), SYMPTOMS("Symptoms"), CALENDAR("Cycle calendar"), CYCLE_GUIDE("Cycle guide"), JOURNAL("Journal"),
     REMINDERS("Reminders"), REPORTS("Reports"), SETTINGS("Settings"), JOURNAL_EDIT("Edit journal entry"),
     PRIVACY_POLICY("Privacy Policy"), TERMS_AND_CONDITIONS("Terms and Conditions"), ABOUT("About Us")
 }
@@ -481,7 +481,7 @@ private fun NivaraApp() {
                                 try {
                                     withContext(Dispatchers.IO) { store.save(updated) }
                                     refresh()
-                                    notice = "Your questions have been saved in your private journal."
+                                    notice = "Your questions have been saved in Journal."
                                 } catch (_: Exception) {
                                     notice = "Your questions could not be saved. Please try again."
                                 }
