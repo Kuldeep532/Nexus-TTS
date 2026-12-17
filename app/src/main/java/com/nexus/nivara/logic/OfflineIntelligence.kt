@@ -87,7 +87,8 @@ object OfflineIntelligence {
                 "between_period_bleeding" -> normalized.any { it.contains("bleeding between") }
                 "missed_period" -> normalized.any { it.contains("missed period") }
                 "fever_with_pelvic_pain" -> normalized.any { it.contains("fever") } && normalized.any { it.contains("pelvic pain") }
-                "blood_loss_warning" -> normalized.any { it.contains("dizziness") || it.contains("faint") }
+                "blood_loss_warning" -> normalized.any { it.contains("faint") } ||
+                    (normalized.any { it.contains("heavy bleeding") } && normalized.any { it.contains("dizziness") })
                 else -> false
             }
         }
