@@ -83,37 +83,37 @@ The website content is published from the repository's `docs/` folder. The Verce
 
 All GitHub Actions workflows are manual. A push or pull request does not start an Android build, test or release.
 
-### Required repository Actions secret
+### Required repository Actions secrets
 
-- `NIVARA_KEYSTORE_PASSWORD` — the password used for the existing PKCS12 signing key. Keep it private; never put it in the repository or share it in chat.
+- `NIVARA_KEYSTORE_BASE64` — Base64 text of the existing `nivara.p12` signing key.
+- `NIVARA_KEYSTORE_PASSWORD` — password for the existing PKCS12 signing key.
 
-### Existing signing key
+Keep both secrets private. The workflow restores the key only on its temporary runner, validates alias `nivara`, uses it to sign release files, and removes the temporary signing file at the end. No signing-key artifact or previous workflow run ID is needed. Do not generate a replacement key; updates must keep using the original signing key.
 
-The manual **Generate Nivara signing key** workflow creates a PKCS12 file named `nivara.p12`, with alias `nivara`, and uploads it as the `nivara-keystore` artifact for up to 90 days. Generate a key only once, download it and keep a secure backup. Do not replace a key already used for a Play upload key. The combined build workflow also copies the same validated key into its own `nivara-keystore` artifact for 90 days, so the latest successful build run can be used as the key source for the next build.
+### Three build choices
 
-### One combined testing and production build
+Run **Nivara Android Build** manually from GitHub Actions:
 
-Run **Nivara testing APK and production AAB** manually from the GitHub Actions page.
+1. **Debug APK** — creates a Debug APK for phone testing. It includes Debug-only testing support and does not need the production signing key.
+2. **Production APK + AAB** — runs Debug and Release unit tests, then creates and verifies both signed release files using the existing Nivara key.
+3. **Compile and Upload** — creates the signed Production APK and AAB, then uploads the AAB to the selected store.
 
-1. Enter the successful signing-key workflow run ID. The current successful key-generation run is `50077683121`; its original artifact is available until 24 December 2026. The combined build workflow preserves the same key in a new 90-day artifact after it validates the key.
-2. Enter the version name and a positive version code.
-3. Leave Google Play publishing turned off for a build-only test.
-4. The workflow always runs Debug and Release unit tests.
-5. Optionally enable `run_instrumented_tests` to run the encrypted-storage and backup/restore tests on an Android emulator. This uses additional GitHub Actions time, so it is off by default.
-6. It creates a Debug APK for device testing only. This APK uses the standard Debug key and contains Debug-only testing support.
-7. It creates a signed Release AAB using the existing Nivara key and alias `nivara`. This is the production package intended for Google Play.
-8. It verifies both files and saves two separate artifacts:
-   - `Nivara-testing-APK` — Debug APK, retained for seven days.
-   - `Nivara-production-AAB` — signed production AAB, retained for fourteen days.
-   - `nivara-keystore` — the same validated signing key, retained for ninety days and reusable by the next build run ID.
+Enter a version name and a positive version code. Increase the version code for every new store release. Emulator tests are optional and use additional GitHub Actions time, so they remain off by default.
 
-The workflow does not create a production APK. Google Play receives only the AAB, and only if publishing is explicitly enabled and the required confirmations and optional service-account secret are supplied.
+Build files are saved as temporary downloadable GitHub artifacts:
+- `Nivara-Debug-APK` — retained for 7 days.
+- `Nivara-Production-APK` — retained for 14 days.
+- `Nivara-Production-AAB` — retained for 14 days.
 
-### Optional Google Play publishing secret
+These are app build downloads, not signing-key storage. They expire automatically and can be recreated by running the manual workflow again.
 
-Add `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` only if you later want the same workflow to upload the signed AAB to Google Play. Its value must be the complete service-account JSON provided for Google Play Developer API access. Do not add it for ordinary build and device testing.
+### Store upload setup
 
-Before any Play upload, complete and review the store listing, public Privacy Policy URL, Data safety answers, content rating, Health Apps declaration and public contact details. Do not select the production track until those items have been reviewed in Play Console.
+**Google Play Store:** add `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` to repository Actions secrets and configure the service account with the required Play Console access. The workflow uploads the AAB to the selected track (internal, alpha, beta or production). Before uploading, complete the store listing, public Privacy Policy, Data safety, content rating, Health Apps declaration and required contact details. Production-track upload requires confirmation.
+
+**Indus Appstore:** add `INDUS_APP_STORE_API_TOKEN` to repository Actions secrets. Indus automated uploads are for updates after the app's first release has already been approved and published there; the first submission and listing must be completed manually in the Indus Developer Dashboard. The workflow then uploads the signed AAB using the same Nivara signing key.
+
+The two store credentials are only needed for the corresponding upload choice. They are not needed for Debug APK or Production APK + AAB builds.
 
 ## Build and test status
 
