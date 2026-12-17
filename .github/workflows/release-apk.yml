@@ -95,6 +95,7 @@ jobs:
         run: |
           test -s signing-input/nivara.p12
           test -n "$STORE_PASSWORD"
+          keytool -list -keystore signing-input/nivara.p12 -storetype PKCS12 -storepass "$STORE_PASSWORD" -alias nivara
           case "$VERSION_CODE" in ''|*[!0-9]*) echo "Version code must be a positive number."; exit 1;; esac
           if [ "$VERSION_CODE" -lt 1 ] || [ -z "$VERSION_NAME" ]; then
             echo "Enter a valid version code and version name."
