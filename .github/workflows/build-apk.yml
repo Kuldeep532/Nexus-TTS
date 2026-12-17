@@ -22,6 +22,11 @@ on:
         required: true
         default: false
         type: boolean
+      run_instrumented_tests:
+        description: Run encrypted-storage and backup tests on an Android emulator
+        required: true
+        default: false
+        type: boolean
       track:
         description: Google Play track (used only when publishing is enabled)
         required: true
@@ -132,6 +137,17 @@ jobs:
 
       - name: Run debug and release unit tests
         run: gradle --no-daemon :app:testDebugUnitTest :app:testReleaseUnitTest
+
+      - name: Run encrypted-storage and backup tests on an Android emulator
+        if: inputs.run_instrumented_tests == true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: "Pixel 2"
+          disable-animations: true
+          script: gradle --no-daemon :app:connectedDebugAndroidTest
 
       - name: Build testing APK and signed production AAB
         env:
