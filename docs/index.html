@@ -1,27 +1,123 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="About Nivara, a privacy-first offline menstrual and wellness companion."><title>About Us | Nivara</title><link rel="stylesheet" href="styles.css"></head><body><a class="skip-link" href="#main-content">Skip to main content</a><main id="main-content" tabindex="-1"><header><p class="muted">NIVARA</p><h1>About Us</h1><p class="muted">A private women's menstrual and everyday wellness companion.</p><nav><a href="privacy-policy.html">Privacy Policy</a><a href="terms-and-conditions.html">Terms and Conditions</a><a href="mailto:kuldeepky538@gmail.com">Email support</a></nav><button class="theme-toggle" type="button" id="theme-toggle" aria-pressed="false">Use dark theme</button></header>
-<section><h2>Our purpose</h2><p>Nivara is built around a simple idea: personal health records should remain under the user's control. Personal wellness records stay on the phone. The app does not require an account, cloud sync, AI, advertising or analytics. You can contact Nivara support by email if you need help.</p></section>
-<section><h2>The story behind Nivara</h2><p>Nivara began with an ordinary conversation with a close friend. She wanted a simple way to keep track of period dates and everyday wellbeing, but maintaining separate notes and spreadsheets felt inconvenient. She was also uncomfortable with the idea of placing personal health notes in an online account. That conversation led to a practical question: could a small, straightforward app keep these records organised on the phone, without asking for an account or sending them to a cloud service? Nivara is an independent project shaped by that everyday need. The friend's identity and private details are not shared.</p><h2 lang="hi">निवारा की शुरुआत</h2><p lang="hi">निवारा की शुरुआत एक करीबी मित्र के साथ हुई सामान्य बातचीत से हुई। उन्हें मासिक धर्म की तारीख़ों और रोज़मर्रा की सेहत से जुड़ी बातों को व्यवस्थित रखने का आसान तरीका चाहिए था, लेकिन अलग-अलग नोट्स और स्प्रेडशीट संभालना सुविधाजनक नहीं लग रहा था। वे अपनी निजी स्वास्थ्य जानकारी किसी ऑनलाइन खाते में रखने को लेकर भी सहज नहीं थीं। इसी बातचीत से एक व्यावहारिक विचार आया: क्या ऐसा सरल ऐप बनाया जा सकता है जो जानकारी को फ़ोन पर ही व्यवस्थित रखे, खाता बनाने की माँग न करे और उसे किसी क्लाउड सेवा पर न भेजे? निवारा इसी रोज़मर्रा की ज़रूरत से प्रेरित एक स्वतंत्र परियोजना है। मित्र की पहचान और उनकी निजी जानकारी साझा नहीं की जाती।</p></section>
-<section><h2>Features</h2><p class="plain-item">Period and spotting records</p><p class="plain-item">Symptom and daily wellness tracking</p><p class="plain-item">Private journal and cycle calendar</p><p class="plain-item">Approximate calendar estimates and local reminders</p><p class="plain-item">Optional Pregnancy Mode with an estimated timeline, antenatal visit checklist and offline pregnancy safety guide</p><p class="plain-item">Optional fingerprint or face protection, plus encrypted backup and restore</p></section>
-<section><h2>Health information</h2><p>Nivara includes original offline summaries based on public guidance from the World Health Organization, India's National Health Mission Mother and Child Protection Card, and NHS pregnancy safety information. It is not a medical device and does not confirm pregnancy, diagnose, prescribe treatment or provide contraception advice. Calendar estimates are approximate and should not replace professional healthcare.</p></section>
-<section><h2>Accessibility</h2><p>Nivara is designed with accessibility in mind, including clear text labels, screen-reader-friendly controls, structured headings and written alternatives for information that might otherwise be shown visually.</p></section>
-<section><h2>Developer</h2><p>Developed by Kuldeep Kumar Yadav, Independent Professional Android Developer. Nivara is an independently developed personal project.</p><p>Location: Sarvamangalanagar, Durpa, Korba, Chhattisgarh, India.</p><p>Copyright © 2026 Kuldeep Kumar Yadav. All rights reserved.</p></section>
-<section><h2>Contact and support</h2><p>For questions, suggestions or support, email <a href="mailto:kuldeepky538@gmail.com?subject=Nivara%20support">kuldeepky538@gmail.com</a>.</p><p><a href="https://www.instagram.com/_kuldeep_kumar_yadav">Contact on Instagram</a></p></section><section><h2>Social profiles</h2><p class="plain-item"><a href="https://www.instagram.com/_kuldeep_kumar_yadav">Instagram</a></p><p class="plain-item"><a href="https://www.facebook.com/share/1AHw1AevM5/">Facebook</a></p><p class="plain-item"><a href="https://x.com/kuldeep8577">X</a></p><p class="plain-item"><a href="https://www.linkedin.com/in/kuldeep-kumar-yadav-36042421b">LinkedIn</a></p><p class="plain-item"><a href="https://discord.gg/zm9UHNwu">Discord</a></p><p class="plain-item"><a href="https://www.snapchat.com/add/kuldeep81710688">Snapchat</a></p></section>
-<footer><p>© 2026 Kuldeep Kumar Yadav. All rights reserved.</p><p><a href="mailto:kuldeepky538@gmail.com">Support email</a></p><p><a href="privacy-policy.html">Privacy Policy</a> · <a href="terms-and-conditions.html">Terms and Conditions</a></p></footer></main><script>
-(function () {
-  var root = document.documentElement, button = document.getElementById("theme-toggle"), saved = null;
-  try { saved = localStorage.getItem("nivara-theme"); } catch (_) {}
-  function systemTheme() { return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; }
-  var theme = saved === "dark" || saved === "light" ? saved : systemTheme();
-  function applyTheme(next) {
-    theme = next; root.setAttribute("data-theme", theme);
-    if (button) { button.setAttribute("aria-pressed", String(theme === "dark")); button.textContent = theme === "dark" ? "Use light theme" : "Use dark theme"; }
-    try { localStorage.setItem("nivara-theme", theme); } catch (_) {}
-  }
-  applyTheme(theme);
-  if (button) button.addEventListener("click", function () { applyTheme(theme === "dark" ? "light" : "dark"); });
-  if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function (event) {
-    var preference = null; try { preference = localStorage.getItem("nivara-theme"); } catch (_) {}
-    if (preference !== "dark" && preference !== "light") applyTheme(event.matches ? "dark" : "light");
-  });
-})();
-</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="About Nivara, a privacy-first menstrual and everyday wellness companion.">
+  <title>About Nivara</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <main id="main-content" tabindex="-1">
+    <header>
+      <p class="muted">NIVARA</p>
+      <h1>About Nivara</h1>
+      <p class="muted">A private menstrual and everyday wellness companion.</p>
+      <nav aria-label="Main navigation">
+        <a href="privacy-policy.html">Privacy Policy</a>
+        <a href="terms-and-conditions.html">Terms and Conditions</a>
+        <a href="mailto:kuldeepky538@gmail.com">Email support</a>
+      </nav>
+      <button class="theme-toggle" type="button" id="theme-toggle" aria-pressed="false">Use dark theme</button>
+    </header>
+
+    <section aria-labelledby="purpose">
+      <h2 id="purpose">Our purpose</h2>
+      <p>Nivara helps people organise menstrual dates and everyday wellness notes while keeping personal records encrypted on their own phone. It does not require an account and does not upload cycle, pregnancy, symptom, journal or profile records to a Nivara server.</p>
+      <p>The app contains no advertising, analytics or AI features. An internet connection is used when you choose to send a support message. That message is delivered through FormSubmit, an external form-delivery service. Please do not include private health information in support messages.</p>
+    </section>
+
+    <section aria-labelledby="story">
+      <h2 id="story">The story behind Nivara</h2>
+      <p>Nivara began with an ordinary conversation with a close friend. She wanted a simple way to keep track of period dates and everyday wellbeing, but maintaining separate notes and spreadsheets felt inconvenient. She was also uncomfortable with the idea of placing personal health notes in an online account. That conversation led to a practical question: could a small, straightforward app keep these records organised on the phone, without asking for an account or sending them to a cloud service? Nivara is an independent project shaped by that everyday need. The friend's identity and private details are not shared.</p>
+      <h2 lang="hi">निवारा की शुरुआत</h2>
+      <p lang="hi">निवारा की शुरुआत एक करीबी मित्र के साथ हुई सामान्य बातचीत से हुई। उन्हें मासिक धर्म की तारीख़ों और रोज़मर्रा की सेहत से जुड़ी बातों को व्यवस्थित रखने का आसान तरीका चाहिए था, लेकिन अलग-अलग नोट्स और स्प्रेडशीट संभालना सुविधाजनक नहीं लग रहा था। वे अपनी निजी स्वास्थ्य जानकारी किसी ऑनलाइन खाते में रखने को लेकर भी सहज नहीं थीं। इसी बातचीत से एक व्यावहारिक विचार आया: क्या ऐसा सरल ऐप बनाया जा सकता है जो जानकारी को फ़ोन पर ही व्यवस्थित रखे, खाता बनाने की माँग न करे और उसे किसी क्लाउड सेवा पर न भेजे? निवारा इसी रोज़मर्रा की ज़रूरत से प्रेरित एक स्वतंत्र परियोजना है। मित्र की पहचान और उनकी निजी जानकारी साझा नहीं की जाती।</p>
+    </section>
+
+    <section aria-labelledby="features">
+      <h2 id="features">Features</h2>
+      <ul>
+        <li>Period and spotting records</li>
+        <li>Symptom and daily wellness tracking</li>
+        <li>Private journal and cycle calendar</li>
+        <li>Approximate calendar estimates and local reminders</li>
+        <li>Optional Pregnancy Mode with an estimated timeline, antenatal visit checklist and offline pregnancy information</li>
+        <li>Optional fingerprint or face protection, plus encrypted backup and restore</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="health">
+      <h2 id="health">Health information</h2>
+      <p>Nivara includes original offline summaries informed by public guidance from the World Health Organization, India's National Health Mission Mother and Child Protection Card, and NHS pregnancy safety information. It is not a medical device and does not confirm pregnancy, diagnose a condition, prescribe treatment or provide contraception advice. Calendar estimates are approximate and should never replace professional healthcare.</p>
+    </section>
+
+    <section aria-labelledby="accessibility">
+      <h2 id="accessibility">Accessibility</h2>
+      <p>Nivara is developed with TalkBack and clear navigation in mind. The app uses labelled controls, structured headings and written alternatives for information that might otherwise be presented visually. Accessibility still requires manual testing on real devices and Android versions; we do not claim that every screen-reader interaction has been fully verified. If you encounter an accessibility barrier, please tell us through the support email.</p>
+    </section>
+
+    <section aria-labelledby="developer">
+      <h2 id="developer">Developer</h2>
+      <p>Developed by Kuldeep Kumar Yadav, Independent Professional Android Developer. Nivara is an independently developed personal project.</p>
+      <p>Based in India.</p>
+      <p>Copyright © 2026 Kuldeep Kumar Yadav. All rights reserved.</p>
+    </section>
+
+    <section aria-labelledby="contact">
+      <h2 id="contact">Contact and support</h2>
+      <p>For questions, suggestions or support, email <a href="mailto:kuldeepky538@gmail.com?subject=Nivara%20support">kuldeepky538@gmail.com</a>.</p>
+    </section>
+
+    <section aria-labelledby="social">
+      <h2 id="social">Social profiles</h2>
+      <ul>
+        <li><a href="https://www.instagram.com/_kuldeep_kumar_yadav">Instagram</a></li>
+        <li><a href="https://www.facebook.com/share/1AHw1AevM5/">Facebook</a></li>
+        <li><a href="https://x.com/kuldeep8577">X</a></li>
+        <li><a href="https://www.linkedin.com/in/kuldeep-kumar-yadav-36042421b">LinkedIn</a></li>
+        <li><a href="https://discord.gg/zm9UHNwu">Discord</a></li>
+        <li><a href="https://www.snapchat.com/add/kuldeep81710688">Snapchat</a></li>
+      </ul>
+    </section>
+
+    <footer>
+      <p>© 2026 Kuldeep Kumar Yadav. All rights reserved.</p>
+      <p><a href="mailto:kuldeepky538@gmail.com">Support email</a></p>
+      <p><a href="privacy-policy.html">Privacy Policy</a> · <a href="terms-and-conditions.html">Terms and Conditions</a></p>
+    </footer>
+  </main>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var button = document.getElementById("theme-toggle");
+      var saved = null;
+      try { saved = localStorage.getItem("nivara-theme"); } catch (_) {}
+      function systemTheme() {
+        return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+      var theme = saved === "dark" || saved === "light" ? saved : systemTheme();
+      function applyTheme(next) {
+        theme = next;
+        root.setAttribute("data-theme", theme);
+        if (button) {
+          button.setAttribute("aria-pressed", String(theme === "dark"));
+          button.textContent = theme === "dark" ? "Use light theme" : "Use dark theme";
+        }
+        try { localStorage.setItem("nivara-theme", theme); } catch (_) {}
+      }
+      applyTheme(theme);
+      if (button) button.addEventListener("click", function () {
+        applyTheme(theme === "dark" ? "light" : "dark");
+      });
+      if (window.matchMedia) {
+        window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function (event) {
+          var preference = null;
+          try { preference = localStorage.getItem("nivara-theme"); } catch (_) {}
+          if (preference !== "dark" && preference !== "light") applyTheme(event.matches ? "dark" : "light");
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
