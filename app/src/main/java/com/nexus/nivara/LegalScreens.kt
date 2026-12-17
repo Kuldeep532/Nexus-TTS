@@ -141,8 +141,6 @@ private fun SocialProfiles() {
         "Snapchat" to "https://www.snapchat.com/add/kuldeep81710688"
     )
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Social media", style = MaterialTheme.typography.titleSmall,
-            )
         profiles.forEach { (label, url) ->
             OutlinedButton(
                 onClick = {
@@ -161,16 +159,8 @@ fun AboutNivaraScreen() {
     LegalPage {
         LegalBlock(
             "About Nivara",
-            "Nivara is a menstrual and everyday wellness companion that helps you keep track of cycle dates, symptoms and daily wellbeing on your phone.",
+            "Nivara is a menstrual and everyday wellness companion for recording cycle dates, symptoms and daily wellbeing. It includes cycle estimates, Pregnancy Mode, an offline health guide, a journal and encrypted backups. Your records stay encrypted on your phone. Fingerprint or face checks are handled by Android; Nivara never sees or saves your biometric data. The app is designed with clear labels and screen-reader-friendly controls.",
             isHeading = true
-        )
-        LegalBlock(
-            "Your information stays yours",
-            "Your personal records are encrypted and kept on your phone. Fingerprint or face checks are handled by Android. Nivara never sees or saves your biometric data."
-        )
-        LegalBlock(
-            "What you can do",
-            "Record period dates and symptoms, add daily check-ins, keep a journal, view cycle estimates, use Pregnancy Mode, read health information offline and create an encrypted backup."
         )
         LegalBlock("More from Nivara", "Visit the website or connect through social media.", isHeading = true)
         OutlinedButton(
@@ -184,8 +174,8 @@ fun AboutNivaraScreen() {
             modifier = Modifier.fillMaxWidth()
         ) { Text("Nivara website") }
         SocialProfiles()
-        LegalBlock("Created by", "Kuldeep Kumar Yadav")
-        LegalBlock("Copyright", "© 2026 Kuldeep Kumar Yadav. All rights reserved.")
+        Text("Developed by Kuldeep Kumar Yadav", style = MaterialTheme.typography.bodyMedium)
+        Text("© 2026 Kuldeep Kumar Yadav. All rights reserved.", style = MaterialTheme.typography.bodySmall)
     }
 }
 
