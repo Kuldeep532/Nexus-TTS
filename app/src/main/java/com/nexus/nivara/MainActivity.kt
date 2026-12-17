@@ -186,13 +186,6 @@ private fun showBiometricEnableConfirmation(
 }
 
 class MainActivity : FragmentActivity() {
-    // Activity Result permission launchers use registry request codes outside
-    // the legacy 16-bit range. FragmentActivity's check is only for legacy
-    // fragment requests, so leave routing to the Activity Result Registry.
-    override fun validateRequestPermissionsRequestCode(requestCode: Int) {
-        // Intentionally empty.
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         NivaraSoundEffects.initialize(applicationContext)
