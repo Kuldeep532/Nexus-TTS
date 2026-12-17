@@ -18,6 +18,7 @@ import com.nexus.nivara.reminders.ReminderScheduler
 import com.nexus.nivara.audio.NivaraSoundEffects
 import com.nexus.nivara.security.AppLockManager
 import com.nexus.nivara.logic.CycleCalculator
+import com.nexus.nivara.logic.OfflineIntelligence
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
