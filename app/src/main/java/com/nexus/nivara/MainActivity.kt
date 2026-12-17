@@ -493,8 +493,8 @@ private fun NivaraApp() {
                             val today = LocalDate.now().toString()
                             val existing = wellness.firstOrNull { it.date == today }
                             val updated = (existing ?: WellnessEntry(today, "Not recorded", 3, "", "", 0)).copy(
-                                notes = listOf(existing?.notes.orEmpty(), "Questions for maternity visit:\\n$questions")
-                                    .filter { it.isNotBlank() }.joinToString("\\n\\n")
+                                notes = listOf(existing?.notes.orEmpty(), "Questions for maternity visit:\n$questions")
+                                    .filter { it.isNotBlank() }.joinToString("\n\n")
                             )
                             scope.launch {
                                 try {
