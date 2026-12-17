@@ -1,4 +1,4 @@
-name: Release Nivara APK and publish to Google Play
+name: Build Nivara production files and optionally publish to Google Play
 
 on:
   workflow_dispatch:
@@ -14,7 +14,7 @@ on:
         default: "1"
         type: string
       keystore_run_id:
-        description: Actions run ID that generated the Nivara upload key
+        description: Actions run ID that generated the Nivara signing key
         required: true
         type: string
       track:
@@ -49,7 +49,7 @@ permissions:
 
 jobs:
   release:
-    name: Build signed APK and Android App Bundle
+    name: Build and verify the signed production variant
     runs-on: ubuntu-latest
     steps:
       - name: Get project files
@@ -76,7 +76,7 @@ jobs:
       - name: Download the selected signing key
         uses: actions/download-artifact@v4
         with:
-          name: nivara-upload-key
+          name: nivara-keystore
           path: signing-input
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
@@ -93,7 +93,7 @@ jobs:
           CONFIRM_PRODUCTION: ${{ inputs.confirm_production }}
           PLAY_SERVICE_ACCOUNT: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
-          test -s signing-input/nivara-upload-key.p12
+          test -s signing-input/nivara.p12
           test -n "$STORE_PASSWORD"
           case "$VERSION_CODE" in ''|*[!0-9]*) echo "Version code must be a positive number."; exit 1;; esac
           if [ "$VERSION_CODE" -lt 1 ] || [ -z "$VERSION_NAME" ]; then
@@ -113,17 +113,25 @@ jobs:
             exit 1
           fi
 
+      - name: Run release unit tests
+        run: gradle --no-daemon :app:testReleaseUnitTest
+
       - name: Build signed APK and App Bundle
         env:
-          NIVARA_KEYSTORE_FILE: ${{ github.workspace }}/signing-input/nivara-upload-key.p12
+          NIVARA_KEYSTORE_FILE: ${{ github.workspace }}/signing-input/nivara.p12
           NIVARA_KEYSTORE_PASSWORD: ${{ secrets.NIVARA_KEYSTORE_PASSWORD }}
-          NIVARA_KEY_ALIAS: nivara-upload
+          NIVARA_KEY_ALIAS: nivara
           NIVARA_KEY_PASSWORD: ${{ secrets.NIVARA_KEYSTORE_PASSWORD }}
         run: |
           gradle --no-daemon \
             -PVERSION_CODE="${{ inputs.version_code }}" \
             -PVERSION_NAME="${{ inputs.version_name }}" \
             :app:assembleRelease :app:bundleRelease
+
+      - name: Verify APK and App Bundle signatures
+        run: |
+          apksigner verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
+          jarsigner -verify -strict app/build/outputs/bundle/release/app-release.aab
 
       - name: Save signed APK and App Bundle
         uses: actions/upload-artifact@v4
