@@ -634,6 +634,7 @@ private fun NivaraApp() {
                             onTheme = { theme = it; preferences.edit().putString("theme", it).apply() },
                             lockEnabled = lockEnabled,
                             biometricEnabled = biometricEnabled,
+                            onBiometricToggle = { updateBiometricProtection(it) },
                             pinEnabled = pinEnabled,
                             store = store,
                             onDataChanged = { refresh() },
@@ -1450,7 +1451,7 @@ private fun ProfileSetupScreen(
             DatePickerField("Last period start date", lastPeriodStart) { lastPeriodStart = it }
         }
     }
-    Section("Gentle reminders", "Would you like a little reminder before your expected date? You can choose when it arrives.") {
+    Section("Reminders", "Choose whether and when you would like a reminder.") {
         OutlinedButton(
             onClick = { NivaraSoundEffects.playClick();  remindersEnabled = !remindersEnabled },
             modifier = Modifier.fillMaxWidth()
@@ -1474,26 +1475,22 @@ private fun ProfileSetupScreen(
             }
         }
     }
-    Section("Your privacy and app protection", "Your personal information stays on this phone.") {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-        ) {
-            Text("Fingerprint protection", modifier = Modifier.weight(1f))
-            Switch(
-                checked = biometricEnabled,
-                onCheckedChange = onBiometricToggle,
-                enabled = !saving
-            )
+    if (firstRun) {
+        Section("App protection", "You can turn this on now or change it later in Settings.") {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+            ) {
+                Text("Fingerprint or face unlock", modifier = Modifier.weight(1f))
+                Switch(
+                    checked = biometricEnabled,
+                    onCheckedChange = onBiometricToggle,
+                    enabled = !saving
+                )
+            }
+            Text("Your biometric information stays on your phone. Nivara never receives or stores it.")
         }
-        Text(
-            if (biometricEnabled) "Fingerprint protection is on. Nivara will ask you to confirm when you open the app."
-            else "Fingerprint protection is off. Turn it on if you would like an extra layer of privacy."
-        )
-        Text("Your fingerprint or face data stays with your phone. Nivara never sees or saves it.")
-        Text("You can change this choice whenever you edit your profile.")
-        Text("Dates are estimates and may not match your actual cycle. For personal medical advice, speak with a healthcare professional.")
     }
     if (message.isNotBlank()) Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     Button(onClick = { runCatching { NivaraSoundEffects.playClick() }
@@ -1683,6 +1680,7 @@ private fun SettingsScreen(
     onTheme: (String) -> Unit,
     lockEnabled: Boolean,
     biometricEnabled: Boolean,
+    onBiometricToggle: (Boolean) -> Unit,
     pinEnabled: Boolean,
     store: EncryptedWellnessStore,
     onDataChanged: () -> Unit,
@@ -1949,23 +1947,32 @@ private fun SettingsScreen(
             label = "App appearance"
         )
     }
-    SettingsGroup("App lock", "Use fingerprint, face unlock or your phone screen lock. A password is optional.") {
+    SettingsGroup("App lock", "Choose how you want to protect Nivara.") {
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
         ) {
-            Text("Biometric protection", modifier = Modifier.weight(1f))
-            Text(if (biometricEnabled) "On" else "Off")
-        }
-        Text("You can change biometric protection while editing your profile.")
-        OutlinedButton(onClick = onEditProfile, modifier = Modifier.fillMaxWidth()) {
-            Text("Edit profile and privacy")
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("Fingerprint or face unlock")
+                Text(
+                    if (biometricEnabled) "On" else "Off",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Switch(
+                checked = biometricEnabled,
+                onCheckedChange = onBiometricToggle
+            )
         }
         OutlinedButton(onClick = { showLockDialog = true }, modifier = Modifier.fillMaxWidth()) {
             Text(if (pinEnabled) "Change password" else "Set password")
         }
-        Text(if (pinEnabled) "A password is available as another way to unlock Nivara." else "You can add a password if you want another unlock option.")
+        Text(
+            if (pinEnabled) "A password is also available to unlock Nivara."
+            else "You can use a password as another way to unlock the app."
+        )
     }
 
     if (showLockDialog) {
@@ -2167,7 +2174,7 @@ private fun SettingsScreen(
         )
     }
 
-    SettingsGroup("Privacy and legal information", "Read how Nivara handles private information and the conditions for using the app.") {
+    SettingsGroup("Privacy, legal and support", "Privacy details, app terms and ways to contact us.") {
         Button(onClick = { NivaraSoundEffects.playClick();  onOpenInfo(Screen.PRIVACY_POLICY) }, modifier = Modifier.fillMaxWidth()) {
             Text("Read Privacy Policy")
         }
@@ -2176,6 +2183,9 @@ private fun SettingsScreen(
         }
         OutlinedButton(onClick = { NivaraSoundEffects.playClick();  onOpenInfo(Screen.ABOUT) }, modifier = Modifier.fillMaxWidth()) {
             Text("About Nivara")
+        }
+        OutlinedButton(onClick = { NivaraSoundEffects.playClick(); onOpenInfo(Screen.ABOUT) }, modifier = Modifier.fillMaxWidth()) {
+            Text("Contact support")
         }
     }
     SettingsGroup("Delete personal records", "Permanently remove your saved health information.") {
