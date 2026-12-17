@@ -280,7 +280,7 @@ private fun NivaraApp() {
                 // Complete the profile flow as soon as the encrypted save is verified.
                 // Optional reminder setup must never keep a saved profile on the setup screen.
                 screen = if (isFirstSetup) Screen.HOME else Screen.SETTINGS
-                notice = if (isFirstSetup) "Your profile is ready. Welcome to Nivara."
+                notice = if (isFirstSetup) "Your details are saved. Welcome to Nivara."
                     else "Your changes have been saved."
                 runCatching {
                     val reminderPreferences = context.getSharedPreferences(
@@ -304,7 +304,7 @@ private fun NivaraApp() {
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                notice = "We couldn't save your profile. Please try again. Your existing information has been kept."
+                notice = "We couldn't save your details. Please try again. Your saved information has been kept."
             } finally {
                 savingProfile = false
             }
@@ -1339,7 +1339,7 @@ private fun ProfileSetupScreen(
         val candidate = pendingProfile
         if (candidate != null) {
             onSave(if (granted) candidate else candidate.copy(remindersEnabled = false))
-            message = if (granted) "" else "Your profile is saved. You can enable notifications later in your phone settings."
+            message = if (granted) "" else "Your details are saved. You can enable notifications later in your phone settings."
             pendingProfile = null
         }
     }
