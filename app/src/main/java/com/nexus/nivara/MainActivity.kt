@@ -1520,7 +1520,7 @@ private fun RemindersScreen(
     val scheduleReminder: () -> Unit = {
         val reminderDate = predictedPeriod?.minusDays(daysBefore.toLong())
         if (reminderDate == null) {
-            message = "Add the date your last period started in Your Profile or Cycle Tracking, and then you can set a reminder."
+            message = "Add the date your last period started in Personal details or Cycle Tracking, and then you can set a reminder."
         } else if (!reminderDate.isAfter(LocalDate.now())) {
             message = "That reminder date has passed. Update your dates to choose a new one."
         } else {
@@ -1587,7 +1587,7 @@ private fun RemindersScreen(
         }
         if (message.isNotBlank()) Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }
-    Section("About reminders") {
+    Section("About reminders", "A few details about when notifications appear.") {
         Text("The notification uses a general message. It does not show your period dates or other personal details on your lock screen.")
         Text("Your phone's battery-saving settings may sometimes delay a reminder. Make sure Nivara notifications are allowed if you want to receive them.")
         Text("This date is only an estimate and may change as you add more dates. Reminders pause while Pregnancy Mode is on.")
@@ -1806,7 +1806,7 @@ private fun SettingsScreen(
                 TextButton(onClick = {
                     val current = profile
                     if (current == null) {
-                        pregnancyMessage = "Set up your profile before enabling pregnancy mode."
+                        pregnancyMessage = "Add your details before turning on Pregnancy Mode."
                     } else if (current.pregnancyModeEnabled) {
                         onProfileUpdate(current.copy(
                             pregnancyModeEnabled = false,
@@ -2355,7 +2355,7 @@ private fun SettingsGroup(
     content: @Composable () -> Unit
 ) {
     var expanded by remember(title) {
-        mutableStateOf(title == "Your profile" || title == "Appearance" ||
+        mutableStateOf(title == "Personal details" || title == "Appearance" ||
             title == "Biometric protection" || title == "Contact and feedback")
     }
     Card(
