@@ -21,6 +21,7 @@ import androidx.core.content.ContextCompat
 import android.content.pm.PackageManager
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.concurrent.atomic.AtomicInteger
 
 object ReminderScheduler {
     private const val CHANNEL_SOUND_VIBRATE_ID = "nivara_private_reminders_sound_v3"
@@ -29,6 +30,7 @@ object ReminderScheduler {
     private const val CHANNEL_SILENT_NO_VIBRATE_ID = "nivara_private_reminders_silent_no_vibrate_v3"
     private const val REQUEST_CODE = 7314
     private const val DAILY_REQUEST_CODE = 7315
+    private val TEST_NOTIFICATION_ID = AtomicInteger(74000)
 
     fun scheduleDailyCheckIn(context: Context, enabled: Boolean, hour: Int, minute: Int) {
         val preferences = context.getSharedPreferences("nivara_notification_preferences", Context.MODE_PRIVATE)
@@ -282,7 +284,7 @@ object ReminderScheduler {
             .build()
         try {
             val notificationId = if (testNotification) {
-                if (dailyCheckIn) 74002 else 74001
+                TEST_NOTIFICATION_ID.incrementAndGet()
             } else if (dailyCheckIn) DAILY_REQUEST_CODE else REQUEST_CODE
             NotificationManagerCompat.from(context).notify(notificationId, notification)
             if (!testNotification) recordDelivery(context)
