@@ -1689,11 +1689,12 @@ private fun SettingsScreen(
     }
 
     var testNotificationMessage by remember { mutableStateOf("") }
+    var pendingTestDailyCheckIn by remember { mutableStateOf(false) }
     val testNotificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
-            testNotificationMessage = if (ReminderScheduler.sendTestNotification(context, dailyCheckIn = false)) {
+            testNotificationMessage = if (ReminderScheduler.sendTestNotification(context, dailyCheckIn = pendingTestDailyCheckIn)) {
                 "Test notification sent."
             } else {
                 "The notification could not be shown. Check that Nivara notifications are allowed in phone settings."
@@ -1707,6 +1708,7 @@ private fun SettingsScreen(
             ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED
         ) {
+            pendingTestDailyCheckIn = dailyCheckIn
             testNotificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
             return
         }
