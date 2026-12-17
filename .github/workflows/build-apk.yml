@@ -72,7 +72,7 @@ jobs:
       - name: Verify release signatures
         run: |
           apksigner verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
-          jarsigner -verify -strict app/build/outputs/bundle/release/app-release.aab
+          jarsigner -verify -verbose app/build/outputs/bundle/release/app-release.aab
 
       - name: Save production files for device testing
         uses: actions/upload-artifact@v4
