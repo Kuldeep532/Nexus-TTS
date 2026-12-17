@@ -206,6 +206,7 @@ fun ContactSupportScreen() {
     LegalPage {
         LegalBlock("Contact support", "Send a message without leaving Nivara.", isHeading = true)
         Text("Ask a question or tell us about a problem. Please do not include private health details.")
+        Text("The first time you send a message, the support email may need confirmation. After that, your messages can be sent normally.")
         OutlinedTextField(value = name, onValueChange = { name = it },
             label = { Text("Your name (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(value = replyEmail, onValueChange = { replyEmail = it },
