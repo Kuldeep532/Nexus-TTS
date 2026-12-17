@@ -1365,23 +1365,19 @@ private fun ProfileSetupScreen(
         else "Update the information Nivara uses for your personal cycle estimates and reminders.",
         isHeading = true
     ) {
-        if (BuildConfig.DEBUG) {
-            OutlinedButton(
-                onClick = {
-                    displayName = "Nivara Demo"
-                    cycleLength = "29"
-                    periodLength = "5"
-                    includeLastPeriod = true
-                    lastPeriodStart = LocalDate.now().minusDays(29).toString()
-                    remindersEnabled = true
-                    reminderDays = 3
-                    reminderTime = "9:00 AM"
-                    message = "Example details are filled in. You can change them before saving."
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("Fill example details") }
-            Text("These are example details. Review them before saving.")
-        }
+        ProfileTestingFields(
+            onFillExample = {
+                displayName = "Nivara Demo"
+                cycleLength = "29"
+                periodLength = "5"
+                includeLastPeriod = true
+                lastPeriodStart = LocalDate.now().minusDays(29).toString()
+                remindersEnabled = true
+                reminderDays = 3
+                reminderTime = "9:00 AM"
+                message = "Example details are filled in. You can change them before saving."
+            }
+        )
         OutlinedButton(
             onClick = {
                 displayName = existing?.displayName.orEmpty()
