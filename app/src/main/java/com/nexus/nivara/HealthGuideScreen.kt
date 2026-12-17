@@ -11,6 +11,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -82,9 +83,15 @@ private val offlineHealthTopics = listOf(
 @Composable
 fun HealthGuideScreen() {
     var expandedTopic by remember { mutableIntStateOf(-1) }
+    var guideQuery by remember { mutableStateOf("") }
     val context = LocalContext.current
     val offlineKnowledge = remember(context) { runCatching { OfflineIntelligence.load(context) }.getOrNull() }
     val quickGuides = offlineKnowledge?.let { OfflineIntelligence.healthGuides(it) }.orEmpty()
+    val filteredGuides = quickGuides.filter { guide ->
+        guideQuery.isBlank() ||
+            guide.title.contains(guideQuery, ignoreCase = true) ||
+            guide.message.contains(guideQuery, ignoreCase = true)
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
@@ -160,14 +167,23 @@ fun HealthGuideScreen() {
         }
 
         Text(
-            "More offline health guidance",
+            "Offline health library: ${quickGuides.size} topics",
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.semantics { heading() }
         )
+        OutlinedTextField(
+            value = guideQuery,
+            onValueChange = { guideQuery = it },
+            label = { Text("Search offline health topics") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
         if (quickGuides.isEmpty()) {
             Text("The additional guide is not available right now. The common questions above are still available.")
+        } else if (filteredGuides.isEmpty()) {
+            Text("No matching topics. Try another word.")
         } else {
-            quickGuides.forEachIndexed { index, guide ->
+            filteredGuides.forEach { guide ->
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(guide.title, style = MaterialTheme.typography.titleMedium)
