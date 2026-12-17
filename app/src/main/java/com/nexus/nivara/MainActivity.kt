@@ -347,7 +347,7 @@ private fun NivaraApp() {
             when (screen) {
                 Screen.JOURNAL_EDIT -> { screen = Screen.JOURNAL; editingEntry = null }
                 Screen.HEALTH_GUIDE -> screen = Screen.HOME
-                Screen.PREGNANCY -> screen = Screen.RECORDS
+                Screen.PREGNANCY -> screen = Screen.HOME
                 Screen.PROFILE, Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT -> screen = Screen.SETTINGS
                 else -> screen = Screen.HOME
             }
@@ -415,7 +415,7 @@ private fun NivaraApp() {
                                         when (screen) {
                                             Screen.JOURNAL_EDIT -> { screen = Screen.JOURNAL; editingEntry = null }
                                             Screen.HEALTH_GUIDE -> screen = Screen.HOME
-                                            Screen.PREGNANCY -> screen = Screen.RECORDS
+                                            Screen.PREGNANCY -> screen = Screen.HOME
                                             Screen.PROFILE, Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT -> screen = Screen.SETTINGS
                                             else -> screen = Screen.HOME
                                         }
@@ -434,7 +434,7 @@ private fun NivaraApp() {
                         val recordsSelected = screen in setOf(
                             Screen.RECORDS, Screen.CHECK_IN, Screen.CYCLE, Screen.SYMPTOMS,
                             Screen.CALENDAR, Screen.CYCLE_GUIDE, Screen.JOURNAL,
-                            Screen.JOURNAL_EDIT, Screen.REMINDERS, Screen.REPORTS, Screen.PREGNANCY, Screen.INSIGHTS, Screen.VISIT_SUMMARY
+                            Screen.JOURNAL_EDIT, Screen.REMINDERS, Screen.REPORTS, Screen.INSIGHTS, Screen.VISIT_SUMMARY
                         )
                         NavigationBar {
                             NavigationBarItem(
@@ -489,7 +489,23 @@ private fun NivaraApp() {
                             onOpen = { screen = it; notice = "" }
                         )
                         Screen.HEALTH_GUIDE -> HealthGuideScreen()
-                        Screen.PREGNANCY -> PregnancyScreen(profile)
+                        Screen.PREGNANCY -> PregnancyScreen(profile) { questions ->
+                            val today = LocalDate.now().toString()
+                            val existing = wellness.firstOrNull { it.date == today }
+                            val updated = (existing ?: WellnessEntry(today, "Not recorded", 3, "", "", 0)).copy(
+                                notes = listOf(existing?.notes.orEmpty(), "Questions for maternity visit:\\n$questions")
+                                    .filter { it.isNotBlank() }.joinToString("\\n\\n")
+                            )
+                            scope.launch {
+                                try {
+                                    withContext(Dispatchers.IO) { store.save(updated) }
+                                    refresh()
+                                    notice = "Your questions have been saved in your private journal."
+                                } catch (_: Exception) {
+                                    notice = "Your questions could not be saved. Please try again."
+                                }
+                            }
+                        }
                         Screen.HOME -> HomeScreen(
                             profileName = profile?.displayName.orEmpty(),
                             onOpen = { screen = it; notice = "" },
@@ -504,7 +520,7 @@ private fun NivaraApp() {
                                 saving = true
                                 scope.launch {
                                     try {
-                                        withContext(Dispatchers.IO) { store.save(entry.copy(notes = OfflineMessageTemplates.withDescription(OfflineMessageTemplates.dailyCheckIn(entry.mood, entry.energy, entry.sleepHours), entry.notes))) }
+                                        withContext(Dispatchers.IO) { store.save(entry.copy(notes = buildCheckInDescription(entry))) }
                                         refresh(); notice = "Your check-in is saved."; NivaraSoundEffects.playConfirmation()
                                     } catch (_: Exception) { notice = "Your check-in was not saved. Please try again." }
                                     finally { saving = false }
@@ -515,7 +531,7 @@ private fun NivaraApp() {
                             saving = true
                             scope.launch {
                                 try {
-                                    withContext(Dispatchers.IO) { store.saveCycle(record.copy(notes = OfflineMessageTemplates.withDescription(OfflineMessageTemplates.cycle(record.event), record.notes))) }
+                                    withContext(Dispatchers.IO) { store.saveCycle(record.copy(notes = buildCycleDescription(record))) }
                                     refresh(); notice = "Your period record is saved."; NivaraSoundEffects.playConfirmation()
                                 } catch (_: Exception) { notice = "Your period record was not saved. Please try again." }
                                 finally { saving = false }
@@ -532,7 +548,7 @@ private fun NivaraApp() {
                             saving = true
                             scope.launch {
                                 try {
-                                    withContext(Dispatchers.IO) { store.saveSymptoms(record.copy(notes = OfflineMessageTemplates.withDescription(OfflineMessageTemplates.symptoms(record.symptoms, record.severity), record.notes))) }
+                                    withContext(Dispatchers.IO) { store.saveSymptoms(record.copy(notes = buildSymptomDescription(record))) }
                                     refresh(); notice = "Your symptom is saved."; NivaraSoundEffects.playConfirmation()
                                 } catch (_: Exception) { notice = "Your symptom was not saved. Please try again." }
                                 finally { saving = false }
