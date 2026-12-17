@@ -1540,7 +1540,7 @@ private fun RemindersScreen(
         if (profile.pregnancyModeEnabled) {
             Text("Period reminders are paused while Pregnancy Mode is active. Existing cycle records remain saved. End Pregnancy Mode in Settings when you are ready; reminders will stay off until you turn them on again.")
         } else if (predictedPeriod == null) {
-            Text("Add the date your last period started in Your Profile or Cycle Tracking to see an estimate.")
+            Text("Add the date your last period started in Personal details or Cycle Tracking to see an estimate.")
         } else {
             Text("Estimated next period date: " + formatDate(predictedPeriod))
             Text("Estimate based on your recorded dates and your usual cycle length of " + profile.usualCycleLength + " days.")
