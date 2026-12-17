@@ -67,3 +67,34 @@ This update extends only existing app CSV datasets. It does not create a paralle
 - Duplicate candidates in symptom and cycle files were removed after inspecting existing IDs and topics.
 - A full clinician-led review and a final semantic comparison of every sentence against all historical rows are still required before public release. No claim of medical certification is made.
 - This batch deliberately prioritises sensitive and safety-critical topics and does not add generic small-talk or broad everyday FAQ content.
+
+
+## Next batch — 14 additional health knowledge records (2026-12-17)
+
+The existing `health_knowledge.csv` was extended; no new dataset or schema was created.
+
+| Record ID | Verified source |
+|---|---|
+| `infertility_male_factors` | WHO Infertility fact sheet, 28 Nov 2025 |
+| `infertility_secondary_definition` | WHO Infertility fact sheet, 28 Nov 2025 |
+| `infertility_unexplained_factor` | WHO Infertility fact sheet, 28 Nov 2025 |
+| `infertility_sti_tubal_damage` | WHO Infertility fact sheet, 28 Nov 2025 |
+| `infertility_cancer_survivors` | WHO Infertility fact sheet, 28 Nov 2025 |
+| `infertility_impact_stigma` | WHO Infertility fact sheet, 28 Nov 2025 |
+| `emergency_contraception_120_hours` | WHO Emergency contraception fact sheet |
+| `emergency_contraception_copper_iud` | WHO Emergency contraception fact sheet |
+| `emergency_contraception_future_fertility` | WHO Emergency contraception fact sheet |
+| `emergency_contraception_weight_stigma` | WHO Emergency contraception fact sheet |
+| `hiv_pep_72_hour_limit` | WHO Guidelines for HIV post-exposure prophylaxis, 22 Jul 2024 |
+| `sexual_assault_care_late_presentation` | WHO Clinical management of rape and intimate partner violence survivors (2020 protocol) |
+| `sexual_assault_forensic_choice` | WHO sexual-violence care training curriculum, 7 Apr 2025 |
+| `sexual_assault_first_line_support` | WHO sexual-violence care training curriculum, 7 Apr 2025 |
+
+Additional source URLs:
+- WHO Infertility: https://www.who.int/news-room/fact-sheets/detail/infertility
+- WHO Emergency contraception: https://www.who.int/news-room/fact-sheets/detail/emergency-contraception
+- WHO HIV PEP guidelines: https://www.who.int/india/publications/i/item/9789240095137
+- WHO Clinical management of rape and intimate partner violence survivors: https://www.who.int/publications/i/item/9789240001411
+- WHO 2025 sexual-violence care training curriculum: https://www.who.int/publications/i/item/9789240100213
+
+The additions focus on under-discussed but decision-relevant details: male-factor and secondary infertility, infertility after cancer treatment, emergency contraception timing and eligibility nuances, HIV PEP time limits, and survivor-centred care. They are educational summaries, not diagnosis or individual treatment instructions. Medical and local legal review is still required before release.
