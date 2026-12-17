@@ -102,7 +102,7 @@ private enum class Screen(val title: String) {
     HOME("Nivara"), HEALTH_GUIDE("Health guide"), PREGNANCY("Pregnancy support"), RECORDS("Records"), INSIGHTS("Symptom insights"), VISIT_SUMMARY("Doctor visit summary"), CHECK_IN("Daily check-in"),
     CYCLE("Cycle tracking"), SYMPTOMS("Symptoms"), CALENDAR("Cycle calendar"), CYCLE_GUIDE("Cycle guide"), JOURNAL("Private journal"),
     REMINDERS("Reminders"), REPORTS("Reports"), SETTINGS("Settings"), JOURNAL_EDIT("Edit journal entry"),
-    PRIVACY_POLICY("Privacy Policy"), TERMS_AND_CONDITIONS("Terms and Conditions"), ABOUT("About Us")
+    PRIVACY_POLICY("Privacy Policy"), TERMS_AND_CONDITIONS("Terms and Conditions"), ABOUT("About Us"), CONTACT("Contact and feedback")
 }
 
 private fun showBiometricUnlock(
@@ -348,7 +348,7 @@ private fun NivaraApp() {
                 Screen.JOURNAL_EDIT -> { screen = Screen.JOURNAL; editingEntry = null }
                 Screen.HEALTH_GUIDE -> screen = Screen.HOME
                 Screen.PREGNANCY -> screen = Screen.HOME
-                Screen.PROFILE, Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT -> screen = Screen.SETTINGS
+                Screen.PROFILE, Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT, Screen.CONTACT -> screen = Screen.SETTINGS
                 else -> screen = Screen.HOME
             }
             notice = ""
@@ -431,11 +431,7 @@ private fun NivaraApp() {
                 },
                 bottomBar = {
                     if (profile != null && !loading && !locked && screen != Screen.PROFILE_SETUP) {
-                        val recordsSelected = screen in setOf(
-                            Screen.RECORDS, Screen.CHECK_IN, Screen.CYCLE, Screen.SYMPTOMS,
-                            Screen.CALENDAR, Screen.CYCLE_GUIDE, Screen.JOURNAL,
-                            Screen.JOURNAL_EDIT, Screen.REMINDERS, Screen.REPORTS, Screen.INSIGHTS, Screen.VISIT_SUMMARY
-                        )
+                        val recordsSelected = screen == Screen.RECORDS
                         NavigationBar {
                             NavigationBarItem(
                                 selected = screen == Screen.HOME || screen == Screen.HEALTH_GUIDE,
@@ -452,7 +448,7 @@ private fun NivaraApp() {
                             NavigationBarItem(
                                 selected = screen == Screen.SETTINGS || screen == Screen.PROFILE ||
                                     screen == Screen.PRIVACY_POLICY || screen == Screen.TERMS_AND_CONDITIONS ||
-                                    screen == Screen.ABOUT,
+                                    screen == Screen.ABOUT || screen == Screen.CONTACT,
                                 onClick = { screen = Screen.SETTINGS; notice = "" },
                                 icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
                                 label = { Text("Settings") }
@@ -625,6 +621,7 @@ private fun NivaraApp() {
                         Screen.PRIVACY_POLICY -> PrivacyPolicyScreen()
                         Screen.TERMS_AND_CONDITIONS -> TermsAndConditionsScreen()
                         Screen.ABOUT -> AboutNivaraScreen()
+                        Screen.CONTACT -> ContactSupportScreen()
                         Screen.SETTINGS -> SettingsScreen(
                             profile = profile,
                             onEditProfile = { screen = Screen.PROFILE },
@@ -1814,7 +1811,7 @@ private fun SettingsScreen(
         }
         Button(onClick = onEditProfile, modifier = Modifier.fillMaxWidth()) { Text("Edit your profile") }
     }
-    SettingsGroup("Pregnancy support", "Optional pregnancy tools. This pauses period predictions and period reminders during pregnancy. Existing cycle records are kept. You end the mode manually; period reminders are not automatically restarted.") {
+    SettingsGroup("Pregnancy support", "Pause period predictions and reminders while pregnancy mode is on. Your saved records stay safe.") {
         Text(if (profile?.pregnancyModeEnabled == true) "Pregnancy mode is on. Period reminders are paused." else "Pregnancy mode is off.")
         OutlinedButton(onClick = {
             pregnancyStartInput = profile?.pregnancyStartDate.orEmpty()
@@ -1883,7 +1880,7 @@ private fun SettingsScreen(
             }
         )
     }
-    SettingsGroup("Sound and vibration", "One switch turns all Nivara sounds on or off. Touch feedback and reminder vibration remain separate.") {
+    SettingsGroup("Sound and vibration", "Choose app sounds and vibration.") {
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1898,7 +1895,6 @@ private fun SettingsScreen(
                 }
             )
         }
-        Text(if (soundEnabled) "All Nivara sounds are on." else "All Nivara sounds, including reminder sounds, are off.")
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -2174,7 +2170,7 @@ private fun SettingsScreen(
         )
     }
 
-    SettingsGroup("Privacy, legal and support", "Privacy details, app terms and ways to contact us.") {
+    SettingsGroup("Privacy and legal", "Read how your information is handled and review app terms.") {
         Button(onClick = { NivaraSoundEffects.playClick();  onOpenInfo(Screen.PRIVACY_POLICY) }, modifier = Modifier.fillMaxWidth()) {
             Text("Read Privacy Policy")
         }
@@ -2182,9 +2178,19 @@ private fun SettingsScreen(
             Text("Read Terms and Conditions")
         }
         OutlinedButton(onClick = { NivaraSoundEffects.playClick();  onOpenInfo(Screen.ABOUT) }, modifier = Modifier.fillMaxWidth()) {
-            Text("About and contact")
+            Text("About Nivara")
         }
     }
+    SettingsGroup("Contact and feedback", "Get help or share your thoughts about Nivara.") {
+        Button(onClick = { onOpenInfo(Screen.CONTACT) }, modifier = Modifier.fillMaxWidth()) {
+            Text("Contact support")
+        }
+        OutlinedButton(onClick = {
+            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + context.packageName))) }
+                .onFailure { Toast.makeText(context, "The app store could not be opened. Please try again later.", Toast.LENGTH_LONG).show() }
+        }, modifier = Modifier.fillMaxWidth()) { Text("Rate Nivara and send feedback") }
+    }
+
     SettingsGroup("Delete personal records", "Permanently remove your saved health information.") {
         var confirmDelete by remember { mutableStateOf(false) }
         var deleteMessage by remember { mutableStateOf("") }
@@ -2512,7 +2518,7 @@ private fun SettingsGroup(
     Card(
         onClick = { NivaraSoundEffects.playClick(); expanded = !expanded },
         modifier = Modifier.fillMaxWidth().semantics {
-            stateDescription = if (expanded) "Expanded" else "Collapsed"
+            stateDescription = if (expanded) "Open" else "Closed"
         },
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
@@ -2535,11 +2541,6 @@ private fun SettingsGroup(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Text(
-                if (expanded) "Collapse" else "Expand",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
             if (expanded) content()
         }
     }
