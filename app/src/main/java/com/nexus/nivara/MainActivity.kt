@@ -100,11 +100,11 @@ internal data class ProfileTestExample(
 )
 
 private enum class Screen(val title: String) {
-    PROFILE_SETUP("Set up your profile"), PROFILE("Your profile"),
+    PROFILE_SETUP("Get started"), PROFILE("Your profile"),
     HOME("Nivara"), HEALTH_GUIDE("Health guide"), PREGNANCY("Pregnancy support"), RECORDS("Records"), INSIGHTS("Symptom insights"), VISIT_SUMMARY("Doctor visit summary"), CHECK_IN("Daily check-in"),
     CYCLE("Cycle tracking"), SYMPTOMS("Symptoms"), CALENDAR("Cycle calendar"), CYCLE_GUIDE("Cycle guide"), JOURNAL("Private journal"),
     REMINDERS("Reminders"), REPORTS("Reports"), SETTINGS("Settings"), JOURNAL_EDIT("Edit journal entry"),
-    PRIVACY_POLICY("Privacy Policy"), TERMS_AND_CONDITIONS("Terms and Conditions"), ABOUT("About Us"), CONTACT("Contact and feedback")
+    PRIVACY_POLICY("Privacy Policy"), TERMS_AND_CONDITIONS("Terms and Conditions"), ABOUT("About Us")
 }
 
 private fun showBiometricUnlock(
@@ -333,7 +333,7 @@ private fun NivaraApp() {
                 Screen.JOURNAL_EDIT -> { screen = Screen.JOURNAL; editingEntry = null }
                 Screen.HEALTH_GUIDE -> screen = Screen.HOME
                 Screen.PREGNANCY -> screen = Screen.HOME
-                Screen.PROFILE, Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT, Screen.CONTACT -> screen = Screen.SETTINGS
+                Screen.PROFILE, Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT -> screen = Screen.SETTINGS
                 else -> screen = Screen.HOME
             }
             notice = ""
@@ -398,7 +398,7 @@ private fun NivaraApp() {
                                             Screen.JOURNAL_EDIT -> { screen = Screen.JOURNAL; editingEntry = null }
                                             Screen.HEALTH_GUIDE -> screen = Screen.HOME
                                             Screen.PREGNANCY -> screen = Screen.HOME
-                                            Screen.PROFILE, Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT, Screen.CONTACT -> screen = Screen.SETTINGS
+                                            Screen.PROFILE, Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT -> screen = Screen.SETTINGS
                                             else -> screen = Screen.HOME
                                         }
                                         notice = ""
@@ -414,7 +414,7 @@ private fun NivaraApp() {
                 bottomBar = {
                     if (profile != null && !loading && !locked && screen in setOf(
                         Screen.HOME, Screen.RECORDS, Screen.SETTINGS, Screen.PROFILE,
-                        Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT, Screen.CONTACT
+                        Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT
                     )) {
                         val recordsSelected = screen == Screen.RECORDS
                         NavigationBar {
@@ -433,7 +433,7 @@ private fun NivaraApp() {
                             NavigationBarItem(
                                 selected = screen == Screen.SETTINGS || screen == Screen.PROFILE ||
                                     screen == Screen.PRIVACY_POLICY || screen == Screen.TERMS_AND_CONDITIONS ||
-                                    screen == Screen.ABOUT || screen == Screen.CONTACT,
+                                    screen == Screen.ABOUT,
                                 onClick = { screen = Screen.SETTINGS; notice = "" },
                                 icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
                                 label = { Text("Settings") }
@@ -606,7 +606,6 @@ private fun NivaraApp() {
                         Screen.PRIVACY_POLICY -> PrivacyPolicyScreen()
                         Screen.TERMS_AND_CONDITIONS -> TermsAndConditionsScreen()
                         Screen.ABOUT -> AboutNivaraScreen()
-                        Screen.CONTACT -> ContactSupportScreen()
                         Screen.SETTINGS -> SettingsScreen(
                             profile = profile,
                             onEditProfile = { screen = Screen.PROFILE },
@@ -691,22 +690,22 @@ private fun HomeScreen(profileName: String, onOpen: (Screen) -> Unit, today: Wel
         Text(if (today == null) "Your daily check-in is ready when you are." else "Today's check-in is saved.")
         Text(if (lastPeriod == null) "Start by recording a period date whenever you are ready." else "Latest recorded period start: " + formatDate(lastPeriod.date) + ".")
     }
-    FeatureButton("Daily check-in", "Record mood, energy, sleep and personal notes.", Screen.CHECK_IN, onOpen)
-    FeatureButton("Cycle tracking", "Record period dates and view approximate calendar estimates.", Screen.CYCLE, onOpen)
-    FeatureButton("Symptoms", "Record and review symptoms.", Screen.SYMPTOMS, onOpen)
-    FeatureButton("Calendar", "View your recorded dates.", Screen.CALENDAR, onOpen)
-    FeatureButton("Journal", "Write and review private notes.", Screen.JOURNAL, onOpen)
-    FeatureButton("Reminders", "Manage private reminders.", Screen.REMINDERS, onOpen)
-    FeatureButton("Reports", "Review summaries of your records.", Screen.REPORTS, onOpen)
-    FeatureButton("Symptom insights", "Review patterns in symptoms, mood, energy and sleep.", Screen.INSIGHTS, onOpen)
-    FeatureButton("Doctor visit summary", "Prepare a private summary for an appointment.", Screen.VISIT_SUMMARY, onOpen)
-    FeatureButton("Cycle guide", "Learn about cycle records and estimates.", Screen.CYCLE_GUIDE, onOpen)
-    FeatureButton("Health guide", "Read trusted health information offline.", Screen.HEALTH_GUIDE, onOpen)
-    if (pregnancyModeEnabled) FeatureButton("Pregnancy support", "View pregnancy information and your approximate timeline.", Screen.PREGNANCY, onOpen)
+    FeatureButton("Daily check-in", Screen.CHECK_IN, onOpen)
+    FeatureButton("Cycle tracking", Screen.CYCLE, onOpen)
+    FeatureButton("Symptoms", Screen.SYMPTOMS, onOpen)
+    FeatureButton("Calendar", Screen.CALENDAR, onOpen)
+    FeatureButton("Journal", Screen.JOURNAL, onOpen)
+    FeatureButton("Reminders", Screen.REMINDERS, onOpen)
+    FeatureButton("Reports", Screen.REPORTS, onOpen)
+    FeatureButton("Symptom insights", Screen.INSIGHTS, onOpen)
+    FeatureButton("Doctor visit summary", Screen.VISIT_SUMMARY, onOpen)
+    FeatureButton("Cycle guide", Screen.CYCLE_GUIDE, onOpen)
+    FeatureButton("Health guide", Screen.HEALTH_GUIDE, onOpen)
+    if (pregnancyModeEnabled) FeatureButton("Pregnancy support", Screen.PREGNANCY, onOpen)
 }
 
 @Composable
-private fun FeatureButton(title: String, description: String, destination: Screen, onOpen: (Screen) -> Unit) {
+private fun FeatureButton(title: String, destination: Screen, onOpen: (Screen) -> Unit) {
     Card(
         onClick = { NivaraSoundEffects.playClick(); onOpen(destination) },
         modifier = Modifier.fillMaxWidth(),
@@ -723,7 +722,6 @@ private fun FeatureButton(title: String, description: String, destination: Scree
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
-                Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         }
@@ -1345,8 +1343,8 @@ private fun ProfileSetupScreen(
     }
 
     Section(
-        if (firstRun) "Create your private profile" else "Your personal details",
-        if (firstRun) "Add a few details to set up Nivara. Your information stays private."
+        if (firstRun) "Your wellness details" else "Your personal details",
+        if (firstRun) "Add a few details to personalise your cycle calendar and reminders."
         else "Update the information Nivara uses for your personal cycle estimates and reminders.",
         isHeading = true
     ) {
@@ -1647,7 +1645,7 @@ private fun SettingsScreen(
     onDataChanged: () -> Unit
 ) {
     var showReminderDialog by remember { mutableStateOf(false) }
-    var showReminderDialog by remember { mutableStateOf(false) }
+    var showContactSheet by remember { mutableStateOf(false) }
     var showBackupDialog by remember { mutableStateOf(false) }
     var showPregnancyDialog by remember { mutableStateOf(false) }
     var pregnancyStartInput by remember { mutableStateOf(profile?.pregnancyStartDate.orEmpty()) }
@@ -1907,7 +1905,7 @@ private fun SettingsScreen(
             }
             Switch(checked = biometricEnabled, onCheckedChange = onBiometricToggle)
         }
-        Text("Your fingerprint and face data stay on your phone. Nivara never sees or stores them.")
+        Text("Your fingerprint or face data stays with your phone. Nivara never sees or saves it.")
     }
 
     SettingsGroup("Daily check-in reminder", "Choose whether Nivara should send a gentle reminder at a time you select.") {
@@ -2043,7 +2041,7 @@ private fun SettingsScreen(
         }
     }
     SettingsGroup("Contact and feedback", "Get help or share your thoughts about Nivara.") {
-        Button(onClick = { onOpenInfo(Screen.CONTACT) }, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = { showContactSheet = true }, modifier = Modifier.fillMaxWidth()) {
             Text("Contact support")
         }
         OutlinedButton(onClick = {
@@ -2088,6 +2086,8 @@ private fun SettingsScreen(
             )
         }
     }
+    if (showContactSheet) ContactSupportScreen(onDismiss = { showContactSheet = false })
+
 }
 
 @Composable
