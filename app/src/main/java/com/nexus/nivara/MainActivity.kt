@@ -2182,10 +2182,7 @@ private fun SettingsScreen(
             Text("Read Terms and Conditions")
         }
         OutlinedButton(onClick = { NivaraSoundEffects.playClick();  onOpenInfo(Screen.ABOUT) }, modifier = Modifier.fillMaxWidth()) {
-            Text("About Nivara")
-        }
-        OutlinedButton(onClick = { NivaraSoundEffects.playClick(); onOpenInfo(Screen.ABOUT) }, modifier = Modifier.fillMaxWidth()) {
-            Text("Contact support")
+            Text("About and contact")
         }
     }
     SettingsGroup("Delete personal records", "Permanently remove your saved health information.") {
