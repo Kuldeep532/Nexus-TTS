@@ -1687,6 +1687,35 @@ private fun SettingsScreen(
             notificationPreferences.edit().putBoolean("daily_checkin_enabled", false).apply()
         }
     }
+
+    var testNotificationMessage by remember { mutableStateOf("") }
+    val testNotificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            testNotificationMessage = if (ReminderScheduler.sendTestNotification(context, dailyCheckIn = false)) {
+                "Test notification sent."
+            } else {
+                "The notification could not be shown. Check that Nivara notifications are allowed in phone settings."
+            }
+        } else {
+            testNotificationMessage = "Allow Nivara notifications in phone settings to test them."
+        }
+    }
+    fun sendDebugNotification(dailyCheckIn: Boolean) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED
+        ) {
+            testNotificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            return
+        }
+        testNotificationMessage = if (ReminderScheduler.sendTestNotification(context, dailyCheckIn)) {
+            "Test notification sent."
+        } else {
+            "The notification could not be shown. Check Nivara's notification permission and channel settings."
+        }
+    }
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream")
     ) { uri ->
@@ -2055,6 +2084,28 @@ private fun SettingsScreen(
             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + context.packageName))) }
                 .onFailure { Toast.makeText(context, "The app store could not be opened. Please try again later.", Toast.LENGTH_LONG).show() }
         }, modifier = Modifier.fillMaxWidth()) { Text("Rate Nivara and send feedback") }
+    }
+
+    if (BuildConfig.DEBUG) {
+        SettingsGroup("Testing tools", "Send notifications immediately. These controls are available only in the testing version.") {
+            Text("Use these buttons to check notification display, sound and vibration. They do not wait for the scheduled reminder time and do not change your saved reminder settings.")
+            Button(
+                onClick = { sendDebugNotification(dailyCheckIn = false) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Test period reminder notification")
+            }
+            OutlinedButton(
+                onClick = { sendDebugNotification(dailyCheckIn = true) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Test daily check-in notification")
+            }
+            if (testNotificationMessage.isNotBlank()) {
+                Text(testNotificationMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            }
+            Text("Testing notifications do not count toward the normal daily notification limit. The production version does not include these controls.")
+        }
     }
 
     SettingsGroup("Delete personal records", "Permanently remove your saved health information.") {
