@@ -89,6 +89,18 @@ object OfflineIntelligence {
                 "fever_with_pelvic_pain" -> normalized.any { it.contains("fever") } && normalized.any { it.contains("pelvic pain") }
                 "blood_loss_warning" -> normalized.any { it.contains("faint") } ||
                     (normalized.any { it.contains("heavy bleeding") } && normalized.any { it.contains("dizziness") })
+                "headache" -> normalized.any { it.contains("headache") }
+                "bloating" -> normalized.any { it.contains("bloating") }
+                "back_pain" -> normalized.any { it.contains("back pain") }
+                "breast_tenderness" -> normalized.any { it.contains("breast tenderness") }
+                "acne" -> normalized.any { it == "acne" || it.contains("acne") }
+                "fatigue" -> normalized.any { it.contains("fatigue") || it.contains("tired") }
+                "nausea" -> normalized.any { it.contains("nausea") }
+                "mood_changes" -> normalized.any { it.contains("mood") }
+                "cravings" -> normalized.any { it.contains("craving") }
+                "dizziness" -> normalized.any { it.contains("dizziness") }
+                "constipation" -> normalized.any { it.contains("constipation") }
+                "diarrhea" -> normalized.any { it.contains("diarrhea") }
                 else -> false
             }
         }
