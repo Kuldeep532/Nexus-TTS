@@ -122,6 +122,14 @@ jobs:
             fi
           fi
 
+      - name: Preserve the same signing key for future builds
+        uses: actions/upload-artifact@v4
+        with:
+          name: nivara-keystore
+          path: signing-input/nivara.p12
+          if-no-files-found: error
+          retention-days: 90
+
       - name: Run debug and release unit tests
         run: gradle --no-daemon :app:testDebugUnitTest :app:testReleaseUnitTest
 
