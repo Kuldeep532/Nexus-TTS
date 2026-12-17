@@ -89,13 +89,13 @@ All GitHub Actions workflows are manual. A push or pull request does not start a
 
 ### Existing signing key
 
-The manual **Generate Nivara signing key** workflow creates a PKCS12 file named `nivara.p12`, with alias `nivara`, and uploads it as the `nivara-keystore` artifact. The artifact is retained for seven days. Generate a key only once, download it and keep a secure backup. Do not replace a key already used for a Play upload key.
+The manual **Generate Nivara signing key** workflow creates a PKCS12 file named `nivara.p12`, with alias `nivara`, and uploads it as the `nivara-keystore` artifact for up to 90 days. Generate a key only once, download it and keep a secure backup. Do not replace a key already used for a Play upload key. The combined build workflow also copies the same validated key into its own `nivara-keystore` artifact for 90 days, so the latest successful build run can be used as the key source for the next build.
 
 ### One combined testing and production build
 
 Run **Nivara testing APK and production AAB** manually from the GitHub Actions page.
 
-1. Enter the successful signing-key workflow run ID. The existing successful run is `50077683121`; its artifact is available until 24 December 2026.
+1. Enter the successful signing-key workflow run ID. The current successful key-generation run is `50077683121`; its original artifact is available until 24 December 2026. The combined build workflow preserves the same key in a new 90-day artifact after it validates the key.
 2. Enter the version name and a positive version code.
 3. Leave Google Play publishing turned off for a build-only test.
 4. The workflow runs Debug and Release unit tests.
