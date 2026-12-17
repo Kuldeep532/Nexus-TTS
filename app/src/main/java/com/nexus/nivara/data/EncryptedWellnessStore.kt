@@ -49,6 +49,19 @@ data class UserProfile(
     val pregnancyStartDate: String = ""
 )
 
+object OfflineMessageTemplates {
+    val notificationMessages = listOf(
+        "Take a moment for yourself, whenever you need it.",
+        "A gentle reminder to pause and check in with yourself.",
+        "You deserve a little time to care for yourself today.",
+        "Take things one step at a time. There is no need to rush.",
+        "A small pause can be a good way to reset.",
+        "Make a little space for what matters to you today.",
+        "Be kind to yourself and take the day at your own pace.",
+        "Whenever you are ready, take a moment to check in with yourself."
+    )
+}
+
 data class PrivateWellnessData(
     val wellness: List<WellnessEntry> = emptyList(),
     val cycles: List<CycleRecord> = emptyList(),
