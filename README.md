@@ -10,7 +10,7 @@ Nivara is designed for everyday use, with clear navigation, screen-reader-friend
 - **Accessible by design:** clear labels, structured headings, spoken date descriptions and written alternatives to calendar views.
 - **Offline health tracking:** cycle estimates, records, guides and reminders work on the device.
 - **No account or health-data cloud sync:** Nivara does not upload cycle, pregnancy, symptom, journal or profile records.
-- **Optional contact form:** if you choose to contact the developer from inside the app, the message is sent to FormSubmit for delivery to the support email. The app therefore requests internet access for this voluntary feature only.
+- **Optional contact form:** if you choose to contact Nivara support from inside the app, the message is sent to FormSubmit for delivery to the support email. The app therefore requests internet access for this voluntary feature only.
 - **No advertising, analytics, crash reporting or AI.**
 - **User control:** records can be reviewed, edited, deleted and exported in a password-protected encrypted backup.
 
@@ -36,10 +36,10 @@ Nivara is designed for everyday use, with clear navigation, screen-reader-friend
 - Offline Cycle Guide and Health Guide.
 - Optional Pregnancy Mode with an approximate week/day and due-date overview, antenatal appointment checklist and offline pregnancy safety guide. Pregnancy Mode pauses period predictions and period reminders without deleting existing cycle records.
 - Local period and daily check-in reminders. Notification messages are general and do not reveal personal health details on the lock screen.
-- Optional biometric protection and password-based app lock.
+- Optional fingerprint or face protection. No separate Nivara password is required.
 - Encrypted backup and restore, individual record deletion and permanent deletion of personal records.
 - In-app Privacy Policy, Terms and Conditions, About Nivara and a contact form.
-- System-following Light/Dark themes and manual appearance settings.
+- Light and Dark appearance options.
 
 ## Sound and vibration
 
