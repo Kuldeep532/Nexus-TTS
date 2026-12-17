@@ -78,12 +78,9 @@ object ReminderScheduler {
         return messages[index]
     }
 
-    private fun hasCompletedTodayCheckIn(context: Context): Boolean = try {
-        val store = EncryptedWellnessStore(context.filesDir.resolve("private_wellness.bin"))
-        store.readAll().any { it.date == LocalDate.now().toString() }
-    } catch (_: Exception) {
-        // If saved check-in status cannot be confirmed, do not send an unnecessary message.
-        true
+    private fun hasCompletedTodayCheckIn(context: Context): Boolean {
+        val preferences = context.getSharedPreferences("nivara_notification_preferences", Context.MODE_PRIVATE)
+        return preferences.getString("daily_checkin_completed_date", "") == LocalDate.now().toString()
     }
 
     private fun formatTime(hour: Int, minute: Int): String {
