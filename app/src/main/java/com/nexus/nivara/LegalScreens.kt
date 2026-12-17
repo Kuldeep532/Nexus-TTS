@@ -155,106 +155,6 @@ private fun SocialProfiles() {
 @Composable
 fun AboutNivaraScreen() {
     val context = LocalContext.current
-    var showContactForm by remember { mutableStateOf(false) }
-    var contactName by remember { mutableStateOf("") }
-    var contactEmail by remember { mutableStateOf("") }
-    var contactSubject by remember { mutableStateOf("General question") }
-    var contactMessage by remember { mutableStateOf("") }
-    var isSending by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-
-    fun openStoreListing() {
-        val packageName = context.packageName
-        val installer = runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                context.packageManager.getInstallSourceInfo(packageName).installingPackageName
-            } else {
-                @Suppress("DEPRECATION")
-                context.packageManager.getInstallerPackageName(packageName)
-            }
-        }.getOrNull()
-        val storeIntent = when (installer) {
-            "com.android.vending" -> Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + packageName))
-            "com.sec.android.app.samsungapps" -> Intent(Intent.ACTION_VIEW, Uri.parse("samsungapps://ProductDetail/" + packageName))
-            "com.amazon.venezia" -> Intent(Intent.ACTION_VIEW, Uri.parse("amzn://apps/android?p=" + packageName))
-            else -> null
-        }
-        try {
-            if (storeIntent != null) {
-                context.startActivity(storeIntent)
-            } else if (!installer.isNullOrBlank()) {
-                val storeHome = context.packageManager.getLaunchIntentForPackage(installer)
-                if (storeHome != null) {
-                    context.startActivity(storeHome)
-                    Toast.makeText(context, "Search for Nivara in your app store to leave feedback.", Toast.LENGTH_LONG).show()
-                } else {
-                    context.startActivity(Intent(Intent.ACTION_VIEW,
-                        Uri.parse("https://play.google.com/store/apps/details?id=" + packageName)))
-                }
-            } else {
-                context.startActivity(Intent(Intent.ACTION_VIEW,
-                    Uri.parse("https://play.google.com/store/apps/details?id=" + packageName)))
-            }
-        } catch (_: Exception) {
-            Toast.makeText(context, "The app store could not be opened. Please try again later.", Toast.LENGTH_LONG).show()
-        }
-    }
-
-    fun sendContactMessage() {
-        if (contactMessage.isBlank()) {
-            Toast.makeText(context, "Please write a message before sending.", Toast.LENGTH_SHORT).show()
-            return
-        }
-        if (isSending) return
-        isSending = true
-        scope.launch {
-            val sent = withContext(Dispatchers.IO) {
-                runCatching {
-                    val endpoint = URL("https://formsubmit.co/ajax/kuldeepky538@gmail.com")
-                    val fields = linkedMapOf(
-                        "name" to contactName.trim(),
-                        "email" to contactEmail.trim(),
-                        "_subject" to ("Nivara: " + contactSubject.trim().ifBlank { "Contact request" }),
-                        "message" to contactMessage.trim(),
-                        "app" to "Nivara",
-                        "package" to context.packageName
-                    )
-                    val body = fields.entries.joinToString("&") { (key, value) ->
-                        URLEncoder.encode(key, "UTF-8") + "=" + URLEncoder.encode(value, "UTF-8")
-                    }
-                    val connection = (endpoint.openConnection() as HttpURLConnection).apply {
-                        requestMethod = "POST"
-                        connectTimeout = 15000
-                        readTimeout = 15000
-                        doOutput = true
-                        setRequestProperty("Accept", "application/json")
-                        setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
-                    }
-                    try {
-                        connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-                        val code = connection.responseCode
-                        val response = (if (code in 200..299) connection.inputStream else connection.errorStream)
-                            ?.bufferedReader()?.use { it.readText() }.orEmpty()
-                        code in 200..299 && response.contains("success", ignoreCase = true)
-                    } finally {
-                        connection.disconnect()
-                    }
-                }.getOrDefault(false)
-            }
-            isSending = false
-            if (sent) {
-                NivaraSoundEffects.playConfirmation()
-                Toast.makeText(context, "Your message has been submitted.", Toast.LENGTH_LONG).show()
-                contactName = ""
-                contactEmail = ""
-                contactSubject = "General question"
-                contactMessage = ""
-                showContactForm = false
-            } else {
-                Toast.makeText(context, "Your message could not be sent. Please check your internet connection and try again.", Toast.LENGTH_LONG).show()
-            }
-        }
-    }
     LegalPage {
         LegalBlock("Nivara",
             "A private women's menstrual and everyday wellness companion, built around the idea that personal health records should remain under the user's control.", isHeading = true)
@@ -282,41 +182,79 @@ fun AboutNivaraScreen() {
             "Nivara is designed with accessibility in mind, with clear text labels, screen-reader-friendly controls, structured headings and written alternatives for information that might otherwise be shown visually.")
         LegalBlock("Health information",
             "Nivara includes general menstrual and pregnancy information bundled inside the app for offline reading. The original summaries are based on public guidance from the World Health Organization, India's National Health Mission Mother and Child Protection Card, NHS pregnancy safety information, and India's Ministry of Health and Family Welfare. They are educational only; they do not assess personal symptoms, confirm pregnancy, diagnose, prescribe treatment or provide contraception advice. Cycle and due-date estimates are approximate and should not replace antenatal care.")
-        LegalBlock("Developer",
-            "Developed by Kuldeep Kumar Yadav. Nivara is an independently developed personal project.")
-        LegalBlock("Support and contact",
-            "Use the Contact the developer form below to send a message to the developer without opening an email application. FormSubmit forwards it to the support email after the receiving address has been activated once. Email: kuldeepky538@gmail.com")
-        Button(onClick = { showContactForm = true }, modifier = Modifier.fillMaxWidth()) {
-            Text("Contact the developer")
-        }
-        OutlinedButton(onClick = { openStoreListing() }, modifier = Modifier.fillMaxWidth()) {
-            Text("Rate Nivara and send feedback")
-        }
+        LegalBlock("Made by", "Nivara is developed by Kuldeep Kumar Yadav.")
         SocialProfiles()
         LegalBlock("App information",
             "App name: Nivara\nPackage name: com.nexus.nivara\nMinimum Android version: Android 9 (API 28)")
         LegalBlock("Copyright", "© 2026 Kuldeep Kumar Yadav. All rights reserved.")
     }
 
-    if (showContactForm) {
-        AlertDialog(
-            onDismissRequest = { showContactForm = false },
-            title = { Text("Contact the developer") },
-            text = {
-                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Write your message here and submit it. The first test submission may trigger a one-time email to the developer to activate the receiving address. After that address is confirmed, later messages should be delivered directly. Do not include private health details.")
-                    OutlinedTextField(value = contactName, onValueChange = { contactName = it },
-                        label = { Text("Your name (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(value = contactEmail, onValueChange = { contactEmail = it },
-                        label = { Text("Reply email (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(value = contactSubject, onValueChange = { contactSubject = it },
-                        label = { Text("Subject") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(value = contactMessage, onValueChange = { contactMessage = it },
-                        label = { Text("Message") }, modifier = Modifier.fillMaxWidth(), minLines = 4)
+}
+
+
+@Composable
+fun ContactSupportScreen() {
+    val context = LocalContext.current
+    var name by remember { mutableStateOf("") }
+    var replyEmail by remember { mutableStateOf("") }
+    var subject by remember { mutableStateOf("General question") }
+    var message by remember { mutableStateOf("") }
+    var sending by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+
+    LegalPage {
+        LegalBlock("Contact support", "Send a message without leaving Nivara.", isHeading = true)
+        Text("Ask a question or tell us about a problem. Please do not include private health details.")
+        OutlinedTextField(value = name, onValueChange = { name = it },
+            label = { Text("Your name (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(value = replyEmail, onValueChange = { replyEmail = it },
+            label = { Text("Email for a reply (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(value = subject, onValueChange = { subject = it },
+            label = { Text("Subject") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(value = message, onValueChange = { if (it.length <= 5000) message = it },
+            label = { Text("Your message") }, modifier = Modifier.fillMaxWidth(), minLines = 5)
+        if (status.isNotBlank()) Text(status, modifier = Modifier.semantics { androidx.compose.ui.semantics.liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite })
+        Button(onClick = {
+            if (message.isBlank()) status = "Please write a message before sending."
+            else if (!sending) {
+                sending = true
+                status = ""
+                scope.launch {
+                    val sent = withContext(Dispatchers.IO) {
+                        runCatching {
+                            val endpoint = URL("https://formsubmit.co/ajax/kuldeepky538@gmail.com")
+                            val fields = linkedMapOf("name" to name.trim(), "email" to replyEmail.trim(),
+                                "_subject" to ("Nivara: " + subject.trim().ifBlank { "Contact request" }),
+                                "message" to message.trim(), "app" to "Nivara", "package" to context.packageName)
+                            val body = fields.entries.joinToString("&") { (key, value) ->
+                                URLEncoder.encode(key, "UTF-8") + "=" + URLEncoder.encode(value, "UTF-8")
+                            }
+                            val connection = (endpoint.openConnection() as HttpURLConnection).apply {
+                                requestMethod = "POST"; connectTimeout = 15000; readTimeout = 15000; doOutput = true
+                                setRequestProperty("Accept", "application/json")
+                                setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
+                            }
+                            try {
+                                connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                                val code = connection.responseCode
+                                val response = (if (code in 200..299) connection.inputStream else connection.errorStream)
+                                    ?.bufferedReader()?.use { it.readText() }.orEmpty()
+                                code in 200..299 && response.contains("success", ignoreCase = true)
+                            } finally { connection.disconnect() }
+                        }.getOrDefault(false)
+                    }
+                    sending = false
+                    if (sent) {
+                        NivaraSoundEffects.playConfirmation()
+                        status = "Your message has been sent. Thank you."
+                        name = ""; replyEmail = ""; subject = "General question"; message = ""
+                    } else status = "Your message could not be sent. Check your internet connection and try again."
                 }
-            },
-            confirmButton = { Button(onClick = { sendContactMessage() }, enabled = !isSending) { Text(if (isSending) "Sending…" else "Send message") } },
-            dismissButton = { TextButton(onClick = { showContactForm = false }) { Text("Cancel") } }
-        )
+            }
+        }, enabled = !sending, modifier = Modifier.fillMaxWidth()) {
+            Text(if (sending) "Sending…" else "Send message")
+        }
+        Text("Support email: kuldeepky538@gmail.com")
     }
 }
