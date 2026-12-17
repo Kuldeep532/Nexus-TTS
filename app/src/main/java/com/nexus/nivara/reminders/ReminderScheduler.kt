@@ -190,16 +190,31 @@ object ReminderScheduler {
         showPrivateNotification(context, dailyCheckIn = true)
     }
 
+    /**
+     * Sends an immediate notification for Debug builds only.
+     * It deliberately bypasses the normal daily delivery cap and completion check,
+     * but still respects Android notification permission and channel settings.
+     */
+    internal fun sendTestNotification(context: Context, dailyCheckIn: Boolean): Boolean =
+        showPrivateNotification(
+            context = context,
+            dailyCheckIn = dailyCheckIn,
+            bypassDeliveryLimit = true,
+            testNotification = true
+        )
+
     private fun showPrivateNotification(
         context: Context,
-        dailyCheckIn: Boolean = false
+        dailyCheckIn: Boolean = false,
+        bypassDeliveryLimit: Boolean = false,
+        testNotification: Boolean = false
     ): Boolean {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED
         ) return false
-        if (!canDeliver(context)) return false
-        if (dailyCheckIn && hasCompletedTodayCheckIn(context)) return false
+        if (!bypassDeliveryLimit && !canDeliver(context)) return false
+        if (!bypassDeliveryLimit && dailyCheckIn && hasCompletedTodayCheckIn(context)) return false
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val soundEnabled = NivaraSoundEffects.isEnabled(context)
@@ -249,19 +264,25 @@ object ReminderScheduler {
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentIntent(openAppPendingIntent)
             .setContentTitle(
-                if (dailyCheckIn) "A moment for yourself" else "A gentle note from Nivara"
+                if (testNotification) "Nivara notification test"
+                else if (dailyCheckIn) "A moment for yourself"
+                else "A gentle note from Nivara"
             )
-            .setContentText(messageForToday(context))
+            .setContentText(
+                if (testNotification && dailyCheckIn) "Daily check-in notification test. No reminder schedule was changed."
+                else if (testNotification) "Period reminder notification test. No reminder schedule was changed."
+                else messageForToday(context)
+            )
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
             .build()
         try {
-            NotificationManagerCompat.from(context).notify(
-                if (dailyCheckIn) DAILY_REQUEST_CODE else REQUEST_CODE,
-                notification
-            )
-            recordDelivery(context)
+            val notificationId = if (testNotification) {
+                if (dailyCheckIn) 74002 else 74001
+            } else if (dailyCheckIn) DAILY_REQUEST_CODE else REQUEST_CODE
+            NotificationManagerCompat.from(context).notify(notificationId, notification)
+            if (!testNotification) recordDelivery(context)
             return true
         } catch (_: SecurityException) {
             // Notification access may have been revoked after the reminder was scheduled.
