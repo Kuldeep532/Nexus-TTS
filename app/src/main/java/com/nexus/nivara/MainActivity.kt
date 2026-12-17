@@ -416,7 +416,7 @@ private fun NivaraApp() {
                                             Screen.JOURNAL_EDIT -> { screen = Screen.JOURNAL; editingEntry = null }
                                             Screen.HEALTH_GUIDE -> screen = Screen.HOME
                                             Screen.PREGNANCY -> screen = Screen.HOME
-                                            Screen.PROFILE, Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT -> screen = Screen.SETTINGS
+                                            Screen.PROFILE, Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT, Screen.CONTACT -> screen = Screen.SETTINGS
                                             else -> screen = Screen.HOME
                                         }
                                         notice = ""
@@ -2513,7 +2513,7 @@ private fun SettingsGroup(
     content: @Composable () -> Unit
 ) {
     var expanded by remember(title) {
-        mutableStateOf(title == "Your profile" || title == "Appearance")
+        mutableStateOf(title == "Your profile" || title == "Appearance" || title == "Contact and feedback")
     }
     Card(
         onClick = { NivaraSoundEffects.playClick(); expanded = !expanded },
