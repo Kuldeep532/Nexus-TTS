@@ -1,34 +1,52 @@
-name: Nivara testing APK and production AAB
+name: Nivara Android Build
 
 on:
   workflow_dispatch:
     inputs:
-      keystore_run_id:
-        description: Successful Actions run ID that generated nivara-keystore
+      build_option:
+        description: Choose what to build
         required: true
-        type: string
+        default: debug_apk
+        type: choice
+        options:
+          - debug_apk
+          - production_apk_aab
+          - compile_and_upload
+      store:
+        description: Store to upload to (used only for Compile and Upload)
+        required: true
+        default: google_play
+        type: choice
+        options:
+          - google_play
+          - indus_appstore
       version_name:
-        description: App version name, for example 1.0.0
+        description: App version name
         required: true
         default: "1.0.0"
         type: string
       version_code:
-        description: Positive version code for this build
+        description: Positive version code; increase for every store update
         required: true
         default: "1"
         type: string
-      publish_to_google_play:
-        description: Upload the production AAB to Google Play after all checks
+      run_instrumented_tests:
+        description: Also run Android emulator tests (uses extra build time)
         required: true
         default: false
         type: boolean
-      run_instrumented_tests:
-        description: Run encrypted-storage and backup tests on an Android emulator
+      confirm_store_requirements:
+        description: Confirm the selected store listing and required declarations are ready
+        required: true
+        default: false
+        type: boolean
+      confirm_production:
+        description: Confirm upload to the selected store
         required: true
         default: false
         type: boolean
       track:
-        description: Google Play track (used only when publishing is enabled)
+        description: Google Play release track
         required: true
         default: internal
         type: choice
@@ -37,24 +55,13 @@ on:
           - alpha
           - beta
           - production
-      confirm_store_requirements:
-        description: Confirm the store listing, privacy policy, Data safety and declarations are complete
-        required: true
-        default: false
-        type: boolean
-      confirm_production:
-        description: Extra confirmation before publishing to the production track
-        required: true
-        default: false
-        type: boolean
 
 permissions:
   contents: read
-  actions: read
 
 jobs:
   build:
-    name: Test app, create testing APK and signed production AAB
+    name: Test and build Nivara
     runs-on: ubuntu-24.04
     steps:
       - name: Get project files
@@ -78,30 +85,36 @@ jobs:
           gradle-version: "8.11.1"
           cache-disabled: true
 
-      - name: Download the existing Nivara signing key
-        uses: actions/download-artifact@v4
-        with:
-          name: nivara-keystore
-          path: signing-input
-          github-token: ${{ github.token }}
-          repository: ${{ github.repository }}
-          run-id: ${{ inputs.keystore_run_id }}
+      - name: Restore signing key from GitHub secret
+        if: inputs.build_option != 'debug_apk'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.NIVARA_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "The NIVARA_KEYSTORE_BASE64 secret is missing. Add the Base64 signing key in repository Actions secrets."
+            exit 1
+          fi
+          mkdir -p signing-input
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > signing-input/nivara.p12
+          test -s signing-input/nivara.p12
 
-      - name: Check signing key and release details
+      - name: Check signing key and build details
+        if: inputs.build_option != 'debug_apk'
         env:
           STORE_PASSWORD: ${{ secrets.NIVARA_KEYSTORE_PASSWORD }}
           VERSION_CODE: ${{ inputs.version_code }}
           VERSION_NAME: ${{ inputs.version_name }}
-          PUBLISH_TO_PLAY: ${{ inputs.publish_to_google_play }}
-          TRACK: ${{ inputs.track }}
+          BUILD_OPTION: ${{ inputs.build_option }}
+          STORE: ${{ inputs.store }}
           CONFIRM_STORE: ${{ inputs.confirm_store_requirements }}
-          CONFIRM_PRODUCTION: ${{ inputs.confirm_production }}
+          CONFIRM_UPLOAD: ${{ inputs.confirm_production }}
           PLAY_SERVICE_ACCOUNT: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          INDUS_API_TOKEN: ${{ secrets.INDUS_APP_STORE_API_TOKEN }}
         run: |
           set -euo pipefail
-          test -s signing-input/nivara.p12
           if [ -z "$STORE_PASSWORD" ]; then
-            echo "Add NIVARA_KEYSTORE_PASSWORD to repository Actions secrets."
+            echo "The NIVARA_KEYSTORE_PASSWORD secret is missing."
             exit 1
           fi
           keytool -list -keystore signing-input/nivara.p12 -storetype PKCS12 -storepass "$STORE_PASSWORD" -alias nivara
@@ -112,33 +125,29 @@ jobs:
             echo "Enter a valid version name and positive version code."
             exit 1
           fi
-          if [ "$PUBLISH_TO_PLAY" = "true" ]; then
-            if [ "$CONFIRM_STORE" != "true" ]; then
-              echo "Complete the store listing, public privacy policy, Data safety and required declarations before uploading."
+          if [ "$BUILD_OPTION" = "compile_and_upload" ]; then
+            if [ "$CONFIRM_STORE" != "true" ] || [ "$CONFIRM_UPLOAD" != "true" ]; then
+              echo "Confirm that the store listing is ready and that you want to upload this release."
               exit 1
             fi
-            if [ -z "$PLAY_SERVICE_ACCOUNT" ]; then
-              echo "Add GOOGLE_PLAY_SERVICE_ACCOUNT_JSON only when you want this workflow to upload to Google Play."
+            if [ "$STORE" = "google_play" ] && [ -z "$PLAY_SERVICE_ACCOUNT" ]; then
+              echo "Google Play upload needs the GOOGLE_PLAY_SERVICE_ACCOUNT_JSON secret."
               exit 1
             fi
-            if [ "$TRACK" = "production" ] && [ "$CONFIRM_PRODUCTION" != "true" ]; then
-              echo "Production publishing requires the extra confirmation."
+            if [ "$STORE" = "indus_appstore" ] && [ -z "$INDUS_API_TOKEN" ]; then
+              echo "Indus Appstore upload needs the INDUS_APP_STORE_API_TOKEN secret. The app must already have its first approved/published release there."
               exit 1
             fi
           fi
 
-      - name: Preserve the same signing key for future builds
-        uses: actions/upload-artifact@v4
-        with:
-          name: nivara-keystore
-          path: signing-input/nivara.p12
-          if-no-files-found: error
-          retention-days: 90
+      - name: Run Debug unit tests
+        run: gradle --no-daemon :app:testDebugUnitTest
 
-      - name: Run debug and release unit tests
-        run: gradle --no-daemon :app:testDebugUnitTest :app:testReleaseUnitTest
+      - name: Run Release unit tests
+        if: inputs.build_option != 'debug_apk'
+        run: gradle --no-daemon :app:testReleaseUnitTest
 
-      - name: Run encrypted-storage and backup tests on an Android emulator
+      - name: Run Android emulator tests
         if: inputs.run_instrumented_tests == true
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -149,7 +158,14 @@ jobs:
           disable-animations: true
           script: gradle --no-daemon :app:connectedDebugAndroidTest
 
-      - name: Build testing APK and signed production AAB
+      - name: Build Debug APK
+        if: inputs.build_option == 'debug_apk'
+        run: |
+          set -euo pipefail
+          gradle --no-daemon -PVERSION_CODE="${{ inputs.version_code }}" -PVERSION_NAME="${{ inputs.version_name }}" :app:assembleDebug
+
+      - name: Build signed Production APK and AAB
+        if: inputs.build_option != 'debug_apk'
         env:
           NIVARA_KEYSTORE_FILE: ${{ github.workspace }}/signing-input/nivara.p12
           NIVARA_KEYSTORE_PASSWORD: ${{ secrets.NIVARA_KEYSTORE_PASSWORD }}
@@ -159,35 +175,48 @@ jobs:
           VERSION_NAME: ${{ inputs.version_name }}
         run: |
           set -euo pipefail
-          gradle --no-daemon \
-            -PVERSION_CODE="$VERSION_CODE" \
-            -PVERSION_NAME="$VERSION_NAME" \
-            :app:assembleDebug :app:bundleRelease
+          gradle --no-daemon -PVERSION_CODE="$VERSION_CODE" -PVERSION_NAME="$VERSION_NAME" :app:assembleRelease :app:bundleRelease
 
-      - name: Verify testing APK and production AAB
+      - name: Verify Debug APK
+        if: inputs.build_option == 'debug_apk'
+        run: apksigner verify --verbose app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Verify signed production files
+        if: inputs.build_option != 'debug_apk'
         run: |
           set -euo pipefail
-          apksigner verify --verbose app/build/outputs/apk/debug/app-debug.apk
-          jarsigner -verify -verbose app/build/outputs/bundle/release/app-release.aab
+          apksigner verify --verbose app/build/outputs/apk/release/app-release-unsigned.apk 2>/dev/null || apksigner verify --verbose app/build/outputs/apk/release/app-release.apk
+          jarsigner -verify app/build/outputs/bundle/release/app-release.aab
 
-      - name: Save testing APK
+      - name: Save Debug APK
+        if: inputs.build_option == 'debug_apk'
         uses: actions/upload-artifact@v4
         with:
-          name: Nivara-testing-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: Nivara-Debug-APK
+          path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 7
 
-      - name: Save signed production AAB
+      - name: Save Production APK
+        if: inputs.build_option != 'debug_apk'
         uses: actions/upload-artifact@v4
         with:
-          name: Nivara-production-AAB
+          name: Nivara-Production-APK
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Save Production AAB
+        if: inputs.build_option != 'debug_apk'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nivara-Production-AAB
           path: app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 14
 
-      - name: Upload production AAB to Google Play when explicitly requested
-        if: inputs.publish_to_google_play == true
+      - name: Upload AAB to Google Play
+        if: inputs.build_option == 'compile_and_upload' && inputs.store == 'google_play'
         uses: r0adkll/upload-google-play@v1.1.3
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
@@ -197,6 +226,22 @@ jobs:
           status: completed
           releaseName: Nivara ${{ inputs.version_name }}
 
-      - name: Remove signing material from the temporary runner
+      - name: Upload AAB to Indus Appstore
+        if: inputs.build_option == 'compile_and_upload' && inputs.store == 'indus_appstore'
+        uses: indusappstore/appstore-release@v1
+        with:
+          file_path: app/build/outputs/bundle/release/app-release.aab
+          file_type: aab
+          package_name: com.nexus.nivara
+          api_token: ${{ secrets.INDUS_APP_STORE_API_TOKEN }}
+          keystore_source: base64
+          keystore_base64: ${{ secrets.NIVARA_KEYSTORE_BASE64 }}
+          keystore_password: ${{ secrets.NIVARA_KEYSTORE_PASSWORD }}
+          key_alias: nivara
+          key_password: ${{ secrets.NIVARA_KEYSTORE_PASSWORD }}
+          keystore_validation: 'true'
+          release_notes: Nivara ${{ inputs.version_name }}
+
+      - name: Remove temporary signing files
         if: always()
         run: rm -rf signing-input app/release
