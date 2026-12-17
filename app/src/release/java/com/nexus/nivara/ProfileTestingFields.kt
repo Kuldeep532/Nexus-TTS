@@ -4,6 +4,6 @@ import androidx.compose.runtime.Composable
 
 @Suppress("UNUSED_PARAMETER")
 @Composable
-internal fun ProfileTestingFields(onFillExample: () -> Unit) {
-    // Intentionally empty. Profile testing controls are not part of release builds.
+internal fun ProfileTestingFields(onFillExample: (ProfileTestExample) -> Unit) {
+    // Intentionally empty. No sample-profile UI or data is included in release builds.
 }
