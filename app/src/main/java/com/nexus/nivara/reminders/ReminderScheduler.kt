@@ -1,6 +1,7 @@
 package com.nexus.nivara.reminders
 
 import com.nexus.nivara.MainActivity
+import com.nexus.nivara.BuildConfig
 import com.nexus.nivara.data.EncryptedWellnessStore
 import com.nexus.nivara.logic.CycleCalculator
 import android.app.AlarmManager
@@ -195,13 +196,15 @@ object ReminderScheduler {
      * It deliberately bypasses the normal daily delivery cap and completion check,
      * but still respects Android notification permission and channel settings.
      */
-    internal fun sendTestNotification(context: Context, dailyCheckIn: Boolean): Boolean =
-        showPrivateNotification(
+    internal fun sendTestNotification(context: Context, dailyCheckIn: Boolean): Boolean {
+        if (!BuildConfig.DEBUG) return false
+        return showPrivateNotification(
             context = context,
             dailyCheckIn = dailyCheckIn,
             bypassDeliveryLimit = true,
             testNotification = true
         )
+    }
 
     private fun showPrivateNotification(
         context: Context,
