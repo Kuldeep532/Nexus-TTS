@@ -137,22 +137,6 @@ fun PregnancyScreen(profile: UserProfile?, onSaveQuestions: (String) -> Unit = {
         }
         Text("${checkedBirthItems.size} of ${birthPreparationItems.size} items completed.")
 
-        SectionHeading("Questions for your next visit")
-        Text("Write down anything you would like to ask your maternity care team. Save it to your private journal when ready.")
-        OutlinedTextField(
-            value = visitQuestions,
-            onValueChange = { if (it.length <= 2000) { visitQuestions = it; questionsSaved = false } },
-            label = { Text("Your questions or notes") },
-            placeholder = { Text("For example: Which tests should I discuss at my next visit?") },
-            modifier = Modifier.fillMaxWidth(),
-            minLines = 4
-        )
-        Button(onClick = { onSaveQuestions(visitQuestions.trim()); questionsSaved = true },
-            enabled = visitQuestions.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
-            Text("Save questions to private journal")
-        }
-        if (questionsSaved) Text("Your questions have been sent to your private journal.")
-
         Card(modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -181,6 +165,23 @@ fun PregnancyScreen(profile: UserProfile?, onSaveQuestions: (String) -> Unit = {
 
         SectionHeading("About this information")
         Text("Nivara does not diagnose, prescribe, predict pregnancy outcomes or replace antenatal care. Guidance may change; follow your local clinician and current government health guidance.")
+
+        SectionHeading("Questions for your next visit")
+        Text("Write down anything you would like to ask your maternity care team. Save it to your private journal when ready.")
+        OutlinedTextField(
+            value = visitQuestions,
+            onValueChange = { if (it.length <= 2000) { visitQuestions = it; questionsSaved = false } },
+            label = { Text("Your questions or notes") },
+            placeholder = { Text("For example: Which tests should I discuss at my next visit?") },
+            modifier = Modifier.fillMaxWidth(),
+            minLines = 4
+        )
+        Button(onClick = { onSaveQuestions(visitQuestions.trim()); questionsSaved = true },
+            enabled = visitQuestions.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+            Text("Save questions to private journal")
+        }
+        if (questionsSaved) Text("Your questions have been sent to your private journal.")
+
     }
 }
 
