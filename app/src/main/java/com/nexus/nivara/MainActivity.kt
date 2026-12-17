@@ -85,6 +85,18 @@ private val DarkColors = darkColorScheme(
     onSurfaceVariant = androidx.compose.ui.graphics.Color(0xFFC0CBD7)
 )
 
+internal data class ProfileTestExample(
+    val displayName: String,
+    val cycleLength: Int,
+    val periodLength: Int,
+    val includeLastPeriod: Boolean,
+    val lastPeriodStart: String,
+    val remindersEnabled: Boolean,
+    val reminderDays: Int,
+    val reminderTime: String,
+    val message: String
+)
+
 private enum class Screen(val title: String) {
     PROFILE_SETUP("Set up your profile"), PROFILE("Your profile"),
     HOME("Nivara"), HEALTH_GUIDE("Health guide"), PREGNANCY("Pregnancy support"), RECORDS("Records"), INSIGHTS("Symptom insights"), VISIT_SUMMARY("Doctor visit summary"), CHECK_IN("Daily check-in"),
@@ -1358,19 +1370,17 @@ private fun ProfileSetupScreen(
         else "Update the information Nivara uses for your personal cycle estimates and reminders.",
         isHeading = true
     ) {
-        ProfileTestingFields(
-            onFillExample = {
-                displayName = "Nivara Demo"
-                cycleLength = "29"
-                periodLength = "5"
-                includeLastPeriod = true
-                lastPeriodStart = LocalDate.now().minusDays(29).toString()
-                remindersEnabled = true
-                reminderDays = 3
-                reminderTime = "9:00 AM"
-                message = "Example details are filled in. You can change them before saving."
-            }
-        )
+        ProfileTestingFields { example ->
+            displayName = example.displayName
+            cycleLength = example.cycleLength.toString()
+            periodLength = example.periodLength.toString()
+            includeLastPeriod = example.includeLastPeriod
+            lastPeriodStart = example.lastPeriodStart
+            remindersEnabled = example.remindersEnabled
+            reminderDays = example.reminderDays
+            reminderTime = example.reminderTime
+            message = example.message
+        }
         OutlinedButton(
             onClick = {
                 displayName = existing?.displayName.orEmpty()
