@@ -154,3 +154,34 @@ This batch extends existing app datasets only. The general cervical-screening en
 - WHO, Recommendations and good practice statements on screening and treatment to prevent cervical cancer: https://www.ncbi.nlm.nih.gov/books/NBK572318/
 
 These entries are educational, not diagnostic. Screening ages and intervals must be reconciled with India's current national programme and individual clinical history before release. A positive HPV result requires follow-up according to the test and local clinical pathway; chatbot answers must not diagnose cancer.
+
+
+## Next batch — 8 breast-health records and 4 chatbot answers (2026-12-17)
+
+This batch adds distinct breast-health questions to the existing datasets. The existing breast-lump chatbot intent was retained; no duplicate intent was added.
+
+### health_knowledge.csv
+- `breast_awareness_changes` — Government of India MoHFW training module on breast awareness and prompt assessment of unusual changes.
+- `breast_nipple_discharge` — NHS nipple discharge guidance; discharge has multiple causes and needs assessment.
+- `breast_skin_nipple_warning` — WHO breast cancer fact sheet on skin, nipple and breast-shape changes.
+- `breast_family_history_risk` — WHO breast cancer fact sheet on family history and the fact that many cases occur without known family history.
+- `breast_screening_india_cbe` — Government of India NHM NCD training materials on clinical breast examination and referral.
+- `breast_symptom_not_screening` — WHO distinction between early diagnosis of symptoms and population screening.
+- `breast_lump_not_always_cancer` — NHS breast lump guidance; many lumps are benign but need assessment.
+- `breast_changes_without_pain` — NHS breast cancer symptom guidance; changes may occur without pain.
+
+### offline_chatbot.csv
+- `breast_nipple_discharge` — unusual, spontaneous or blood-stained nipple discharge.
+- `breast_skin_nipple_change` — new nipple inversion, skin dimpling or persistent nipple changes.
+- `breast_family_history` — discussing close family history without implying a diagnosis.
+- `breast_screening_question` — finding local government screening and separating screening from symptom assessment.
+
+### Sources consulted
+- WHO, Breast cancer fact sheet, 3 July 2026: https://www.who.int/news-room/fact-sheets/detail/breast-cancer
+- Government of India, NHM, Training Modules for NCDs: https://nhm.gov.in/New-Update-2025-26/Whats-new/Training-Modules-NCDs.pdf
+- Government of India, MoHFW, Training Module for Medical Officers for Prevention, Control and Population Level Screening of NCDs: https://www.mohfw.gov.in/sites/default/files/Training%20Module%20for%20Medical%20Officers%20for%20Prevention%2C%20Control%20and%20Population%20Level%20Screening%20of%20NCDs.pdf
+- NHS, Symptoms of breast cancer: https://www.nhs.uk/conditions/breast-cancer-in-women/symptoms-of-breast-cancer-in-women/
+- NHS, Nipple discharge: https://www.nhs.uk/symptoms/nipple-discharge/
+- NHS, Breast lumps: https://www.nhs.uk/symptoms/breast-lump/
+
+These are educational summaries, not a diagnosis. Local screening eligibility and intervals should be confirmed with the current state or district health programme. Any new symptom needs clinical assessment regardless of the last screening result.
