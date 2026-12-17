@@ -185,62 +185,24 @@ object ReminderScheduler {
         )
     }
 
-    fun scheduleNextDayTestReminder(context: Context, hour: Int, minute: Int): Boolean {
-        if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) return false
-        val tomorrow = LocalDate.now().plusDays(1).atTime(hour.coerceIn(0, 23), minute.coerceIn(0, 59))
-        val triggerAt = tomorrow.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        val intent = Intent(context, TestReminderReceiver::class.java)
-        val pending = PendingIntent.getBroadcast(
-            context, 7416, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
-        return true
-    }
-
-    fun sendTestNotification(
-        context: Context,
-        stageLabel: String = "Notification delivery",
-        notificationId: Int = REQUEST_CODE + 2
-    ): Boolean {
-        if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED
-        ) return false
-        val notificationManager = NotificationManagerCompat.from(context)
-        if (!notificationManager.areNotificationsEnabled()) return false
-        return showPrivateNotification(
-            context,
-            testNotification = true,
-            testLabel = stageLabel,
-            testNotificationId = notificationId
-        )
-    }
-
     internal fun showPrivateNotification(context: Context) {
-        showPrivateNotification(context, testNotification = false, dailyCheckIn = false)
+        showPrivateNotification(context, dailyCheckIn = false)
     }
 
     internal fun showDailyCheckInNotification(context: Context) {
-        showPrivateNotification(context, testNotification = false, dailyCheckIn = true)
+        showPrivateNotification(context, dailyCheckIn = true)
     }
 
     private fun showPrivateNotification(
         context: Context,
-        testNotification: Boolean,
-        dailyCheckIn: Boolean = false,
-        testLabel: String? = null,
-        testNotificationId: Int = REQUEST_CODE + 2
+        dailyCheckIn: Boolean = false
     ): Boolean {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED
         ) return false
-        if (!testNotification) {
-            if (!canDeliver(context)) return false
-            if (dailyCheckIn && hasCompletedTodayCheckIn(context)) return false
-        }
+        if (!canDeliver(context)) return false
+        if (dailyCheckIn && hasCompletedTodayCheckIn(context)) return false
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val soundEnabled = NivaraSoundEffects.isEnabled(context)
@@ -290,32 +252,19 @@ object ReminderScheduler {
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentIntent(openAppPendingIntent)
             .setContentTitle(
-                when {
-                    testNotification -> "Nivara test: " + (testLabel ?: "Notification delivery")
-                    dailyCheckIn -> "A moment for yourself"
-                    else -> "A gentle note from Nivara"
-                }
+                if (dailyCheckIn) "A moment for yourself" else "A gentle note from Nivara"
             )
-            .setContentText(
-                when {
-                    testNotification -> "Testing step complete. " + (testLabel ?: "Notification delivery") + " is working."
-                    else -> messageForToday(context)
-                }
-            )
+            .setContentText(messageForToday(context))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
             .build()
         try {
             NotificationManagerCompat.from(context).notify(
-                when {
-                    testNotification -> testNotificationId
-                    dailyCheckIn -> DAILY_REQUEST_CODE
-                    else -> REQUEST_CODE
-                },
+                if (dailyCheckIn) DAILY_REQUEST_CODE else REQUEST_CODE,
                 notification
             )
-            if (!testNotification) recordDelivery(context)
+            recordDelivery(context)
             return true
         } catch (_: SecurityException) {
             // Notification access may have been revoked after the reminder was scheduled.
@@ -348,14 +297,3 @@ class ReminderBootReceiver : BroadcastReceiver() {
     }
 }
 
-class TestReminderReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent?) {
-        if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) {
-            ReminderScheduler.sendTestNotification(
-                context,
-                "Next-day profile timing check",
-                7415
-            )
-        }
-    }
-}
