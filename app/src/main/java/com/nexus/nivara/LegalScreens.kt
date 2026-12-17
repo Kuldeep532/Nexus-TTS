@@ -65,7 +65,7 @@ private fun LegalBlock(title: String, body: String, isHeading: Boolean = false) 
 @Composable
 fun PrivacyPolicyScreen() {
     LegalPage {
-        Text("Last updated: 16 December 2026", style = MaterialTheme.typography.bodyMedium)
+        Text("Last updated: 17 December 2026", style = MaterialTheme.typography.bodyMedium)
         LegalBlock("1. Who this policy covers",
             "This Privacy Policy applies to the Nivara Android application (package name: com.nexus.nivara). Nivara is developed by Kuldeep Kumar Yadav as an independent personal project in India.", isHeading = true)
         LegalBlock("2. Our privacy approach",
@@ -98,7 +98,7 @@ fun PrivacyPolicyScreen() {
 @Composable
 fun TermsAndConditionsScreen() {
     LegalPage {
-        Text("Last updated: 16 December 2026", style = MaterialTheme.typography.bodyMedium)
+        Text("Last updated: 17 December 2026", style = MaterialTheme.typography.bodyMedium)
         LegalBlock("1. Agreement",
             "These Terms and Conditions apply to your use of the Nivara Android application (com.nexus.nivara), developed by Kuldeep Kumar Yadav as an independent personal project. By installing or using Nivara, you agree to these terms. If you do not agree, do not use the app.", isHeading = true)
         LegalBlock("2. Intended users",
