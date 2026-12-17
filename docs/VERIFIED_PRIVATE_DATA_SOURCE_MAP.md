@@ -185,3 +185,32 @@ This batch adds distinct breast-health questions to the existing datasets. The e
 - NHS, Breast lumps: https://www.nhs.uk/symptoms/breast-lump/
 
 These are educational summaries, not a diagnosis. Local screening eligibility and intervals should be confirmed with the current state or district health programme. Any new symptom needs clinical assessment regardless of the last screening result.
+
+## Next batch — 8 gestational-diabetes health records and 5 chatbot answers (2026-12-17)
+
+This batch expands the existing gestational-diabetes screening entry in `pregnancy_knowledge.csv` without duplicating or changing it. New records cover symptom-free disease, stigma, monitoring, treatment choices, postpartum testing, future risk, breastfeeding and planning another pregnancy.
+
+### health_knowledge.csv
+- `gdm_often_no_symptoms` — NHM 2024 revised CEmONC curriculum: screening is needed even when symptoms are absent.
+- `gdm_not_personal_failure` — WHO diabetes information: non-blaming explanation of diabetes risk factors and pregnancy-related context.
+- `gdm_monitoring_plan` — NHM 2024 revised CEmONC curriculum: clinical monitoring and individualized follow-up.
+- `gdm_treatment_not_only_diet` — NHM 2024 revised CEmONC curriculum: nutrition therapy and clinician-directed medication when needed.
+- `gdm_after_birth_glucose_test` — ADA Standards of Care in Diabetes—2026: postpartum testing at 4–12 weeks and ongoing screening every 1–3 years.
+- `gdm_future_diabetes_risk` — ADA Standards of Care in Diabetes—2026: elevated future type 2 diabetes risk and continued screening.
+- `gdm_breastfeeding_support` — ADA Standards of Care in Diabetes—2026: breastfeeding benefits and medication review after delivery.
+- `gdm_future_pregnancy` — NHM 2024 revised CEmONC curriculum: disclose previous GDM early and follow local testing protocol.
+
+### offline_chatbot.csv
+- `gdm_no_symptoms` — why screening matters without symptoms.
+- `gdm_blame_guilt` — reduces blame and guilt after diagnosis.
+- `gdm_insulin_fear` — addresses concerns about clinician-prescribed insulin without changing treatment.
+- `gdm_after_delivery_test` — explains postpartum testing and continued follow-up.
+- `gdm_future_risk` — discusses future pregnancy risk without implying certainty.
+
+### Sources consulted
+- Government of India, NHM, Revised CEmONC Curriculum 2024, gestational diabetes section: https://nhm.gov.in/pdf/2024/Revised_CEmONC_Curriculum-2024-Part-1.pdf
+- Government of India, NHM, National Guidelines for Diagnosis & Management of Gestational Diabetes Mellitus: https://nhm.gov.in/images/pdf/programmes/maternal-health/guidelines/National_Guidelines_for_Diagnosis_%26_Management_of_Gestational_Diabetes_Mellitus.pdf
+- American Diabetes Association, Standards of Care in Diabetes—2026, Management of Diabetes in Pregnancy: https://pmc.ncbi.nlm.nih.gov/articles/PMC12690181/
+- WHO, Diabetes fact sheet: https://www.who.int/news-room/fact-sheets/detail/diabetes
+
+The existing `pregnancy_knowledge.csv` screening prompt remains unchanged. Indian screening pathways can vary by programme and clinical context; this educational content does not set diagnostic thresholds, prescribe medication or replace antenatal care. Confirm current local protocols with the treating maternity team.
