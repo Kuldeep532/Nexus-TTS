@@ -1,0 +1,1 @@
+{"name":"Nivara","short_name":"Nivara","description":"A private, offline-first wellness companion","start_url":"/app/","scope":"/app/","display":"standalone","background_color":"#f4f7fc","theme_color":"#2457a6","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
