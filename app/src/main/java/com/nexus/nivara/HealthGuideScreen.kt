@@ -133,7 +133,7 @@ fun HealthGuideScreen() {
         Text(
             "Common questions",
             style = MaterialTheme.typography.titleLarge,
-            
+            modifier = Modifier.semantics { heading() }
         )
         offlineHealthTopics.forEachIndexed { index, topic ->
             Card(
@@ -144,7 +144,7 @@ fun HealthGuideScreen() {
                     Text(
                         topic.question,
                         style = MaterialTheme.typography.titleMedium,
-                        
+                        modifier = Modifier.semantics { heading() }
                     )
                     TextButton(
                         onClick = { expandedTopic = if (expandedTopic == index) -1 else index },
@@ -158,7 +158,7 @@ fun HealthGuideScreen() {
                             Text(
                                 "When to seek help",
                                 style = MaterialTheme.typography.titleSmall,
-                                
+                                modifier = Modifier.semantics { heading() }
                             )
                             Text(topic.whenToSeekHelp)
                         }
@@ -197,7 +197,7 @@ fun HealthGuideScreen() {
         Text(
             "About this guide",
             style = MaterialTheme.typography.titleLarge,
-            
+            modifier = Modifier.semantics { heading() }
         )
         Text("This is general education, not personal medical advice. It cannot assess symptoms, diagnose a condition, or replace a clinician. The information is stored in the app itself and does not need an internet connection.")
         Text("Content references: World Health Organization menstrual health and anaemia information; NHS guidance on periods, period pain and heavy bleeding; India's Ministry of Health and Family Welfare Tele-MANAS; Ministry of Home Affairs Emergency Response Support System.")
