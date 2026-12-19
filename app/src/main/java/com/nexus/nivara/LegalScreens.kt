@@ -81,7 +81,7 @@ fun PrivacyPolicyScreen() {
         LegalBlock("7. Exported backups",
             "You may create a portable, password-protected backup and choose where Android saves it. Nivara encrypts the backup before handing it to the Android file picker. Nivara does not receive the backup file or its password. If you choose a cloud-backed folder or share the file, that storage or sharing provider handles the copy under its own terms. Keep the backup password safe; Nivara cannot recover it.")
         LegalBlock("8. Sharing, feedback and third parties",
-            "Nivara does not send your wellness records to the developer and does not share them with advertisers, data brokers or analytics providers. If you use Contact support in Settings, your name, subject and message, plus a reply email address or phone number if you choose to provide one, are sent over an encrypted internet connection to FormSubmit, a third-party form-delivery service, which forwards the message to the Nivara support email. FormSubmit states that submissions are retained for 30 days. Do not include period dates, pregnancy details, symptoms or other sensitive health information. If you choose to rate Nivara, the app opens its Google Play listing. Store providers independently handle downloads, ratings and store activity under their own privacy terms. Nivara does not receive your store account or payment details.")
+            "Nivara does not send your wellness records to the developer and does not share them with advertisers, data brokers or analytics providers. If you use Contact support in Settings or submit the Nivara website contact form, the name and message you provide, plus the subject, reply email address or phone number if supplied, are sent over an encrypted internet connection to FormSubmit, a third-party form-delivery service, which forwards the message to the Nivara support email. FormSubmit states that submissions are retained for 30 days. Do not include period dates, pregnancy details, symptoms or other sensitive health information. If you choose to rate Nivara, the app opens its Google Play listing. Store providers independently handle downloads, ratings and store activity under their own privacy terms. Nivara does not receive your store account or payment details.")
         LegalBlock("9. Retention and deletion",
             "Your records remain in the app's private storage until you delete them or remove the app. Use Settings, then Delete personal records, to erase the saved profile, check-ins, journal notes, cycle records and symptom records from this phone. This action does not erase backup files that you previously exported, and it does not remove general app preferences. Delete exported copies separately using the storage location where you saved them. Uninstalling the app removes its private app data through Android; an exported backup remains wherever you saved it.")
         LegalBlock("10. Children",
@@ -194,6 +194,20 @@ fun AboutNivaraScreen() {
             "Important health information",
             "Nivara is a personal tracking and information tool, not a medical device or healthcare provider. Cycle and pregnancy dates are estimates. Do not use them for contraception or medical decisions. Speak with a qualified healthcare professional about health concerns."
         )
+        LegalBlock(
+            "Join the Nivara team",
+            "We are inviting a woman to join Nivara as a product-guidance team member. Nivara focuses on menstrual and women’s everyday wellness, so a woman’s lived experience can help us understand real needs, review feature ideas, improve wording and guide ease of use. The role is to provide product feedback and development guidance, not medical advice. If you are interested, send us a message through Settings > Contact and feedback or contact us on Instagram."
+        )
+        OutlinedButton(
+            onClick = {
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.instagram.com/_kuldeep_kumar_yadav")))
+                }.onFailure {
+                    Toast.makeText(context, "Instagram could not be opened. Please use Contact and feedback in Settings.", Toast.LENGTH_LONG).show()
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Message us on Instagram") }
         LegalBlock("More from Nivara", "Visit the website or connect through social media.", isHeading = true)
         OutlinedButton(
             onClick = {
@@ -206,8 +220,9 @@ fun AboutNivaraScreen() {
             modifier = Modifier.fillMaxWidth()
         ) { Text("Nivara website") }
         SocialProfiles()
-        Text("Developed by Kuldeep Kumar Yadav", style = MaterialTheme.typography.bodyMedium)
+        Text("Developed by Kuldeep Kumar Yadav — App Developer, Entrepreneur and Digital Product Creator", style = MaterialTheme.typography.bodyMedium)
         Text("Operated by Kuldeep Digital Services", style = MaterialTheme.typography.bodyMedium)
+        Text("Korba, Chhattisgarh, India", style = MaterialTheme.typography.bodySmall)
         Text("© 2026 Kuldeep Kumar Yadav. All rights reserved.", style = MaterialTheme.typography.bodySmall)
     }
 }
@@ -264,6 +279,8 @@ fun ContactSupportScreen(onDismiss: () -> Unit) {
                 value = message,
                 onValueChange = { if (it.length <= 5000) message = it },
                 label = { Text("Message (required)") },
+                placeholder = { Text("Write your message here") },
+                supportingText = { Text("Please do not include private health information.") },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 4
             )
