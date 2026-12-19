@@ -173,13 +173,37 @@ jobs:
 
       - name: Verify Debug APK
         if: inputs.build_option == 'debug_apk'
-        run: "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$SDK_ROOT" ] || [ ! -d "$SDK_ROOT/build-tools" ]; then
+            echo "Android SDK build tools could not be located."
+            exit 1
+          fi
+          APKSIGNER="$(find "$SDK_ROOT/build-tools" -maxdepth 2 -type f -name apksigner -print -quit)"
+          if [ -z "$APKSIGNER" ] || [ ! -x "$APKSIGNER" ]; then
+            echo "Android APK signature checker is not available in the installed SDK build tools."
+            find "$SDK_ROOT/build-tools" -maxdepth 2 -type f -name apksigner -print
+            exit 1
+          fi
+          "$APKSIGNER" verify --verbose app/build/outputs/apk/debug/app-debug.apk
 
       - name: Verify signed production files
         if: inputs.build_option != 'debug_apk'
         run: |
           set -euo pipefail
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$SDK_ROOT" ] || [ ! -d "$SDK_ROOT/build-tools" ]; then
+            echo "Android SDK build tools could not be located."
+            exit 1
+          fi
+          APKSIGNER="$(find "$SDK_ROOT/build-tools" -maxdepth 2 -type f -name apksigner -print -quit)"
+          if [ -z "$APKSIGNER" ] || [ ! -x "$APKSIGNER" ]; then
+            echo "Android APK signature checker is not available in the installed SDK build tools."
+            find "$SDK_ROOT/build-tools" -maxdepth 2 -type f -name apksigner -print
+            exit 1
+          fi
+          "$APKSIGNER" verify --verbose app/build/outputs/apk/release/app-release.apk
           jarsigner -verify app/build/outputs/bundle/release/app-release.aab
 
       - name: Save Debug APK
