@@ -7,7 +7,7 @@ The web app is served from this folder at `/app/`.
 - Local profile setup, period records, symptom notes and daily check-ins.
 - Optional Pregnancy Mode switch and due-date note.
 - Offline health guide and offline question matching using the repository's current CSV libraries.
-- AES-GCM encrypted local browser records, password-based unlock, JSON export and restore, and local record deletion. The JSON export is not encrypted and must be kept private.
+- AES-GCM encrypted local browser records, password-based unlock, JSON export and restore, and local record deletion. Backups are encrypted separately with a password chosen by the user. The password cannot be recovered; users should keep it safe.
 - PWA manifest and service worker cache for the app shell and bundled CSV files.
 - Screen-reader landmarks, labelled controls, keyboard focus styles, skip link and live status messages.
 
