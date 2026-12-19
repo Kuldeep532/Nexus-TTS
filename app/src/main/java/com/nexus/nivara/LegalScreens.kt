@@ -67,7 +67,7 @@ fun PrivacyPolicyScreen() {
     LegalPage {
         Text("Last updated: 19 December 2026", style = MaterialTheme.typography.bodyMedium)
         LegalBlock("1. Who this policy covers",
-            "This Privacy Policy applies to the Nivara Android application (package name: com.nexus.nivara) and the contact form on the Nivara website. Nivara is developed by Kuldeep Kumar Yadav and operated by Kuldeep Digital Services in India. The contact details are provided at the end of this policy.", isHeading = true)
+            "This Privacy Policy applies to the Nivara Android application and the contact form on the Nivara website. Nivara is developed by Kuldeep Kumar Yadav and operated by Kuldeep Digital Services in India. The contact details are provided at the end of this policy.", isHeading = true)
         LegalBlock("2. Our approach to privacy",
             "Nivara is designed to keep your personal wellness records on your phone. The app does not require an account and does not upload your profile, cycle, pregnancy, symptom, journal or daily check-in records to a Nivara server. The app does not include advertising, analytics, AI services or cloud synchronisation. It does not send crash reports or usage information. An internet connection is used when you choose to send a support message, open an external website or visit an app-store page. Information entered into the app or website contact form is handled as explained in section 8.")
         LegalBlock("3. Information stored on your phone",
@@ -102,7 +102,7 @@ fun TermsAndConditionsScreen() {
     LegalPage {
         Text("Last updated: 19 December 2026", style = MaterialTheme.typography.bodyMedium)
         LegalBlock("1. Agreement",
-            "These Terms and Conditions apply to your use of the Nivara Android application (package name: com.nexus.nivara) and the Nivara website, including its contact form. Nivara is developed by Kuldeep Kumar Yadav and operated by Kuldeep Digital Services in India. By installing or using Nivara or using the website, you agree to these terms. If you do not agree, do not use the app or website.", isHeading = true)
+            "These Terms and Conditions apply to your use of the Nivara Android application and the Nivara website, including its contact form. Nivara is developed by Kuldeep Kumar Yadav and operated by Kuldeep Digital Services in India. By installing or using Nivara or using the website, you agree to these terms. If you do not agree, do not use the app or website.", isHeading = true)
         LegalBlock("2. Who can use Nivara",
             "Nivara is intended for adults aged 18 and over. It is not designed for children. By using the app, you confirm that you meet this age requirement.")
         LegalBlock("3. What Nivara provides",
