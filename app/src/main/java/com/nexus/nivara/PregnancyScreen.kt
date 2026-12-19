@@ -11,7 +11,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,8 +24,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalContext
-import com.nexus.nivara.logic.OfflineIntelligence
 import com.nexus.nivara.data.UserProfile
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -74,13 +71,10 @@ private val birthPreparationItems = listOf(
 )
 
 @Composable
-fun PregnancyScreen(profile: UserProfile?, onSaveQuestions: (String) -> Unit = {}) {
+fun PregnancyScreen(profile: UserProfile?) {
     var expandedTopic by remember { mutableIntStateOf(-1) }
     var checkedItems by remember { mutableStateOf(setOf<Int>()) }
     var checkedBirthItems by remember { mutableStateOf(setOf<Int>()) }
-    var visitQuestions by remember { mutableStateOf("") }
-    val context = LocalContext.current
-    val offlineKnowledge = remember(context) { runCatching { OfflineIntelligence.load(context) }.getOrNull() }
     val startDate = remember(profile?.pregnancyStartDate) {
         runCatching { LocalDate.parse(profile?.pregnancyStartDate.orEmpty()) }.getOrNull()
     }
@@ -111,19 +105,6 @@ fun PregnancyScreen(profile: UserProfile?, onSaveQuestions: (String) -> Unit = {
                     Text(trimester)
                     Text("Estimated due date: $dueDate")
                     Text("This is a calendar estimate based on the date entered, not a medical assessment. Your clinician may revise it.")
-                    val pregnancyWeek = weeks + 1
-                    val weeklyGuidance = offlineKnowledge?.let {
-                        OfflineIntelligence.pregnancyGuides(it, pregnancyWeek)
-                    }.orEmpty()
-                    if (weeklyGuidance.isNotEmpty()) {
-                        Text("Offline guidance for this stage", style = MaterialTheme.typography.titleMedium)
-                        weeklyGuidance.forEach { guide ->
-                            Text(guide.title, style = MaterialTheme.typography.titleSmall)
-                            Text(guide.message)
-                        }
-                    } else if (offlineKnowledge == null) {
-                        Text("The built-in pregnancy guide is temporarily unavailable. Your saved information is unchanged.")
-                    }
                     if (today.isAfter(dueDate)) {
                         Text("The estimated date has passed. Contact your maternity care team for individual guidance.")
                         Text("Pregnancy Mode stays active until you end it manually. Period reminders will not restart automatically.")
@@ -188,20 +169,6 @@ fun PregnancyScreen(profile: UserProfile?, onSaveQuestions: (String) -> Unit = {
 
         Text("Nivara does not diagnose or replace antenatal care. Follow your maternity care team's advice.")
 
-        SectionHeading("Questions for your next visit")
-        Text("Write down anything you would like to ask your maternity care team. Save it to your private journal when ready.")
-        OutlinedTextField(
-            value = visitQuestions,
-            onValueChange = { if (it.length <= 2000) visitQuestions = it },
-            label = { Text("Your questions or notes") },
-            placeholder = { Text("For example: Which tests should I discuss at my next visit?") },
-            modifier = Modifier.fillMaxWidth(),
-            minLines = 4
-        )
-        Button(onClick = { onSaveQuestions(visitQuestions.trim()) },
-            enabled = visitQuestions.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
-            Text("Save questions to private journal")
-        }
     }
 }
 
@@ -217,5 +184,33 @@ private fun ChecklistRow(text: String, checked: Boolean, onCheckedChange: (Boole
         Checkbox(checked = checked, onCheckedChange = onCheckedChange,
             modifier = Modifier.semantics { contentDescription = text })
         Text(text, modifier = Modifier.weight(1f).padding(top = 12.dp))
+    }
+}
+
+@Composable
+fun PrivateQuestionsScreen(onSaveQuestions: (String) -> Unit) {
+    var questions by remember { mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            "Private questions",
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.semantics { heading() }
+        )
+        Text("Write down a question or note you want to keep private on this phone. It will be saved in your encrypted journal.")
+        androidx.compose.material3.OutlinedTextField(
+            value = questions,
+            onValueChange = { if (it.length <= 2000) questions = it },
+            label = { Text("Your question or note") },
+            placeholder = { Text("Write your question here") },
+            modifier = Modifier.fillMaxWidth(),
+            minLines = 4
+        )
+        Button(
+            onClick = { onSaveQuestions(questions.trim()); questions = "" },
+            enabled = questions.isNotBlank(),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Save privately")
+        }
     }
 }
