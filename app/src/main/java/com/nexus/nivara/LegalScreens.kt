@@ -84,7 +84,7 @@ fun PrivacyPolicyScreen() {
         LegalBlock("7. Backups and exports",
             "You can create a portable, password-protected backup and choose where Android saves it. Nivara encrypts the backup before handing it to the location you choose on your phone. Nivara does not receive the backup file or its password. If you choose an online storage folder or share the file, that provider or recipient handles the copy under its own terms. Keep your backup password safe; Nivara cannot recover it. Deleting records from the app does not delete backup copies you saved elsewhere.")
         LegalBlock("8. Contact messages and other services",
-            "Nivara does not send your wellness records to the developer and does not share them with advertisers, data brokers or companies that track app use. If you choose Contact support or Join the Team in the app, or submit either form on the website, the details you provide are sent over an encrypted connection through FormSubmit, a third-party message service. Contact forms send your name and message, plus your subject, reply email address and phone number if supplied. Team applications send your name, email address, area of interest, optional experience and message. Both types of submission are forwarded to the Nivara support email and handled under FormSubmit's privacy terms and stated retention period. Please keep contact messages general. Do not include period dates, pregnancy details, symptoms, medical records or other sensitive health information. If you choose to rate Nivara, the app opens its app-store listing. Google Play and other app stores independently handle downloads, ratings and store activity under their own privacy terms. Android handles notifications and choosing files.")
+            "Nivara does not send your wellness records to the developer and does not share them with advertisers, data brokers or companies that track app use. If you choose Contact support or Join the Team in the app, or submit either form on the website, the details you provide are sent over an encrypted connection through FormSubmit, a third-party message service. Contact forms send your name and message, plus your reply email address and phone number if supplied. Team applications are intended only for women and ask for your name, email address, self-declaration that you are a woman, location, area of contribution and message. This is a self-declaration; Nivara does not request identity documents or independently verify gender. Both types of submission are forwarded to the Nivara support email and handled under FormSubmit's privacy terms and stated retention period. Please keep contact messages general. Do not include period dates, pregnancy details, symptoms, medical records or other sensitive health information. If you choose to rate Nivara, the app opens its app-store listing. Google Play and other app stores independently handle downloads, ratings and store activity under their own privacy terms. Android handles notifications and choosing files.")
         LegalBlock("9. How long information is kept and how to delete it",
             "Your personal records remain in the app's private storage until you delete them or uninstall the app. To remove them, open Settings and choose Delete personal records. This removes your saved profile, check-ins, journal notes, cycle records and symptom records from this phone. It does not delete exported backup files or general app preferences. Delete exported copies separately from the place where you saved them. Uninstalling Nivara removes its private app data through Android; exported backups remain where you saved them. Contact messages and team applications are handled by FormSubmit under its privacy terms and stated retention period.")
         LegalBlock("10. Age requirement",
@@ -96,7 +96,7 @@ fun PrivacyPolicyScreen() {
         LegalBlock("13. Applicable law",
             "This policy is intended to be read with the data-protection and consumer-protection laws applicable in India, including the Digital Personal Data Protection Act, 2023 and the rules as they come into force. Nothing in this policy limits rights that cannot legally be limited.")
         LegalBlock("Developer and operator",
-            "Developed by Kuldeep Kumar Yadav — App Developer. Operated by Kuldeep Digital Services. Sarvamangalanagar, Durpa, Korba, Chhattisgarh, India. Support and privacy contact: kuldeepky538@gmail.com.")
+            "Founded and developed by Kuldeep Kumar Yadav — Founder and Lead Developer. Operated by Kuldeep Digital Services. Sarvamangalanagar, Durpa, Korba, Chhattisgarh, India. Support and privacy contact: kuldeepky538@gmail.com.")
     }
 }
 
@@ -105,7 +105,7 @@ fun TermsAndConditionsScreen() {
     LegalPage {
         Text("Last updated: 19 December 2026", style = MaterialTheme.typography.bodyMedium)
         LegalBlock("1. Agreement",
-            "These Terms and Conditions apply to your use of the Nivara Android application and the Nivara website, including its contact form. Nivara is developed by Kuldeep Kumar Yadav and operated by Kuldeep Digital Services in India. By installing or using Nivara or using the website, you agree to these terms. If you do not agree, do not use the app or website.", isHeading = true)
+            "These Terms and Conditions apply to your use of the Nivara Android application and the Nivara website, including its Contact and Join the Team forms. Nivara is developed by Kuldeep Kumar Yadav and operated by Kuldeep Digital Services in India. By installing or using Nivara or using the website, you agree to these terms. If you do not agree, do not use the app or website.", isHeading = true)
         LegalBlock("2. Who can use Nivara",
             "Nivara is intended for adults aged 18 and over. It is not designed for children. By using the app, you confirm that you meet this age requirement.")
         LegalBlock("3. What Nivara provides",
@@ -133,7 +133,7 @@ fun TermsAndConditionsScreen() {
         LegalBlock("14. Contact",
             "For questions, support or complaints about Nivara or these terms, contact Kuldeep Digital Services at kuldeepky538@gmail.com. You may also use the contact form on the Nivara website. Please do not send sensitive health information through email or the contact form.")
         LegalBlock("Developer and operator",
-            "Developed by Kuldeep Kumar Yadav — App Developer. Operated by Kuldeep Digital Services. Sarvamangalanagar, Durpa, Korba, Chhattisgarh, India. Support contact: kuldeepky538@gmail.com.")
+            "Founded and developed by Kuldeep Kumar Yadav — Founder and Lead Developer. Operated by Kuldeep Digital Services. Sarvamangalanagar, Durpa, Korba, Chhattisgarh, India. Support contact: kuldeepky538@gmail.com.")
     }
 }
 
