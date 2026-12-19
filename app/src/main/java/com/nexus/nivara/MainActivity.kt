@@ -684,7 +684,7 @@ private fun RecordsScreen(
     pregnancyModeEnabled: Boolean,
     onOpen: (Screen) -> Unit
 ) {
-    Section("Your records", "A summary of information you have saved.") {
+    Section("Your records", "") {
         Text("Daily check-ins: ${wellness.count { it.mood != "Not recorded" }}")
         Text("Journal entries: ${wellness.count { it.notes.isNotBlank() }}")
         Text("Cycle records: ${cycles.size}")
@@ -697,7 +697,7 @@ private fun RecordsScreen(
 
 @Composable
 private fun HomeScreen(profileName: String, onOpen: (Screen) -> Unit, today: WellnessEntry?, lastPeriod: CycleRecord?, pregnancyModeEnabled: Boolean) {
-    Section("Welcome, " + profileName, "Your personal wellness space.") {
+    Section("Welcome, " + profileName, "") {
         Text(if (today == null) "Your daily check-in is ready when you are." else "Today's check-in is saved.")
         Text(if (lastPeriod == null) "Start by recording a period date whenever you are ready." else "Latest recorded period start: " + formatDate(lastPeriod.date) + ".")
     }
@@ -748,7 +748,7 @@ private fun CheckInScreen(existing: WellnessEntry?, saving: Boolean, onSave: (We
     var notes by remember(existing) { mutableStateOf(existing?.notes ?: "") }
     var error by remember { mutableStateOf("") }
 
-    Section("Daily check-in", "Record how you are feeling today.") {
+    Section("Daily check-in", "") {
         Text(if (existing == null) "You have not added today's check-in yet." else "Today's check-in is saved.")
         Button(onClick = { showAddDialog = true; error = "" }, modifier = Modifier.fillMaxWidth()) {
             Text(if (existing == null) "Add Record" else "Update Record")
@@ -926,7 +926,7 @@ private fun CycleScreen(
     }
 
     if (pregnancyModeEnabled) {
-        Section("Cycle estimates paused", "Pregnancy Mode is active.") {
+        Section("Cycle estimates paused", "") {
             Text("Next-period, ovulation and fertile-window estimates are hidden while Pregnancy Mode is on. Your previously saved cycle records remain available.")
             Text("When you end Pregnancy Mode, period reminders stay off. You can decide later whether to turn them on again.")
         }
@@ -1028,7 +1028,7 @@ private fun SymptomsScreen(
     var notes by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
 
-    Section("Symptom records", "Review symptoms you have chosen to record.", isHeading = true) {
+    Section("Symptom records", "", isHeading = true) {
         Button(onClick = {
             date = LocalDate.now().toString()
             selected = emptySet()
@@ -1227,7 +1227,7 @@ private fun CycleGuideScreen() {
         Text("Use the separate spotting option for bleeding that you do not want to record as a period start or end.")
         Text("Add symptoms, their severity and any notes that matter to you. You can edit saved symptom entries by loading them back into the form.")
     }
-    Section("Your privacy", "Your records stay private. You can save a protected copy or delete them.") {
+    Section("Your privacy", "") {
         Text("You can review your saved dates in the calendar, save a protected backup or delete your records in Settings.")
     }
     Section("When you need personal guidance", "This guide is general information, not a diagnosis or treatment plan.") {
@@ -1404,7 +1404,7 @@ private fun ProfileSetupScreen(
             DatePickerField("Last period start date", lastPeriodStart) { lastPeriodStart = it }
         }
     }
-    Section("Reminders", "Choose whether and when you would like a reminder.") {
+    Section("Reminders", "") {
         OutlinedButton(
             onClick = { NivaraSoundEffects.playClick();  remindersEnabled = !remindersEnabled },
             modifier = Modifier.fillMaxWidth()
@@ -1600,7 +1600,7 @@ private fun ReportsScreen(wellness: List<WellnessEntry>, cycles: List<CycleRecor
     val symptomCounts = symptoms.flatMap { it.symptoms }.groupingBy { it }.eachCount()
         .entries.sortedByDescending { it.value }
 
-    Section("Your information", "Your saved health information.", isHeading = true) {
+    Section("Your information", "", isHeading = true) {
         Text("Daily check-ins: " + checkIns.size)
         Text("Water servings recorded: " + checkIns.sumOf { it.waterServings })
         Text("Period start dates: " + starts.size)
