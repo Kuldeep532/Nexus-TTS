@@ -941,7 +941,7 @@ private fun CycleScreen(
             }
         }
     }
-    Section("Saved cycle records", "Your most recent entries appear first.") {
+    Section("Saved cycle records", "") {
         if (records.isEmpty()) Text("No cycle records yet.")
         records.sortedByDescending { it.date }.forEach { item ->
             var confirmDelete by remember(item.date, item.event) { mutableStateOf(false) }
@@ -1620,7 +1620,7 @@ private fun ReportsScreen(wellness: List<WellnessEntry>, cycles: List<CycleRecor
             Text("These are summaries of your entries, not a prediction of fertility or a medical assessment.")
         }
     }
-    Section("Symptoms you have recorded", "This list counts the symptom names in your saved entries.") {
+    Section("Symptoms you have recorded", "") {
         if (symptomCounts.isEmpty()) Text("No named symptoms have been recorded yet.")
         symptomCounts.forEach { (name, count) -> Text("$name: $count records") }
         Text("Counts do not indicate severity, cause or diagnosis.")
@@ -2123,7 +2123,7 @@ private fun InsightsScreen(
     val averageEnergy = checkIns.map { it.energy }.takeIf { it.isNotEmpty() }?.average()
     val averageSleep = checkIns.mapNotNull { it.sleepHours.toDoubleOrNull() }
         .takeIf { it.isNotEmpty() }?.average()
-    Section("Your patterns", "A simple summary of the information you have chosen to record. These patterns are not a diagnosis.", isHeading = true) {
+    Section("Your patterns", "", isHeading = true) {
         Text("Symptom entries recorded: ${symptoms.size}")
         Text("Daily check-ins recorded: ${checkIns.size}")
         Text(averageEnergy?.let { "Average recorded energy: ${"%.1f".format(Locale.getDefault(), it)} out of 5." }
@@ -2131,7 +2131,7 @@ private fun InsightsScreen(
         Text(averageSleep?.let { "Average recorded sleep: ${"%.1f".format(Locale.getDefault(), it)} hours." }
             ?: "Add sleep hours to daily check-ins to see a sleep summary.")
     }
-    Section("Frequently recorded symptoms", "Based on the symptoms you have recorded.") {
+    Section("Frequently recorded symptoms", "") {
         if (symptomCounts.isEmpty()) {
             Text("No symptoms have been recorded yet.")
         } else {
@@ -2152,9 +2152,9 @@ private fun InsightsScreen(
             }
         }
     }
-    Section("Guidance for recent symptoms", "General information only. Nivara cannot identify the cause of a symptom.") {
+    Section("Guidance for recent symptoms", "") {
         if (symptomInsights.isEmpty()) {
-            Text("As you record symptoms, relevant general guidance will appear here. Severe or worrying symptoms should be discussed with a health professional.")
+            Text("No symptom guidance is available yet.")
         } else {
             symptomInsights.forEach { insight ->
                 Text(insight.title, style = MaterialTheme.typography.titleSmall)
@@ -2353,14 +2353,7 @@ private fun Section(
     isHeading: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val shortDescription = description.takeUnless {
-        it.contains("plain-language summary", ignoreCase = true) ||
-            it.contains("saved on this device", ignoreCase = true) ||
-            it.contains("saved on this phone", ignoreCase = true) ||
-            it.contains("encrypted", ignoreCase = true) ||
-            it.contains("This list can be read", ignoreCase = true) ||
-            it.contains("TalkBack", ignoreCase = true)
-    }
+    val shortDescription = description.takeIf { it.isNotBlank() }
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
