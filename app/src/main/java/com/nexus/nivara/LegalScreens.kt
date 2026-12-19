@@ -93,7 +93,7 @@ fun PrivacyPolicyScreen() {
         LegalBlock("13. Applicable law",
             "This policy is intended to be read with the data-protection and consumer-protection laws applicable in India, including the Digital Personal Data Protection Act, 2023 and the rules as they come into force. Nothing in this policy limits rights that cannot legally be limited.")
         LegalBlock("Developer and operator",
-            "Developed by Kuldeep Kumar Yadav — App Developer, Entrepreneur and Digital Product Creator. Professional role: Independent Professional Android Developer. Operated by Kuldeep Digital Services. Sarvamangalanagar, Durpa, Korba, Chhattisgarh, India. Support and privacy contact: kuldeepky538@gmail.com.")
+            "Developed by Kuldeep Kumar Yadav — App Developer. Operated by Kuldeep Digital Services. Sarvamangalanagar, Durpa, Korba, Chhattisgarh, India. Support and privacy contact: kuldeepky538@gmail.com.")
     }
 }
 
@@ -130,7 +130,7 @@ fun TermsAndConditionsScreen() {
         LegalBlock("14. Contact",
             "For questions, support or complaints about Nivara or these terms, contact Kuldeep Digital Services at kuldeepky538@gmail.com. You may also use the contact form on the Nivara website. Please do not send sensitive health information through email or the contact form.")
         LegalBlock("Developer and operator",
-            "Developed by Kuldeep Kumar Yadav — App Developer, Entrepreneur and Digital Product Creator. Professional role: Independent Professional Android Developer. Operated by Kuldeep Digital Services. Sarvamangalanagar, Durpa, Korba, Chhattisgarh, India. Support contact: kuldeepky538@gmail.com.")
+            "Developed by Kuldeep Kumar Yadav — App Developer. Operated by Kuldeep Digital Services. Sarvamangalanagar, Durpa, Korba, Chhattisgarh, India. Support contact: kuldeepky538@gmail.com.")
     }
 }
 
@@ -202,7 +202,7 @@ fun AboutNivaraScreen() {
         )
         LegalBlock(
             "Join the Nivara team",
-            "We are inviting a woman to join Nivara as a product-guidance team member. Nivara focuses on menstrual and women’s everyday wellness, so a woman’s lived experience can help us understand real needs, review feature ideas, improve wording and guide ease of use. The role is to provide product feedback and development guidance, not medical advice. If you are interested, send us a message through Settings > Contact and feedback or contact us on Instagram."
+            "If you are interested in contributing to Nivara, you can apply to join the team. The role and current needs will be explained in the application form. No medical qualifications are required for general product feedback."
         )
         OutlinedButton(
             onClick = {
