@@ -1088,7 +1088,7 @@ private fun SymptomsScreen(
         )
     }
 
-    Section("Saved symptom records", "Your saved symptom entries appear here.") {
+    Section("Saved symptom records", "") {
         if (records.isEmpty()) Text("No symptom records yet.")
         records.sortedByDescending { it.date }.forEach { record ->
             var confirmDelete by remember(record.date) { mutableStateOf(false) }
@@ -2152,10 +2152,8 @@ private fun InsightsScreen(
             }
         }
     }
-    Section("Guidance for recent symptoms", "") {
-        if (symptomInsights.isEmpty()) {
-            Text("No symptom guidance is available yet.")
-        } else {
+    if (symptomInsights.isNotEmpty()) {
+        Section("Guidance for recent symptoms", "") {
             symptomInsights.forEach { insight ->
                 Text(insight.title, style = MaterialTheme.typography.titleSmall)
                 Text(insight.message)
