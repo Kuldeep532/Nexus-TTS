@@ -73,12 +73,8 @@ object ReminderScheduler {
             .apply()
     }
 
-    private fun messageForToday(context: Context): String {
-        val messages = com.nexus.nivara.data.OfflineMessageTemplates.notificationMessages
-        if (messages.isEmpty()) return "Take a moment for yourself, whenever you need it."
-        val index = (LocalDate.now().toEpochDay() + sentToday(context)).mod(messages.size.toLong()).toInt()
-        return messages[index]
-    }
+    private fun messageForToday(context: Context): String =
+        OfflineReminderMessageLibrary.nextMessage(LocalDate.now(), sentToday(context))
 
     private fun hasCompletedTodayCheckIn(context: Context): Boolean {
         val preferences = context.getSharedPreferences("nivara_notification_preferences", Context.MODE_PRIVATE)
