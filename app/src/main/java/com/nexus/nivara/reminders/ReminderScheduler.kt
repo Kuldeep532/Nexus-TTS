@@ -28,6 +28,8 @@ object ReminderScheduler {
     private const val CHANNEL_SILENT_NO_VIBRATE_ID = "nivara_private_reminders_silent_no_vibrate_v3"
     private const val REQUEST_CODE = 7314
     private const val DAILY_REQUEST_CODE = 7315
+    private const val DELIVERY_REQUEST_CODE = 7316
+    private const val DELIVERY_NOTIFICATION_ID = 7317
 
     fun scheduleDailyCheckIn(context: Context, enabled: Boolean, hour: Int, minute: Int) {
         val preferences = context.getSharedPreferences("nivara_notification_preferences", Context.MODE_PRIVATE)
@@ -163,6 +165,113 @@ object ReminderScheduler {
             // Keep the user's preference. Nivara can retry after the next normal app launch.
         }
         rescheduleDailyCheckInAfterBoot(context)
+        updateDeliveryReminder(context, runCatching {
+            EncryptedWellnessStore(context.filesDir.resolve("private_wellness.bin")).readProfile()
+        }.getOrNull())
+    }
+
+    fun updateDeliveryReminder(context: Context, profile: com.nexus.nivara.data.UserProfile?) {
+        val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        if (profile?.pregnancyModeEnabled != true) {
+            alarm.cancel(deliveryPendingIntent(context))
+            NotificationManagerCompat.from(context).cancel(DELIVERY_NOTIFICATION_ID)
+            return
+        }
+        val start = runCatching { LocalDate.parse(profile.pregnancyStartDate) }.getOrNull()
+        if (start == null) {
+            alarm.cancel(deliveryPendingIntent(context))
+            return
+        }
+        val dueDate = start.plusDays(280)
+        val today = LocalDate.now()
+        if (dueDate.isBefore(today)) {
+            alarm.cancel(deliveryPendingIntent(context))
+            return
+        }
+        var trigger = dueDate.atTime(9, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        if (trigger <= System.currentTimeMillis()) {
+            if (dueDate == today) trigger = System.currentTimeMillis() + 60_000L
+            else {
+                alarm.cancel(deliveryPendingIntent(context))
+                return
+            }
+        }
+        alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, deliveryPendingIntent(context))
+    }
+
+    private fun deliveryPendingIntent(context: Context): PendingIntent {
+        val intent = Intent(context, DeliveryDateNotificationReceiver::class.java)
+        return PendingIntent.getBroadcast(
+            context, DELIVERY_REQUEST_CODE, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    internal fun showDeliveryDateNotification(context: Context) {
+        val profile = runCatching {
+            EncryptedWellnessStore(context.filesDir.resolve("private_wellness.bin")).readProfile()
+        }.getOrNull() ?: return
+        if (!profile.pregnancyModeEnabled) return
+        val start = runCatching { LocalDate.parse(profile.pregnancyStartDate) }.getOrNull() ?: return
+        if (start.plusDays(280) != LocalDate.now()) return
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED
+        ) return
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val soundEnabled = NivaraSoundEffects.isEnabled(context)
+        val vibrationEnabled = NivaraSoundEffects.isNotificationVibrationEnabled(context)
+        val soundResource = context.resources.getIdentifier("soft_mar_notification", "raw", context.packageName)
+        val useSound = soundEnabled && soundResource != 0
+        val channelId = when {
+            useSound && vibrationEnabled -> "nivara_delivery_sound_vibrate_v1"
+            useSound -> "nivara_delivery_sound_silent_v1"
+            vibrationEnabled -> "nivara_delivery_silent_vibrate_v1"
+            else -> "nivara_delivery_silent_v1"
+        }
+        if (Build.VERSION.SDK_INT >= 26 && manager.getNotificationChannel(channelId) == null) {
+            val channel = NotificationChannel(
+                channelId, "Delivery date reminder", NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = "A reminder of the estimated pregnancy due date."
+                setLockscreenVisibility(android.app.Notification.VISIBILITY_PRIVATE)
+                enableVibration(vibrationEnabled)
+                if (vibrationEnabled) setVibrationPattern(longArrayOf(0L, 90L, 70L, 90L))
+                if (useSound) {
+                    val uri = Uri.parse("android.resource://${context.packageName}/${soundResource}")
+                    val attributes = AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                    setSound(uri, attributes)
+                } else setSound(null, null)
+            }
+            manager.createNotificationChannel(channel)
+        }
+        if (Build.VERSION.SDK_INT >= 26 &&
+            manager.getNotificationChannel(channelId)?.importance == NotificationManager.IMPORTANCE_NONE
+        ) return
+        val openIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val openPending = PendingIntent.getActivity(
+            context, DELIVERY_REQUEST_CODE + 1, openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(context, channelId)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setContentIntent(openPending)
+            .setContentTitle("Estimated delivery date")
+            .setContentText("Your estimated due date is today. This is a calendar estimate; please follow your maternity care team's guidance.")
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setAutoCancel(true)
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify(DELIVERY_NOTIFICATION_ID, notification)
+        } catch (_: SecurityException) {
+            // Notification access may have been revoked.
+        }
     }
 
     private fun scheduleAt(context: Context, triggerAt: Long) {
@@ -290,3 +399,9 @@ class ReminderBootReceiver : BroadcastReceiver() {
     }
 }
 
+
+class DeliveryDateNotificationReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent?) {
+        ReminderScheduler.showDeliveryDateNotification(context)
+    }
+}
