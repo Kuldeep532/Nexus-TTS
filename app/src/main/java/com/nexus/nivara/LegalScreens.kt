@@ -208,7 +208,7 @@ fun AboutNivaraScreen() {
         )
         LegalBlock(
             "Join the team",
-            "Interested in contributing to Nivara? Send an application through the separate team form. General questions and support requests should use Contact support."
+            "Would you like to help improve Nivara? Women interested in reviewing the app and sharing feedback are welcome to apply. General questions and support requests can be sent through Contact support."
         )
         OutlinedButton(
             onClick = { showJoinForm = true },
@@ -227,6 +227,7 @@ fun AboutNivaraScreen() {
         ) { Text("Nivara website") }
         SocialProfiles()
         Text("Founder and Lead Developer: Kuldeep Kumar Yadav", style = MaterialTheme.typography.bodyMedium)
+        if (showJoinForm) JoinTeamApplicationScreen(onDismiss = { showJoinForm = false })
         Text("Operated by Kuldeep Digital Services", style = MaterialTheme.typography.bodyMedium)
         Text("Korba, Chhattisgarh, India", style = MaterialTheme.typography.bodySmall)
         Text("© 2026 Kuldeep Kumar Yadav. All rights reserved.", style = MaterialTheme.typography.bodySmall)
@@ -339,7 +340,7 @@ fun JoinTeamApplicationScreen(onDismiss: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text("Join the Nivara team", style = MaterialTheme.typography.titleLarge)
-            Text("This opportunity is for women. Team members help review ideas, share feedback and improve the experience. Medical qualifications are not required.")
+            Text("We welcome women who would like to try Nivara, review the app and share honest feedback. No previous experience is required.")
             OutlinedTextField(value = name, onValueChange = { if (it.length <= 80) name = it },
                 label = { Text("Full name (required)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             OutlinedTextField(value = email, onValueChange = { if (it.length <= 120) email = it },
@@ -358,8 +359,8 @@ fun JoinTeamApplicationScreen(onDismiss: () -> Unit) {
             OutlinedTextField(value = location, onValueChange = { if (it.length <= 120) location = it },
                 label = { Text("Location (required)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             OutlinedTextField(value = area, onValueChange = { if (it.length <= 120) area = it },
-                label = { Text("How would you like to contribute? (required)") },
-                placeholder = { Text("For example, product feedback or content review") },
+                label = { Text("Tell us a little about yourself (required)") },
+                placeholder = { Text("Share your interest in reviewing Nivara") },
                 modifier = Modifier.fillMaxWidth(), singleLine = true)
             OutlinedTextField(value = message, onValueChange = { if (it.length <= 4000) message = it },
                 label = { Text("Message (required)") },
