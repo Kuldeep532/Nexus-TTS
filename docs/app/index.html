@@ -18,7 +18,7 @@
 <label for="profile-name">What should we call you?</label><input id="profile-name" name="name" autocomplete="given-name" maxlength="60" required>
 <label for="cycle-length">Usual cycle length in days</label><input id="cycle-length" name="cycle" type="number" min="15" max="60" value="28" required>
 <label for="period-length">Usual period duration in days</label><input id="period-length" name="period" type="number" min="1" max="10" value="5" required>
-<label for="last-period">First day of your last period (optional)</label><input id="last-period" name="lastPeriod" type="date">
+<label for="last-period">First day of your last period (optional)</label><input id="last-period" name="lastPeriod" type="date"><label for="vault-pass">Create a private data password (at least 10 characters)</label><input id="vault-pass" type="password" minlength="10" autocomplete="new-password" required><label for="vault-pass-confirm">Confirm private data password</label><input id="vault-pass-confirm" type="password" minlength="10" autocomplete="new-password" required>
 <label class="check"><input id="privacy-confirm" type="checkbox" required> I understand that this web version stores my records in this browser on this device.</label>
 <button class="primary" type="submit">Create my private space</button>
 </form>
@@ -47,6 +47,6 @@
 </main>
 </div>
 <dialog id="entry-dialog" aria-labelledby="dialog-title"><form id="entry-form" method="dialog"><div class="dialog-head"><h2 id="dialog-title">New entry</h2><button type="button" id="close-dialog" aria-label="Close">Close</button></div><div id="entry-fields"></div><div class="dialog-actions"><button type="button" id="cancel-entry">Cancel</button><button class="primary" type="submit">Save entry</button></div></form></dialog>
-<div id="live-message" class="sr-only" role="status" aria-live="polite"></div>
+<dialog id="unlock-dialog" aria-labelledby="unlock-title"><form id="unlock-form"><h2 id="unlock-title">Unlock your Nivara data</h2><p>Your records are encrypted on this device. Enter your private data password to continue.</p><label for="unlock-pass">Private data password</label><input id="unlock-pass" type="password" autocomplete="current-password" required><p id="unlock-error" role="alert"></p><button class="primary" type="submit">Unlock Nivara</button></form></dialog><div id="live-message" class="sr-only" role="status" aria-live="polite"></div>
 <script src="app.js" defer></script>
 </body></html>
