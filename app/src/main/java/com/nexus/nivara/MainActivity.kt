@@ -2126,35 +2126,35 @@ private fun InsightsScreen(
     val averageEnergy = checkIns.map { it.energy }.takeIf { it.isNotEmpty() }?.average()
     val averageSleep = checkIns.mapNotNull { it.sleepHours.toDoubleOrNull() }
         .takeIf { it.isNotEmpty() }?.average()
-    Section("Your patterns", "", isHeading = true) {
-        Text("Symptom entries recorded: ${symptoms.size}")
-        Text("Daily check-ins recorded: ${checkIns.size}")
-        Text(averageEnergy?.let { "Average recorded energy: ${"%.1f".format(Locale.getDefault(), it)} out of 5." }
-            ?: "Add a few daily check-ins to see your average energy.")
-        Text(averageSleep?.let { "Average recorded sleep: ${"%.1f".format(Locale.getDefault(), it)} hours." }
-            ?: "Add sleep hours to daily check-ins to see a sleep summary.")
-    }
-    Section("Frequently recorded symptoms", "") {
-        if (symptomCounts.isEmpty()) {
-            Text("No symptoms have been recorded yet.")
-        } else {
-            symptomCounts.take(8).forEach { item ->
-                Text("${item.key}: ${item.value} entries")
+
+    if (averageEnergy != null || averageSleep != null) {
+        Section("Your patterns", "", isHeading = true) {
+            averageEnergy?.let {
+                Text("Average energy: ${"%.1f".format(Locale.getDefault(), it)} out of 5.")
+            }
+            averageSleep?.let {
+                Text("Average sleep: ${"%.1f".format(Locale.getDefault(), it)} hours.")
             }
         }
     }
-    Section("Offline cycle insights", "These observations are calculated on your phone from the dates you saved. They are estimates, not medical advice.") {
-        if (offlineData == null) {
-            Text("Your offline guide could not be opened. Your saved records are unchanged.")
-        } else if (cycleInsights.isEmpty()) {
-            Text("Add period start dates to build a personal cycle summary.")
-        } else {
+
+    if (symptomCounts.isNotEmpty()) {
+        Section("Recorded symptoms", "") {
+            symptomCounts.take(8).forEach { item ->
+                Text("${item.key}: ${item.value}")
+            }
+        }
+    }
+
+    if (cycleInsights.isNotEmpty()) {
+        Section("Cycle insights", "These are estimates based on the dates you saved.") {
             cycleInsights.forEach { insight ->
                 Text(insight.title, style = MaterialTheme.typography.titleSmall)
                 Text(insight.message)
             }
         }
     }
+
     if (symptomInsights.isNotEmpty()) {
         Section("Guidance for recent symptoms", "") {
             symptomInsights.forEach { insight ->
