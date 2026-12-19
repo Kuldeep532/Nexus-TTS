@@ -95,7 +95,7 @@ fun PrivacyPolicyScreen() {
             "If Nivara's features or information practices change, this policy will be updated to describe the change. The latest version will be available inside the app and on the public Nivara website.")
         LegalBlock("13. Applicable law",
             "This policy is intended to be read with the data-protection and consumer-protection laws applicable in India, including the Digital Personal Data Protection Act, 2023 and the rules as they come into force. Nothing in this policy limits rights that cannot legally be limited.")
-        LegalBlock("Developer and operator",
+        LegalBlock("About the creator",
             "Founded and developed by Kuldeep Kumar Yadav — Founder and Lead Developer. Operated by Kuldeep Digital Services. Sarvamangalanagar, Durpa, Korba, Chhattisgarh, India. Support and privacy contact: kuldeepky538@gmail.com.")
     }
 }
