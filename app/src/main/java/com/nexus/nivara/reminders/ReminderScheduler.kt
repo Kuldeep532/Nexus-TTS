@@ -1,7 +1,6 @@
 package com.nexus.nivara.reminders
 
 import com.nexus.nivara.MainActivity
-import com.nexus.nivara.BuildConfig
 import com.nexus.nivara.data.EncryptedWellnessStore
 import com.nexus.nivara.logic.CycleCalculator
 import android.app.AlarmManager
@@ -21,7 +20,6 @@ import androidx.core.content.ContextCompat
 import android.content.pm.PackageManager
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.concurrent.atomic.AtomicInteger
 
 object ReminderScheduler {
     private const val CHANNEL_SOUND_VIBRATE_ID = "nivara_private_reminders_sound_v3"
@@ -30,7 +28,6 @@ object ReminderScheduler {
     private const val CHANNEL_SILENT_NO_VIBRATE_ID = "nivara_private_reminders_silent_no_vibrate_v3"
     private const val REQUEST_CODE = 7314
     private const val DAILY_REQUEST_CODE = 7315
-    private val TEST_NOTIFICATION_ID = AtomicInteger(74000)
 
     fun scheduleDailyCheckIn(context: Context, enabled: Boolean, hour: Int, minute: Int) {
         val preferences = context.getSharedPreferences("nivara_notification_preferences", Context.MODE_PRIVATE)
@@ -193,33 +190,16 @@ object ReminderScheduler {
         showPrivateNotification(context, dailyCheckIn = true)
     }
 
-    /**
-     * Sends an immediate notification for Debug builds only.
-     * It deliberately bypasses the normal daily delivery cap and completion check,
-     * but still respects Android notification permission and channel settings.
-     */
-    internal fun sendTestNotification(context: Context, dailyCheckIn: Boolean): Boolean {
-        if (!BuildConfig.DEBUG) return false
-        return showPrivateNotification(
-            context = context,
-            dailyCheckIn = dailyCheckIn,
-            bypassDeliveryLimit = true,
-            testNotification = true
-        )
-    }
-
     private fun showPrivateNotification(
         context: Context,
-        dailyCheckIn: Boolean = false,
-        bypassDeliveryLimit: Boolean = false,
-        testNotification: Boolean = false
+        dailyCheckIn: Boolean = false
     ): Boolean {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED
         ) return false
-        if (!bypassDeliveryLimit && !canDeliver(context)) return false
-        if (!bypassDeliveryLimit && dailyCheckIn && hasCompletedTodayCheckIn(context)) return false
+        if (!canDeliver(context)) return false
+        if (dailyCheckIn && hasCompletedTodayCheckIn(context)) return false
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val soundEnabled = NivaraSoundEffects.isEnabled(context)
@@ -268,26 +248,16 @@ object ReminderScheduler {
         val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentIntent(openAppPendingIntent)
-            .setContentTitle(
-                if (testNotification) "Nivara notification test"
-                else if (dailyCheckIn) "A moment for yourself"
-                else "A gentle note from Nivara"
-            )
-            .setContentText(
-                if (testNotification && dailyCheckIn) "Daily check-in notification test. No reminder schedule was changed."
-                else if (testNotification) "Period reminder notification test. No reminder schedule was changed."
-                else messageForToday(context)
-            )
+            .setContentTitle(if (dailyCheckIn) "A moment for yourself" else "A gentle note from Nivara")
+            .setContentText(messageForToday(context))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
             .build()
         try {
-            val notificationId = if (testNotification) {
-                TEST_NOTIFICATION_ID.incrementAndGet()
-            } else if (dailyCheckIn) DAILY_REQUEST_CODE else REQUEST_CODE
+            val notificationId = if (dailyCheckIn) DAILY_REQUEST_CODE else REQUEST_CODE
             NotificationManagerCompat.from(context).notify(notificationId, notification)
-            if (!testNotification) recordDelivery(context)
+            recordDelivery(context)
             return true
         } catch (_: SecurityException) {
             // Notification access may have been revoked after the reminder was scheduled.
