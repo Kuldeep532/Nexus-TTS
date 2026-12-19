@@ -68,20 +68,32 @@
 
     <section aria-labelledby="join">
       <h2 id="join">Join the team</h2>
-      <p>If you would like to contribute to Nivara, tell us a little about yourself and how you would like to help. This form is only for team applications.</p>
+      <p>This opportunity is for women who want to help shape a women’s wellness app. Please complete the short form below. We welcome practical feedback and different levels of experience; medical qualifications are not required.</p>
       <form class="contact-form" action="https://formsubmit.co/kuldeepky538@gmail.com" method="POST">
         <input type="hidden" name="_subject" value="Nivara team application">
         <input type="hidden" name="form_type" value="Team application">
         <input type="text" name="_honey" class="form-honeypot" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <label for="join-name">Name (required)</label>
+        <label for="join-name">Full name (required)</label>
         <input id="join-name" name="name" type="text" maxlength="80" autocomplete="name" required>
-        <label for="join-email">Email (required)</label>
+        <label for="join-email">Email address (required)</label>
         <input id="join-email" name="email" type="email" maxlength="120" autocomplete="email" required>
+        <label for="join-gender">Please confirm that you are a woman (required)</label>
+        <select id="join-gender" name="gender_confirmation" required>
+          <option value="">Select an answer</option>
+          <option value="I am a woman">I am a woman</option>
+        </select>
+        <label for="join-location">Where are you based? (required)</label>
+        <input id="join-location" name="location" type="text" maxlength="120" autocomplete="country-name" required>
         <label for="join-interest">How would you like to contribute? (required)</label>
-        <input id="join-interest" name="area_of_interest" type="text" maxlength="100" required>
-        <label for="join-experience">Relevant experience (optional)</label>
-        <textarea id="join-experience" name="experience" rows="3" maxlength="2000"></textarea>
-        <label for="join-message">Message (required)</label>
+        <select id="join-interest" name="area_of_interest" required>
+          <option value="">Choose an area</option>
+          <option value="Product feedback and usability">Product feedback and usability</option>
+          <option value="Women’s wellness topics and content review">Women’s wellness topics and content review</option>
+          <option value="Community and user support">Community and user support</option>
+          <option value="Design and accessibility feedback">Design and accessibility feedback</option>
+          <option value="Other contribution">Other contribution</option>
+        </select>
+        <label for="join-message">Tell us briefly why you would like to join (required)</label>
         <textarea id="join-message" name="message" rows="5" maxlength="4000" required></textarea>
         <button type="submit">Send application</button>
       </form>
@@ -99,8 +111,6 @@
         <input id="contact-email" name="email" type="email" maxlength="120" autocomplete="email">
         <label for="contact-phone">Phone number (optional)</label>
         <input id="contact-phone" name="phone" type="tel" maxlength="30" autocomplete="tel">
-        <label for="contact-subject">Subject</label>
-        <input id="contact-subject" name="subject" type="text" maxlength="100" value="General question">
         <label for="contact-message">Message (required)</label>
         <textarea id="contact-message" name="message" rows="6" maxlength="5000" required></textarea>
         <button type="submit">Send message</button>
