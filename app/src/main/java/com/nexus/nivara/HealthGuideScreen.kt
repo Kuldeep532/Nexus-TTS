@@ -93,11 +93,20 @@ fun HealthGuideScreen() {
             guide.title.contains(guideQuery, ignoreCase = true) ||
             guide.message.contains(guideQuery, ignoreCase = true)
     }
+    val filteredTopics = offlineHealthTopics.filter { topic ->
+        guideQuery.isBlank() ||
+            topic.question.contains(guideQuery, ignoreCase = true) ||
+            topic.answer.contains(guideQuery, ignoreCase = true) ||
+            topic.whenToSeekHelp.contains(guideQuery, ignoreCase = true)
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            "Answers to common health questions.",
-            style = MaterialTheme.typography.bodyLarge
+        OutlinedTextField(
+            value = guideQuery,
+            onValueChange = { guideQuery = it; expandedTopic = -1 },
+            label = { Text("Search health topics") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
         )
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -135,7 +144,7 @@ fun HealthGuideScreen() {
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.semantics { heading() }
         )
-        offlineHealthTopics.forEachIndexed { index, topic ->
+        filteredTopics.forEachIndexed { index, topic ->
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -167,40 +176,24 @@ fun HealthGuideScreen() {
             }
         }
 
-        Text(
-            "Offline health library: ${quickGuides.size} topics",
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.semantics { heading() }
-        )
-        OutlinedTextField(
-            value = guideQuery,
-            onValueChange = { guideQuery = it },
-            label = { Text("Search offline health topics") },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true
-        )
-        if (quickGuides.isEmpty()) {
-            Text("The additional guide is not available right now. The common questions above are still available.")
-        } else if (filteredGuides.isEmpty()) {
-            Text("No matching topics. Try another word.")
-        } else {
-            filteredGuides.forEach { guide ->
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(guide.title, style = MaterialTheme.typography.titleMedium)
-                        Text(guide.message)
-                    }
+        if (filteredTopics.isEmpty() && filteredGuides.isEmpty()) {
+            Text("No matching health topics. Try another search.")
+        }
+        filteredGuides.forEach { guide ->
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(guide.title, style = MaterialTheme.typography.titleMedium)
+                    Text(guide.message)
                 }
             }
         }
 
         Text(
-            "About this guide",
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.semantics { heading() }
+            "General health information only. Nivara does not diagnose conditions or replace professional medical care.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Text("This is general education, not personal medical advice. It cannot assess symptoms, diagnose a condition, or replace a clinician. The information is stored in the app itself and does not need an internet connection.")
-        Text("Content references: World Health Organization menstrual health and anaemia information; NHS guidance on periods, period pain and heavy bleeding; India's Ministry of Health and Family Welfare Tele-MANAS; Ministry of Home Affairs Emergency Response Support System.")
-        Text("")
+        Text("Sources include the World Health Organization, NHS and Government of India health services.")
+
     }
 }
