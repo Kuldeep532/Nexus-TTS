@@ -98,10 +98,6 @@ fun PregnancyScreen(profile: UserProfile?, onSaveQuestions: (String) -> Unit = {
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Pregnancy support", style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.semantics { heading() })
-        Text("Helpful pregnancy tools and information. Your dates and notes stay on this phone.")
-
         Card(modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -190,8 +186,7 @@ fun PregnancyScreen(profile: UserProfile?, onSaveQuestions: (String) -> Unit = {
             }
         }
 
-        SectionHeading("About this information")
-        Text("Nivara does not diagnose, prescribe, predict pregnancy outcomes or replace antenatal care. Guidance may change; follow your local clinician and current government health guidance.")
+        Text("Nivara does not diagnose or replace antenatal care. Follow your maternity care team's advice.")
 
         SectionHeading("Questions for your next visit")
         Text("Write down anything you would like to ask your maternity care team. Save it to your private journal when ready.")
