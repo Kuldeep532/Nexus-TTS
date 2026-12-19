@@ -12,6 +12,7 @@ Nivara is designed for everyday use, with clear navigation, screen-reader-friend
 - **No account or health-data cloud sync:** Nivara does not upload cycle, pregnancy, symptom, journal or profile records.
 - **Optional contact form:** if you choose to contact Nivara support from inside the app, the message is sent to FormSubmit for delivery to the support email. The app therefore requests internet access for this voluntary feature only.
 - **No advertising, analytics, crash reporting or AI.**
+- **Version 1.0 scope:** the AI chatbot is intentionally deferred to Version 2.0. Its offline question-and-answer dataset is kept outside the Android app assets, so it is not included in the Version 1.0 APK or AAB.
 - **User control:** records can be reviewed, edited, deleted and exported in a password-protected encrypted backup.
 
 ## App details
