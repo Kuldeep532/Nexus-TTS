@@ -6,14 +6,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
@@ -40,7 +37,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -86,7 +82,7 @@ fun PrivacyPolicyScreen() {
         LegalBlock("7. Backups and exports",
             "You can create a portable, password-protected backup and choose where Android saves it. Nivara encrypts the backup before handing it to the location you choose on your phone. Nivara does not receive the backup file or its password. If you choose an online storage folder or share the file, that provider or recipient handles the copy under its own terms. Keep your backup password safe; Nivara cannot recover it. Deleting records from the app does not delete backup copies you saved elsewhere.")
         LegalBlock("8. Contact messages and other services",
-            "Nivara does not send your wellness records to the developer and does not share them with advertisers, data brokers or companies that track app use. If you choose Contact support or Join the Team in the app, or submit either form on the website, the details you provide are sent over an encrypted connection through FormSubmit, a third-party message service. Contact forms send your name and message, plus your reply email address and phone number if supplied. Team applications are intended only for women and ask for your name, email address, self-declaration that you are a woman, location, area of contribution and message. This is a self-declaration; Nivara does not request identity documents or independently verify gender. Both types of submission are forwarded to the Nivara support email and handled under FormSubmit's privacy terms and stated retention period. Please keep contact messages general. Do not include period dates, pregnancy details, symptoms, medical records or other sensitive health information. If you choose to rate Nivara, the app opens its app-store listing. Google Play and other app stores independently handle downloads, ratings and store activity under their own privacy terms. Android handles notifications and choosing files.")
+            "Nivara does not send your wellness records to the developer and does not share them with advertisers, data brokers or companies that track app use. If you choose Contact support in the app, or submit the Contact form or Join the Team form on the website, the details you provide are sent over an encrypted connection through FormSubmit, a third-party message service. Contact forms send your name and message, plus your reply email address and phone number if supplied. Website team applications are intended only for women and ask for your name, email address, self-declaration that you are a woman, location, area of contribution and message. This is a self-declaration; no identity documents are requested and gender is not independently verified. Form submissions are forwarded to the Nivara support email and handled under FormSubmit's privacy terms and stated retention period. Please keep contact messages general. Do not include period dates, pregnancy details, symptoms, medical records or other sensitive health information. If you choose to rate Nivara, the app opens its app-store listing. Google Play and other app stores independently handle downloads, ratings and store activity under their own privacy terms. Android handles notifications and choosing files.")
         LegalBlock("9. How long information is kept and how to delete it",
             "Your personal records remain in the app's private storage until you delete them or uninstall the app. To remove them, open Settings and choose Delete personal records. This removes your saved profile, check-ins, journal notes, cycle records and symptom records from this phone. It does not delete exported backup files or general app preferences. Delete exported copies separately from the place where you saved them. Uninstalling Nivara removes its private app data through Android; exported backups remain where you saved them. Contact messages and team applications are handled by FormSubmit under its privacy terms and stated retention period.")
         LegalBlock("10. Age requirement",
@@ -167,54 +163,45 @@ private fun SocialProfiles() {
 @Composable
 fun AboutNivaraScreen() {
     val context = LocalContext.current
-    var showJoinForm by remember { mutableStateOf(false) }
     LegalPage {
         LegalBlock(
             "About Nivara",
-            "Nivara is a private menstrual and everyday wellness companion. It helps you understand and record your cycle, symptoms and daily wellbeing in one place. The app is designed to keep your personal information on your phone.",
+            "Nivara is a private menstrual and everyday wellness companion. It helps you record and understand your menstrual cycle, symptoms and daily wellbeing in one place. It is designed to keep your personal information on your own phone.",
             isHeading = true
         )
         LegalBlock(
+            "Our purpose",
+            "Nivara aims to make everyday cycle and wellness tracking simple, private and easy to manage. You do not need to create an account. Your personal profile and wellness records stay on your device and are not automatically uploaded or shared online."
+        )
+        LegalBlock(
             "Cycle tracking and calendar",
-            "Record period start and end dates, spotting and cycle notes. View your history in the calendar and see approximate next-period, cycle, ovulation and fertile-window estimates based on the dates you enter."
+            "Record period start and end dates, spotting, flow details and personal notes. Review your history in the cycle calendar, and see approximate next-period, ovulation and fertile-window estimates based on the dates you enter. These estimates are for general awareness only."
         )
         LegalBlock(
             "Symptoms and daily wellbeing",
-            "Record symptoms, their severity and notes. Use Daily check-in to keep track of mood, energy, sleep and water intake. Review your entries in your private journal, reports and insights."
+            "Record symptoms, their severity and notes. Use Daily Check-in to keep track of mood, energy, sleep and water intake. Review your entries in your private journal, reports and symptom insights."
         )
         LegalBlock(
             "Pregnancy Mode",
-            "Pregnancy Mode provides an approximate pregnancy timeline based on the date you enter. It pauses period predictions and period reminders while it is active. It does not confirm pregnancy or replace medical care."
+            "Pregnancy Mode provides an approximate pregnancy timeline based on the date you enter. It includes an antenatal visit checklist and offline pregnancy information. While Pregnancy Mode is active, period predictions and period reminders are paused. It does not confirm pregnancy or replace antenatal care."
         )
         LegalBlock(
-            "Health guide and reminders",
-            "The Health Guide provides general information for common cycle and wellbeing questions and works offline. Optional period and daily check-in reminders are scheduled on your phone. You can choose reminder times and manage notification sound and vibration in Settings."
+            "Health information and reminders",
+            "The Health Guide offers general offline information for common cycle, pregnancy and everyday wellness questions. Its original summaries are informed by public guidance from the World Health Organization, India's National Health Mission Mother and Child Protection Card, and NHS pregnancy safety information. Optional period, daily check-in and pregnancy-related reminders are scheduled on your phone. You can manage reminder times, sound and vibration in Settings."
         )
         LegalBlock(
             "Privacy and security",
-            "Nivara does not require an account. Your profile, cycle history, symptoms, journal and check-ins are encrypted on your phone with protection provided by Android. Nivara does not receive your fingerprint or face data. Your personal wellness records are not uploaded or shared with the developer. An internet connection is used when you choose to contact support or open an external link."
-        )
-        LegalBlock(
-            "Backups and personal controls",
-            "You can create a password-protected backup and restore it when needed. You control your app appearance, sounds, vibration, biometric protection and reminders. You can also delete your saved personal records from Settings."
+            "Nivara does not require an account, show advertisements or automatically share your personal records. Your profile, cycle history, symptoms, journal and check-ins are encrypted on your phone. Optional fingerprint or face protection is handled by Android; Nivara does not receive your biometric information. You can create a password-protected backup and restore it when needed. An internet connection is used when you choose to contact support or open an external link."
         )
         LegalBlock(
             "Accessibility",
-            "Nivara is designed with clear labels, simple navigation and screen-reader support to make its features easier to use."
+            "Nivara is designed with clear labels, straightforward navigation and screen-reader support in mind. We aim to make its features comfortable to use with TalkBack and continue improving the experience."
         )
         LegalBlock(
             "Important health information",
-            "Nivara is a personal tracking and information tool, not a medical device or healthcare provider. Cycle and pregnancy dates are estimates. Do not use them for contraception or medical decisions. Speak with a qualified healthcare professional about health concerns."
+            "Nivara is a personal tracking and general information tool, not a medical device or healthcare provider. It does not diagnose conditions or prescribe treatment. Cycle, ovulation, fertile-window and pregnancy dates are estimates and may be inaccurate. Do not use them for contraception or medical decisions. Speak with a qualified healthcare professional about health concerns."
         )
-        LegalBlock(
-            "Join Our Team",
-            "Would you like to help improve Nivara? Women interested in reviewing the app and sharing feedback are welcome to apply. General questions and support requests can be sent through Contact support."
-        )
-        OutlinedButton(
-            onClick = { showJoinForm = true },
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Join Our Team") }
-        LegalBlock("More from Nivara", "Visit the website or connect through social media.", isHeading = true)
+        LegalBlock("More from Nivara", "Visit the Nivara website to read more about the app, privacy and terms, or to apply to join the team.", isHeading = true)
         OutlinedButton(
             onClick = {
                 runCatching {
@@ -227,9 +214,8 @@ fun AboutNivaraScreen() {
         ) { Text("Nivara website") }
         SocialProfiles()
         Text("Founder and Lead Developer: Kuldeep Kumar Yadav", style = MaterialTheme.typography.bodyMedium)
-        if (showJoinForm) JoinTeamApplicationScreen(onDismiss = { showJoinForm = false })
         Text("Operated by Kuldeep Digital Services", style = MaterialTheme.typography.bodyMedium)
-        Text("Korba, Chhattisgarh, India", style = MaterialTheme.typography.bodySmall)
+        Text("Sarvamangalanagar, Durpa, Korba, Chhattisgarh, India", style = MaterialTheme.typography.bodySmall)
         Text("© 2026 Kuldeep Kumar Yadav. All rights reserved.", style = MaterialTheme.typography.bodySmall)
     }
 }
@@ -315,118 +301,6 @@ fun ContactSupportScreen(onDismiss: () -> Unit) {
                 }
             }, enabled = !sending, modifier = Modifier.fillMaxWidth()) {
                 Text(if (sending) "Sending…" else "Send message")
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun JoinTeamApplicationScreen(onDismiss: () -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
-    var confirmedWoman by remember { mutableStateOf(false) }
-    var location by remember { mutableStateOf("") }
-    var area by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf("") }
-    var sending by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("") }
-    val scope = rememberCoroutineScope()
-
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            Modifier.fillMaxWidth().heightIn(max = 680.dp)
-                .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text("Join the Nivara team", style = MaterialTheme.typography.titleLarge)
-            Text("We welcome women who would like to try Nivara, review the app and share honest feedback. No previous experience is required.")
-            OutlinedTextField(value = name, onValueChange = { if (it.length <= 80) name = it },
-                label = { Text("Full name (required)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            OutlinedTextField(value = email, onValueChange = { if (it.length <= 120) email = it },
-                label = { Text("Email address (required)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            Row(
-                modifier = Modifier.fillMaxWidth().toggleable(
-                    value = confirmedWoman,
-                    role = Role.Checkbox,
-                    onValueChange = { confirmedWoman = it }
-                ),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Checkbox(checked = confirmedWoman, onCheckedChange = null)
-                Text("I confirm that I am a woman.")
-            }
-            OutlinedTextField(value = location, onValueChange = { if (it.length <= 120) location = it },
-                label = { Text("Location (required)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            OutlinedTextField(value = area, onValueChange = { if (it.length <= 120) area = it },
-                label = { Text("Tell us a little about yourself (required)") },
-                placeholder = { Text("Share your interest in reviewing Nivara") },
-                modifier = Modifier.fillMaxWidth(), singleLine = true)
-            OutlinedTextField(value = message, onValueChange = { if (it.length <= 4000) message = it },
-                label = { Text("Message (required)") },
-                placeholder = { Text("Tell us briefly why you would like to join") },
-                modifier = Modifier.fillMaxWidth(), minLines = 4)
-            Text("Your confirmation is a self-declaration. We do not ask for identity documents.")
-            if (status.isNotBlank()) Text(status)
-            Button(onClick = {
-                when {
-                    name.isBlank() -> status = "Please enter your name."
-                    !android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() -> status = "Please enter a valid email address."
-                    !confirmedWoman -> status = "Please confirm that you are a woman to continue."
-                    location.isBlank() -> status = "Please enter your location."
-                    area.isBlank() -> status = "Please tell us how you would like to contribute."
-                    message.isBlank() -> status = "Please write a short message."
-                    !sending -> {
-                        sending = true
-                        status = ""
-                        scope.launch {
-                            val sent = withContext(Dispatchers.IO) {
-                                runCatching {
-                                    val endpoint = URL("https://formsubmit.co/ajax/kuldeepky538@gmail.com")
-                                    val fields = linkedMapOf(
-                                        "name" to name.trim(),
-                                        "email" to email.trim(),
-                                        "gender_confirmation" to "I am a woman (self-declaration)",
-                                        "location" to location.trim(),
-                                        "area_of_interest" to area.trim(),
-                                        "_subject" to "Nivara team application",
-                                        "form_type" to "Team application",
-                                        "message" to message.trim(),
-                                        "source" to "Nivara Android app"
-                                    )
-                                    val body = fields.entries.joinToString("&") { (key, value) ->
-                                        URLEncoder.encode(key, "UTF-8") + "=" + URLEncoder.encode(value, "UTF-8")
-                                    }
-                                    val connection = (endpoint.openConnection() as HttpURLConnection).apply {
-                                        requestMethod = "POST"
-                                        connectTimeout = 15000
-                                        readTimeout = 15000
-                                        doOutput = true
-                                        setRequestProperty("Accept", "application/json")
-                                        setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
-                                    }
-                                    try {
-                                        connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-                                        val code = connection.responseCode
-                                        val response = (if (code in 200..299) connection.inputStream else connection.errorStream)
-                                            ?.bufferedReader()?.use { it.readText() }.orEmpty()
-                                        code in 200..299 && response.contains("success", ignoreCase = true)
-                                    } finally { connection.disconnect() }
-                                }.getOrDefault(false)
-                            }
-                            sending = false
-                            if (sent) {
-                                NivaraSoundEffects.playConfirmation()
-                                status = "Your application has been sent. Thank you."
-                                name = ""; email = ""; confirmedWoman = false; location = ""; area = ""; message = ""
-                            } else {
-                                status = "We could not send your application. Please check your connection and try again."
-                            }
-                        }
-                    }
-                }
-            }, enabled = !sending, modifier = Modifier.fillMaxWidth()) {
-                Text(if (sending) "Sending…" else "Send application")
             }
         }
     }
