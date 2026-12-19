@@ -218,7 +218,7 @@ object ReminderScheduler {
             val channel = NotificationChannel(
                 channelId, "Private reminders", NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "Gentle reminders from Nivara. Your personal details stay private."
+                description = "Nivara reminders."
                 setLockscreenVisibility(android.app.Notification.VISIBILITY_PRIVATE)
                 enableVibration(vibrationEnabled)
                 if (vibrationEnabled) setVibrationPattern(longArrayOf(0L, 90L, 70L, 90L))
