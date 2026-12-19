@@ -106,7 +106,11 @@ fun PregnancyScreen(profile: UserProfile?, onSaveQuestions: (String) -> Unit = {
         Card(modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Pregnancy overview", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Pregnancy overview",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() }
+                )
                 if (validDate && dueDate != null && weeks != null && days != null) {
                     Text("Estimated progress: $weeks weeks and $days days")
                     Text(trimester)
@@ -156,7 +160,11 @@ fun PregnancyScreen(profile: UserProfile?, onSaveQuestions: (String) -> Unit = {
         Card(modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Warning signs: seek urgent medical help", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Warning signs: seek urgent medical help",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() }
+                )
                 Text("Do not wait for an app reminder if you have vaginal bleeding, fluid leaking, severe or persistent abdominal pain, severe headache or blurred vision, sudden swelling of the face or hands, fever, difficulty breathing, fainting, or a change or reduction in your baby's usual movements once movements have become established.")
                 Text("Contact your maternity team or go to the nearest appropriate health facility promptly. For an immediate emergency in India, call 112.")
             }
@@ -166,7 +174,11 @@ fun PregnancyScreen(profile: UserProfile?, onSaveQuestions: (String) -> Unit = {
         pregnancyGuideTopics.forEachIndexed { index, topic ->
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(topic.question, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        topic.question,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.semantics { heading() }
+                    )
                     TextButton(onClick = { expandedTopic = if (expandedTopic == index) -1 else index },
                         modifier = Modifier.fillMaxWidth()) {
                         Text(if (expandedTopic == index) "Hide answer" else "Read answer")
