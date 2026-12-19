@@ -93,7 +93,7 @@ fun PrivacyPolicyScreen() {
         LegalBlock("13. Applicable law",
             "This policy is intended to be read with the data-protection and consumer-protection laws applicable in India, including the Digital Personal Data Protection Act, 2023 and the rules as they come into force. Nothing in this policy limits rights that cannot legally be limited.")
         LegalBlock("Developer and operator",
-            "Developed by Kuldeep Kumar Yadav — App Developer, Entrepreneur and Digital Product Creator. Operated by Kuldeep Digital Services. Korba, Chhattisgarh, India. Support and privacy contact: kuldeepky538@gmail.com.")
+            "Developed by Kuldeep Kumar Yadav — App Developer, Entrepreneur and Digital Product Creator. Professional role: Independent Professional Android Developer. Operated by Kuldeep Digital Services. Sarvamangalanagar, Durpa, Korba, Chhattisgarh, India. Support and privacy contact: kuldeepky538@gmail.com.")
     }
 }
 
@@ -130,7 +130,7 @@ fun TermsAndConditionsScreen() {
         LegalBlock("14. Contact",
             "For questions, support or complaints about Nivara or these terms, contact Kuldeep Digital Services at kuldeepky538@gmail.com. You may also use the contact form on the Nivara website. Please do not send sensitive health information through email or the contact form.")
         LegalBlock("Developer and operator",
-            "Developed by Kuldeep Kumar Yadav — App Developer, Entrepreneur and Digital Product Creator. Operated by Kuldeep Digital Services. Korba, Chhattisgarh, India. Support contact: kuldeepky538@gmail.com.")
+            "Developed by Kuldeep Kumar Yadav — App Developer, Entrepreneur and Digital Product Creator. Professional role: Independent Professional Android Developer. Operated by Kuldeep Digital Services. Sarvamangalanagar, Durpa, Korba, Chhattisgarh, India. Support contact: kuldeepky538@gmail.com.")
     }
 }
 
