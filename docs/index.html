@@ -59,7 +59,7 @@
 
     <section aria-labelledby="developer">
       <h2 id="developer">Developer and operator</h2>
-      <p><strong>Developer:</strong> Kuldeep Kumar Yadav — App Developer.</p>
+      <p><strong>Founder and Lead Developer:</strong> Kuldeep Kumar Yadav.</p>
       
       <p><strong>Operated by:</strong> Kuldeep Digital Services.</p>
       <p><strong>Location:</strong> Sarvamangalanagar, Durpa, Korba, Chhattisgarh, India.</p>
@@ -77,13 +77,13 @@
         <input id="join-name" name="name" type="text" maxlength="80" autocomplete="name" required>
         <label for="join-email">Email address (required)</label>
         <input id="join-email" name="email" type="email" maxlength="120" autocomplete="email" required>
-        <label for="join-gender">Please confirm that you are a woman (required)</label>
-        <select id="join-gender" name="gender_confirmation" required>
-          <option value="">Select an answer</option>
-          <option value="I am a woman">I am a woman</option>
-        </select>
+        <label for="join-gender">Gender confirmation (required)</label>
+        <div class="checkbox-field">
+          <input id="join-gender" name="gender_confirmation" type="checkbox" value="I am a woman (self-declaration)" required>
+          <label for="join-gender">I confirm that I am a woman.</label>
+        </div>
         <label for="join-location">Where are you based? (required)</label>
-        <input id="join-location" name="location" type="text" maxlength="120" autocomplete="country-name" required>
+        <input id="join-location" name="location" type="text" maxlength="120" autocomplete="address-level2" required>
         <label for="join-interest">How would you like to contribute? (required)</label>
         <select id="join-interest" name="area_of_interest" required>
           <option value="">Choose an area</option>
@@ -103,7 +103,6 @@
       <h2 id="contact">Contact and support</h2>
       <p>Send a general question, suggestion or support request. This form is only for contact and support. To apply to join the team, use the separate application form. Please do not include private health information.</p>
       <form class="contact-form" action="https://formsubmit.co/kuldeepky538@gmail.com" method="POST">
-        <input type="hidden" name="_subject" value="Nivara website contact message">
         <input type="text" name="_honey" class="form-honeypot" tabindex="-1" autocomplete="off" aria-hidden="true">
         <label for="contact-name">Name (required)</label>
         <input id="contact-name" name="name" type="text" maxlength="80" autocomplete="name" required>
