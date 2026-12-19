@@ -1,0 +1,37 @@
+id,category,message_en,message_hi
+msg_001,self_care,Take a gentle moment to notice what your body needs today.,आज एक पल रुककर समझें कि आपके शरीर को किस चीज़ की जरूरत है।
+msg_002,cycle_awareness,Your cycle is personal. There is no need to compare it with someone else's.,आपका मासिक चक्र आपका अपना है। इसकी तुलना किसी और से करने की जरूरत नहीं।
+msg_003,tracking,"A simple, honest note is more useful than a guessed date.",अनुमानित तारीख से बेहतर एक छोटा और सही नोट है।
+msg_004,period_care,Keep your preferred period supplies somewhere easy to find.,अपने पसंदीदा पीरियड उत्पाद ऐसी जगह रखें जहाँ वे आसानी से मिलें।
+msg_005,self_care,Rest when you need it. Caring for yourself is important too.,जरूरत हो तो आराम करें। अपना ध्यान रखना भी जरूरी है।
+msg_006,symptom_awareness,You do not have to ignore pain just because it happens during a period.,सिर्फ इसलिए दर्द को अनदेखा न करें कि वह पीरियड के दौरान होता है।
+msg_007,cycle_awareness,"A period prediction is an estimate, not a promise.","पीरियड की तारीख का अनुमान केवल अनुमान है, पक्का वादा नहीं।"
+msg_008,hydration,Remember to drink fluids regularly throughout the day.,दिनभर नियमित रूप से तरल लेना याद रखें।
+msg_009,symptom_awareness,"If symptoms interrupt daily life, you deserve support.",लक्षण रोजमर्रा के काम रोकें तो आपको सहायता लेने का पूरा अधिकार है।
+msg_010,tracking,Your notes can help you explain changes during a health appointment.,आपके नोट्स स्वास्थ्य जाँच के दौरान बदलाव समझाने में मदद कर सकते हैं।
+msg_011,wellbeing,Menstruation is natural. You deserve dignity and respect.,मासिक धर्म प्राकृतिक प्रक्रिया है। आप सम्मान और गरिमा के हकदार हैं।
+msg_012,period_care,Choose menstrual products that feel comfortable and suit your needs.,ऐसे पीरियड उत्पाद चुनें जो आरामदायक हों और आपकी जरूरत के अनुकूल हों।
+msg_013,period_care,Follow the cleaning and changing instructions for your menstrual product.,अपने पीरियड उत्पाद को साफ करने और बदलने के निर्देशों का पालन करें।
+msg_014,cycle_awareness,Cycle lengths can vary. One unusual month does not tell the whole story.,चक्र की अवधि बदल सकती है। एक अलग महीने से पूरी स्थिति का पता नहीं चलता।
+msg_015,privacy,Your health information is personal. Share it only when you choose.,आपकी स्वास्थ्य जानकारी निजी है। इसे केवल अपनी इच्छा से साझा करें।
+msg_016,mental_wellbeing,"Notice your feelings with kindness, not criticism.","अपनी भावनाओं को आलोचना नहीं, संवेदनशीलता के साथ समझें।"
+msg_017,safety,Very heavy bleeding or faintness should never be ignored.,बहुत अधिक रक्तस्राव या बेहोशी जैसा लगना कभी अनदेखा न करें।
+msg_018,tracking,"Write down symptoms that are new, changing or worrying you.","नए, बदलते या चिंता देने वाले लक्षण लिख लें।"
+msg_019,safety,Do not use a calendar prediction as contraception.,कैलेंडर के अनुमान को गर्भनिरोध का तरीका न मानें।
+msg_020,support,It is okay to ask a qualified health worker when something feels unclear.,कुछ समझ न आए तो योग्य स्वास्थ्यकर्मी से पूछना बिल्कुल ठीक है।
+msg_021,pregnancy,"If your baby's usual movements change, contact your maternity team promptly.",बच्चे की सामान्य हलचल में बदलाव हो तो तुरंत मातृत्व टीम से संपर्क करें।
+msg_022,pregnancy,Ask before starting or stopping any medicine or supplement during pregnancy.,गर्भावस्था में कोई दवा या सप्लीमेंट शुरू या बंद करने से पहले पूछें।
+msg_023,postpartum,Recovery after birth takes time. Be patient with yourself.,प्रसव के बाद रिकवरी में समय लगता है। अपने प्रति धैर्य रखें।
+msg_024,postpartum,Your emotional health matters after birth too.,प्रसव के बाद भी आपका भावनात्मक स्वास्थ्य महत्वपूर्ण है।
+msg_025,mental_wellbeing,You do not have to manage difficult feelings alone.,कठिन भावनाओं को अकेले संभालना जरूरी नहीं है।
+msg_026,conditions,Persistent pelvic pain deserves attention and care.,लगातार पेल्विक दर्द पर ध्यान और देखभाल जरूरी है।
+msg_027,conditions,Severe period pain is worth discussing with a health professional.,तेज पीरियड दर्द के बारे में स्वास्थ्यकर्मी से बात करना उचित है।
+msg_028,menopause,Menopause experiences are different for everyone. Support is available.,मेनोपॉज का अनुभव हर व्यक्ति के लिए अलग होता है। सहायता उपलब्ध है।
+msg_029,family_planning,Your family planning choices should be informed and free from pressure.,परिवार नियोजन के फैसले जानकारी के आधार पर और बिना दबाव के होने चाहिए।
+msg_030,sexual_health,"You deserve confidential, respectful sexual health care.",आप गोपनीय और सम्मानजनक यौन स्वास्थ्य देखभाल के हकदार हैं।
+msg_031,wellbeing,Small steps can still be meaningful steps.,छोटे कदम भी महत्वपूर्ण हो सकते हैं।
+msg_032,tracking,A missed entry does not make your health diary a failure.,कोई रिकॉर्ड छूट जाने से आपकी स्वास्थ्य डायरी बेकार नहीं हो जाती।
+msg_033,safety,"If you feel suddenly very unwell, seek help rather than waiting for a prediction.",अचानक बहुत अस्वस्थ महसूस हो तो अनुमान का इंतजार करने के बजाय मदद लें।
+msg_034,privacy,You can choose what to record and what to keep private.,"क्या दर्ज करना है और क्या निजी रखना है, यह आप चुन सकते हैं।"
+msg_035,support,There is no shame in asking for a second opinion.,दूसरी राय माँगने में कोई शर्म नहीं है।
+msg_036,wellbeing,Thank yourself for taking a moment to care for your health.,अपने स्वास्थ्य का ध्यान रखने के लिए समय निकालने पर खुद को धन्यवाद दें।
