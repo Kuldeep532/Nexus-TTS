@@ -235,9 +235,7 @@ fun ContactSupportScreen(onDismiss: () -> Unit) {
                 minLines = 4
             )
             if (status.isNotBlank()) {
-                Text(status, modifier = Modifier.semantics {
-                    androidx.compose.ui.semantics.liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite
-                })
+                Text(status)
             }
             Button(
                 onClick = {
