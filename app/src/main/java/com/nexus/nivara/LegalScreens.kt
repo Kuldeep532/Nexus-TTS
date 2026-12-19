@@ -162,6 +162,7 @@ private fun SocialProfiles() {
 @Composable
 fun AboutNivaraScreen() {
     val context = LocalContext.current
+    var showJoinForm by remember { mutableStateOf(false) }
     LegalPage {
         LegalBlock(
             "About Nivara",
@@ -201,19 +202,13 @@ fun AboutNivaraScreen() {
             "Nivara is a personal tracking and information tool, not a medical device or healthcare provider. Cycle and pregnancy dates are estimates. Do not use them for contraception or medical decisions. Speak with a qualified healthcare professional about health concerns."
         )
         LegalBlock(
-            "Join the Nivara team",
-            "If you are interested in contributing to Nivara, you can apply to join the team. The role and current needs will be explained in the application form. No medical qualifications are required for general product feedback."
+            "Join the team",
+            "Interested in contributing to Nivara? Send an application through the separate team form. General questions and support requests should use Contact support."
         )
         OutlinedButton(
-            onClick = {
-                runCatching {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.instagram.com/_kuldeep_kumar_yadav")))
-                }.onFailure {
-                    Toast.makeText(context, "Instagram could not be opened. Please use Contact and feedback in Settings.", Toast.LENGTH_LONG).show()
-                }
-            },
+            onClick = { showJoinForm = true },
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Message us on Instagram") }
+        ) { Text("Apply to join the team") }
         LegalBlock("More from Nivara", "Visit the website or connect through social media.", isHeading = true)
         OutlinedButton(
             onClick = {
@@ -356,6 +351,104 @@ fun ContactSupportScreen(onDismiss: () -> Unit) {
             ) {
                 Text(if (sending) "Sending…" else "Send message")
             }
+        }
+    }
+}
+
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun JoinTeamApplicationScreen(onDismiss: () -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var area by remember { mutableStateOf("") }
+    var experience by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    var sending by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            Modifier.fillMaxWidth().heightIn(max = 680.dp)
+                .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("Join the team", style = MaterialTheme.typography.titleLarge)
+            Text("Tell us how you would like to contribute. This form is only for team applications.")
+            OutlinedTextField(value = name, onValueChange = { if (it.length <= 80) name = it },
+                label = { Text("Name (required)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(value = email, onValueChange = { if (it.length <= 120) email = it },
+                label = { Text("Email (required)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(value = area, onValueChange = { if (it.length <= 100) area = it },
+                label = { Text("Area you can help with (required)") },
+                placeholder = { Text("For example, product testing or content review") },
+                modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(value = experience, onValueChange = { if (it.length <= 2000) experience = it },
+                label = { Text("Relevant experience (optional)") },
+                modifier = Modifier.fillMaxWidth(), minLines = 2)
+            OutlinedTextField(value = message, onValueChange = { if (it.length <= 4000) message = it },
+                label = { Text("Message (required)") }, modifier = Modifier.fillMaxWidth(), minLines = 4)
+            if (status.isNotBlank()) Text(status)
+            Button(
+                onClick = {
+                    when {
+                        name.isBlank() -> status = "Please enter your name."
+                        !android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() -> status = "Please enter a valid email address."
+                        area.isBlank() -> status = "Please tell us how you would like to contribute."
+                        message.isBlank() -> status = "Please write a short message."
+                        !sending -> {
+                            sending = true
+                            status = ""
+                            scope.launch {
+                                val sent = withContext(Dispatchers.IO) {
+                                    runCatching {
+                                        val endpoint = URL("https://formsubmit.co/ajax/kuldeepky538@gmail.com")
+                                        val fields = linkedMapOf(
+                                            "name" to name.trim(),
+                                            "email" to email.trim(),
+                                            "area_of_interest" to area.trim(),
+                                            "experience" to experience.trim(),
+                                            "_subject" to "Nivara team application",
+                                            "form_type" to "Team application",
+                                            "message" to message.trim(),
+                                            "source" to "Nivara Android app"
+                                        )
+                                        val body = fields.entries.joinToString("&") { (key, value) ->
+                                            URLEncoder.encode(key, "UTF-8") + "=" + URLEncoder.encode(value, "UTF-8")
+                                        }
+                                        val connection = (endpoint.openConnection() as HttpURLConnection).apply {
+                                            requestMethod = "POST"
+                                            connectTimeout = 15000
+                                            readTimeout = 15000
+                                            doOutput = true
+                                            setRequestProperty("Accept", "application/json")
+                                            setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
+                                        }
+                                        try {
+                                            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                                            val code = connection.responseCode
+                                            val response = (if (code in 200..299) connection.inputStream else connection.errorStream)
+                                                ?.bufferedReader()?.use { it.readText() }.orEmpty()
+                                            code in 200..299 && response.contains("success", ignoreCase = true)
+                                        } finally { connection.disconnect() }
+                                    }.getOrDefault(false)
+                                }
+                                sending = false
+                                if (sent) {
+                                    NivaraSoundEffects.playConfirmation()
+                                    status = "Your application has been sent. Thank you."
+                                    name = ""; email = ""; area = ""; experience = ""; message = ""
+                                } else {
+                                    status = "Your application could not be sent. Check your internet connection and try again."
+                                }
+                            }
+                        }
+                    }
+                },
+                enabled = !sending,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(if (sending) "Sending…" else "Send application") }
         }
     }
 }
