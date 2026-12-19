@@ -206,7 +206,7 @@ fun PrivateQuestionsScreen(onSaveQuestions: (String) -> Unit) {
             minLines = 4
         )
         Button(
-            onClick = { onSaveQuestions(questions.trim()); questions = "" },
+            onClick = { onSaveQuestions(questions.trim()) },
             enabled = questions.isNotBlank(),
             modifier = Modifier.fillMaxWidth()
         ) {
