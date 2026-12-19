@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -39,6 +40,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -342,8 +344,15 @@ fun JoinTeamApplicationScreen(onDismiss: () -> Unit) {
                 label = { Text("Full name (required)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             OutlinedTextField(value = email, onValueChange = { if (it.length <= 120) email = it },
                 label = { Text("Email address (required)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = confirmedWoman, onCheckedChange = { confirmedWoman = it })
+            Row(
+                modifier = Modifier.fillMaxWidth().toggleable(
+                    value = confirmedWoman,
+                    role = Role.Checkbox,
+                    onValueChange = { confirmedWoman = it }
+                ),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Checkbox(checked = confirmedWoman, onCheckedChange = null)
                 Text("I confirm that I am a woman.")
             }
             OutlinedTextField(value = location, onValueChange = { if (it.length <= 120) location = it },
