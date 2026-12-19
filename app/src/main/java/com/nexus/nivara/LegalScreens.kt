@@ -6,10 +6,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
@@ -221,7 +224,7 @@ fun AboutNivaraScreen() {
             modifier = Modifier.fillMaxWidth()
         ) { Text("Nivara website") }
         SocialProfiles()
-        Text("Developed by Kuldeep Kumar Yadav — App Developer, Entrepreneur and Digital Product Creator", style = MaterialTheme.typography.bodyMedium)
+        Text("Founder and Lead Developer: Kuldeep Kumar Yadav", style = MaterialTheme.typography.bodyMedium)
         Text("Operated by Kuldeep Digital Services", style = MaterialTheme.typography.bodyMedium)
         Text("Korba, Chhattisgarh, India", style = MaterialTheme.typography.bodySmall)
         Text("© 2026 Kuldeep Kumar Yadav. All rights reserved.", style = MaterialTheme.typography.bodySmall)
@@ -234,7 +237,6 @@ fun ContactSupportScreen(onDismiss: () -> Unit) {
     var name by remember { mutableStateOf("") }
     var replyEmail by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
-    var subject by remember { mutableStateOf("General question") }
     var message by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
@@ -247,122 +249,82 @@ fun ContactSupportScreen(onDismiss: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text("Contact and feedback", style = MaterialTheme.typography.titleLarge)
-            Text("Share a question, report a problem or send feedback. Please do not include personal health information.")
-            OutlinedTextField(
-                value = name,
-                onValueChange = { if (it.length <= 80) name = it },
-                label = { Text("Name (required)") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
-            )
-            OutlinedTextField(
-                value = replyEmail,
-                onValueChange = { if (it.length <= 120) replyEmail = it },
-                label = { Text("Email (optional)") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
-            )
-            OutlinedTextField(
-                value = phone,
-                onValueChange = { if (it.length <= 30) phone = it },
-                label = { Text("Phone number (optional)") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
-            )
-            OutlinedTextField(
-                value = subject,
-                onValueChange = { if (it.length <= 100) subject = it },
-                label = { Text("Subject") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
-            )
-            OutlinedTextField(
-                value = message,
-                onValueChange = { if (it.length <= 5000) message = it },
-                label = { Text("Message (required)") },
-                placeholder = { Text("Write your message here") },
+            Text("Send a question, suggestion or support request. Please do not include private health information.")
+            OutlinedTextField(value = name, onValueChange = { if (it.length <= 80) name = it },
+                label = { Text("Name (required)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(value = replyEmail, onValueChange = { if (it.length <= 120) replyEmail = it },
+                label = { Text("Email (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(value = phone, onValueChange = { if (it.length <= 30) phone = it },
+                label = { Text("Phone number (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(value = message, onValueChange = { if (it.length <= 5000) message = it },
+                label = { Text("Message (required)") }, placeholder = { Text("Write your message here") },
                 supportingText = { Text("Please do not include private health information.") },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 4
-            )
-            if (status.isNotBlank()) {
-                Text(status)
-            }
-            Button(
-                onClick = {
-                    when {
-                        name.isBlank() -> status = "Please enter your name."
-                        message.isBlank() -> status = "Please write your message."
-                        !sending -> {
-                            sending = true
-                            status = ""
-                            scope.launch {
-                                val sent = withContext(Dispatchers.IO) {
-                                    runCatching {
-                                        val endpoint = URL("https://formsubmit.co/ajax/kuldeepky538@gmail.com")
-                                        val fields = linkedMapOf(
-                                            "name" to name.trim(),
-                                            "email" to replyEmail.trim(),
-                                            "phone" to phone.trim(),
-                                            "_subject" to ("Nivara: " + subject.trim().ifBlank { "Contact request" }),
-                                            "message" to message.trim(),
-                                            "app" to "Nivara"
-                                        )
-                                        val body = fields.entries.joinToString("&") { (key, value) ->
-                                            URLEncoder.encode(key, "UTF-8") + "=" + URLEncoder.encode(value, "UTF-8")
-                                        }
-                                        val connection = (endpoint.openConnection() as HttpURLConnection).apply {
-                                            requestMethod = "POST"
-                                            connectTimeout = 15000
-                                            readTimeout = 15000
-                                            doOutput = true
-                                            setRequestProperty("Accept", "application/json")
-                                            setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
-                                        }
-                                        try {
-                                            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-                                            val code = connection.responseCode
-                                            val response = (if (code in 200..299) connection.inputStream else connection.errorStream)
-                                                ?.bufferedReader()?.use { it.readText() }.orEmpty()
-                                            code in 200..299 && response.contains("success", ignoreCase = true)
-                                        } finally {
-                                            connection.disconnect()
-                                        }
-                                    }.getOrDefault(false)
-                                }
-                                sending = false
-                                if (sent) {
-                                    NivaraSoundEffects.playConfirmation()
-                                    status = "Your message has been sent. Thank you."
-                                    name = ""
-                                    replyEmail = ""
-                                    phone = ""
-                                    subject = "General question"
-                                    message = ""
-                                } else {
-                                    status = "Your message could not be sent. Check your internet connection and try again."
-                                }
+                modifier = Modifier.fillMaxWidth(), minLines = 4)
+            if (status.isNotBlank()) Text(status)
+            Button(onClick = {
+                when {
+                    name.isBlank() -> status = "Please enter your name."
+                    message.isBlank() -> status = "Please write your message."
+                    !sending -> {
+                        sending = true
+                        status = ""
+                        scope.launch {
+                            val sent = withContext(Dispatchers.IO) {
+                                runCatching {
+                                    val endpoint = URL("https://formsubmit.co/ajax/kuldeepky538@gmail.com")
+                                    val fields = linkedMapOf(
+                                        "name" to name.trim(),
+                                        "email" to replyEmail.trim(),
+                                        "phone" to phone.trim(),
+                                        "message" to message.trim(),
+                                        "app" to "Nivara"
+                                    )
+                                    val body = fields.entries.joinToString("&") { (key, value) ->
+                                        URLEncoder.encode(key, "UTF-8") + "=" + URLEncoder.encode(value, "UTF-8")
+                                    }
+                                    val connection = (endpoint.openConnection() as HttpURLConnection).apply {
+                                        requestMethod = "POST"
+                                        connectTimeout = 15000
+                                        readTimeout = 15000
+                                        doOutput = true
+                                        setRequestProperty("Accept", "application/json")
+                                        setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
+                                    }
+                                    try {
+                                        connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                                        val code = connection.responseCode
+                                        val response = (if (code in 200..299) connection.inputStream else connection.errorStream)
+                                            ?.bufferedReader()?.use { it.readText() }.orEmpty()
+                                        code in 200..299 && response.contains("success", ignoreCase = true)
+                                    } finally { connection.disconnect() }
+                                }.getOrDefault(false)
+                            }
+                            sending = false
+                            if (sent) {
+                                NivaraSoundEffects.playConfirmation()
+                                status = "Your message has been sent. Thank you."
+                                name = ""; replyEmail = ""; phone = ""; message = ""
+                            } else {
+                                status = "We could not send your message. Please check your connection and try again."
                             }
                         }
                     }
-                },
-                enabled = !sending,
-                modifier = Modifier.fillMaxWidth()
-            ) {
+                }
+            }, enabled = !sending, modifier = Modifier.fillMaxWidth()) {
                 Text(if (sending) "Sending…" else "Send message")
             }
         }
     }
 }
 
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun JoinTeamApplicationScreen(onDismiss: () -> Unit) {
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
+    var confirmedWoman by remember { mutableStateOf(false) }
+    var location by remember { mutableStateOf("") }
     var area by remember { mutableStateOf("") }
-    var experience by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
@@ -374,81 +336,88 @@ fun JoinTeamApplicationScreen(onDismiss: () -> Unit) {
                 .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Join the team", style = MaterialTheme.typography.titleLarge)
-            Text("Tell us how you would like to contribute. This form is only for team applications.")
+            Text("Join the Nivara team", style = MaterialTheme.typography.titleLarge)
+            Text("This opportunity is for women. Team members help review ideas, share feedback and improve the experience. Medical qualifications are not required.")
             OutlinedTextField(value = name, onValueChange = { if (it.length <= 80) name = it },
-                label = { Text("Name (required)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                label = { Text("Full name (required)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             OutlinedTextField(value = email, onValueChange = { if (it.length <= 120) email = it },
-                label = { Text("Email (required)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            OutlinedTextField(value = area, onValueChange = { if (it.length <= 100) area = it },
-                label = { Text("Area you can help with (required)") },
-                placeholder = { Text("For example, product testing or content review") },
+                label = { Text("Email address (required)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = confirmedWoman, onCheckedChange = { confirmedWoman = it })
+                Text("I confirm that I am a woman.")
+            }
+            OutlinedTextField(value = location, onValueChange = { if (it.length <= 120) location = it },
+                label = { Text("Location (required)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(value = area, onValueChange = { if (it.length <= 120) area = it },
+                label = { Text("How would you like to contribute? (required)") },
+                placeholder = { Text("For example, product feedback or content review") },
                 modifier = Modifier.fillMaxWidth(), singleLine = true)
-            OutlinedTextField(value = experience, onValueChange = { if (it.length <= 2000) experience = it },
-                label = { Text("Relevant experience (optional)") },
-                modifier = Modifier.fillMaxWidth(), minLines = 2)
             OutlinedTextField(value = message, onValueChange = { if (it.length <= 4000) message = it },
-                label = { Text("Message (required)") }, modifier = Modifier.fillMaxWidth(), minLines = 4)
+                label = { Text("Message (required)") },
+                placeholder = { Text("Tell us briefly why you would like to join") },
+                modifier = Modifier.fillMaxWidth(), minLines = 4)
+            Text("Your confirmation is a self-declaration. We do not ask for identity documents.")
             if (status.isNotBlank()) Text(status)
-            Button(
-                onClick = {
-                    when {
-                        name.isBlank() -> status = "Please enter your name."
-                        !android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() -> status = "Please enter a valid email address."
-                        area.isBlank() -> status = "Please tell us how you would like to contribute."
-                        message.isBlank() -> status = "Please write a short message."
-                        !sending -> {
-                            sending = true
-                            status = ""
-                            scope.launch {
-                                val sent = withContext(Dispatchers.IO) {
-                                    runCatching {
-                                        val endpoint = URL("https://formsubmit.co/ajax/kuldeepky538@gmail.com")
-                                        val fields = linkedMapOf(
-                                            "name" to name.trim(),
-                                            "email" to email.trim(),
-                                            "area_of_interest" to area.trim(),
-                                            "experience" to experience.trim(),
-                                            "_subject" to "Nivara team application",
-                                            "form_type" to "Team application",
-                                            "message" to message.trim(),
-                                            "source" to "Nivara Android app"
-                                        )
-                                        val body = fields.entries.joinToString("&") { (key, value) ->
-                                            URLEncoder.encode(key, "UTF-8") + "=" + URLEncoder.encode(value, "UTF-8")
-                                        }
-                                        val connection = (endpoint.openConnection() as HttpURLConnection).apply {
-                                            requestMethod = "POST"
-                                            connectTimeout = 15000
-                                            readTimeout = 15000
-                                            doOutput = true
-                                            setRequestProperty("Accept", "application/json")
-                                            setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
-                                        }
-                                        try {
-                                            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-                                            val code = connection.responseCode
-                                            val response = (if (code in 200..299) connection.inputStream else connection.errorStream)
-                                                ?.bufferedReader()?.use { it.readText() }.orEmpty()
-                                            code in 200..299 && response.contains("success", ignoreCase = true)
-                                        } finally { connection.disconnect() }
-                                    }.getOrDefault(false)
-                                }
-                                sending = false
-                                if (sent) {
-                                    NivaraSoundEffects.playConfirmation()
-                                    status = "Your application has been sent. Thank you."
-                                    name = ""; email = ""; area = ""; experience = ""; message = ""
-                                } else {
-                                    status = "Your application could not be sent. Check your internet connection and try again."
-                                }
+            Button(onClick = {
+                when {
+                    name.isBlank() -> status = "Please enter your name."
+                    !android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() -> status = "Please enter a valid email address."
+                    !confirmedWoman -> status = "Please confirm that you are a woman to continue."
+                    location.isBlank() -> status = "Please enter your location."
+                    area.isBlank() -> status = "Please tell us how you would like to contribute."
+                    message.isBlank() -> status = "Please write a short message."
+                    !sending -> {
+                        sending = true
+                        status = ""
+                        scope.launch {
+                            val sent = withContext(Dispatchers.IO) {
+                                runCatching {
+                                    val endpoint = URL("https://formsubmit.co/ajax/kuldeepky538@gmail.com")
+                                    val fields = linkedMapOf(
+                                        "name" to name.trim(),
+                                        "email" to email.trim(),
+                                        "gender_confirmation" to "I am a woman (self-declaration)",
+                                        "location" to location.trim(),
+                                        "area_of_interest" to area.trim(),
+                                        "_subject" to "Nivara team application",
+                                        "form_type" to "Team application",
+                                        "message" to message.trim(),
+                                        "source" to "Nivara Android app"
+                                    )
+                                    val body = fields.entries.joinToString("&") { (key, value) ->
+                                        URLEncoder.encode(key, "UTF-8") + "=" + URLEncoder.encode(value, "UTF-8")
+                                    }
+                                    val connection = (endpoint.openConnection() as HttpURLConnection).apply {
+                                        requestMethod = "POST"
+                                        connectTimeout = 15000
+                                        readTimeout = 15000
+                                        doOutput = true
+                                        setRequestProperty("Accept", "application/json")
+                                        setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
+                                    }
+                                    try {
+                                        connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                                        val code = connection.responseCode
+                                        val response = (if (code in 200..299) connection.inputStream else connection.errorStream)
+                                            ?.bufferedReader()?.use { it.readText() }.orEmpty()
+                                        code in 200..299 && response.contains("success", ignoreCase = true)
+                                    } finally { connection.disconnect() }
+                                }.getOrDefault(false)
+                            }
+                            sending = false
+                            if (sent) {
+                                NivaraSoundEffects.playConfirmation()
+                                status = "Your application has been sent. Thank you."
+                                name = ""; email = ""; confirmedWoman = false; location = ""; area = ""; message = ""
+                            } else {
+                                status = "We could not send your application. Please check your connection and try again."
                             }
                         }
                     }
-                },
-                enabled = !sending,
-                modifier = Modifier.fillMaxWidth()
-            ) { Text(if (sending) "Sending…" else "Send application") }
+                }
+            }, enabled = !sending, modifier = Modifier.fillMaxWidth()) {
+                Text(if (sending) "Sending…" else "Send application")
+            }
         }
     }
 }
