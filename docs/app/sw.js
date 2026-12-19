@@ -1,5 +1,5 @@
 "use strict";
-const CACHE="nivara-web-v1";
+const CACHE="nivara-web-v2";
 const SHELL=["./","./index.html","./styles.css","./app.js","./manifest.webmanifest","./icon.svg"];
 const DATA=["./data/health_knowledge.csv","./data/cycle_insights.csv","./data/pregnancy_knowledge.csv","./data/symptom_intelligence.csv","./data/wellness_messages.csv","./data/offline_chatbot.csv"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll([...SHELL,...DATA])).then(()=>self.skipWaiting())));
