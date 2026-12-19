@@ -103,7 +103,7 @@ internal data class ProfileTestExample(
 
 private enum class Screen(val title: String) {
     PROFILE_SETUP("Get started"), PROFILE("Personal details"),
-    HOME("Nivara"), HEALTH_GUIDE("Health guide"), PREGNANCY("Pregnancy support"), RECORDS("Records"), INSIGHTS("Symptom insights"), VISIT_SUMMARY("Doctor visit summary"), CHECK_IN("Daily check-in"),
+    HOME("Nivara"), HEALTH_GUIDE("Health guide"), PREGNANCY("Pregnancy support"), PRIVATE_QUESTIONS("Private questions"), RECORDS("Records"), INSIGHTS("Symptom insights"), VISIT_SUMMARY("Doctor visit summary"), CHECK_IN("Daily check-in"),
     CYCLE("Cycle tracking"), SYMPTOMS("Symptoms"), CALENDAR("Cycle calendar"), CYCLE_GUIDE("Cycle guide"), JOURNAL("Journal"),
     REMINDERS("Reminders"), REPORTS("Reports"), SETTINGS("Settings"), JOURNAL_EDIT("Edit journal entry"),
     PRIVACY_POLICY("Privacy Policy"), TERMS_AND_CONDITIONS("Terms and Conditions"), ABOUT("About Us")
@@ -229,6 +229,7 @@ private fun NivaraApp() {
 
     fun updateScheduledPeriodReminder(records: List<CycleRecord>, userProfile: UserProfile?) {
         ReminderScheduler.updatePeriodReminder(context, records, userProfile)
+        ReminderScheduler.updateDeliveryReminder(context, userProfile)
     }
 
     fun refresh() {
@@ -335,7 +336,7 @@ private fun NivaraApp() {
             when (screen) {
                 Screen.JOURNAL_EDIT -> { screen = Screen.JOURNAL; editingEntry = null }
                 Screen.HEALTH_GUIDE -> screen = Screen.HOME
-                Screen.PREGNANCY -> screen = Screen.HOME
+                Screen.PREGNANCY, Screen.PRIVATE_QUESTIONS -> screen = Screen.HOME
                 Screen.PROFILE, Screen.PRIVACY_POLICY, Screen.TERMS_AND_CONDITIONS, Screen.ABOUT -> screen = Screen.SETTINGS
                 else -> screen = Screen.HOME
             }
@@ -473,20 +474,21 @@ private fun NivaraApp() {
                             onOpen = { screen = it; notice = "" }
                         )
                         Screen.HEALTH_GUIDE -> HealthGuideScreen()
-                        Screen.PREGNANCY -> PregnancyScreen(profile) { questions ->
+                        Screen.PREGNANCY -> PregnancyScreen(profile)
+                        Screen.PRIVATE_QUESTIONS -> PrivateQuestionsScreen { questions ->
                             val today = LocalDate.now().toString()
                             val existing = wellness.firstOrNull { it.date == today }
                             val updated = (existing ?: WellnessEntry(today, "Not recorded", 3, "", "", 0)).copy(
-                                notes = listOf(existing?.notes.orEmpty(), "Questions for maternity visit:\n$questions")
+                                notes = listOf(existing?.notes.orEmpty(), "Private question:\n$questions")
                                     .filter { it.isNotBlank() }.joinToString("\n\n")
                             )
                             scope.launch {
                                 try {
                                     withContext(Dispatchers.IO) { store.save(updated) }
                                     refresh()
-                                    notice = "Your questions have been saved in Journal."
+                                    notice = "Your private question has been saved in Journal."
                                 } catch (_: Exception) {
-                                    notice = "Your questions could not be saved. Please try again."
+                                    notice = "Your question could not be saved. Please try again."
                                 }
                             }
                         }
@@ -706,6 +708,7 @@ private fun HomeScreen(profileName: String, onOpen: (Screen) -> Unit, today: Wel
     FeatureButton("Symptoms", Screen.SYMPTOMS, onOpen)
     FeatureButton("Calendar", Screen.CALENDAR, onOpen)
     FeatureButton("Journal", Screen.JOURNAL, onOpen)
+    FeatureButton("Private questions", Screen.PRIVATE_QUESTIONS, onOpen)
     FeatureButton("Reminders", Screen.REMINDERS, onOpen)
     FeatureButton("Reports", Screen.REPORTS, onOpen)
     FeatureButton("Symptom insights", Screen.INSIGHTS, onOpen)
