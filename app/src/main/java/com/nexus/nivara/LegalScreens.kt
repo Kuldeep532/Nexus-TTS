@@ -207,13 +207,13 @@ fun AboutNivaraScreen() {
             "Nivara is a personal tracking and information tool, not a medical device or healthcare provider. Cycle and pregnancy dates are estimates. Do not use them for contraception or medical decisions. Speak with a qualified healthcare professional about health concerns."
         )
         LegalBlock(
-            "Join the team",
+            "Join Our Team",
             "Would you like to help improve Nivara? Women interested in reviewing the app and sharing feedback are welcome to apply. General questions and support requests can be sent through Contact support."
         )
         OutlinedButton(
             onClick = { showJoinForm = true },
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Apply to join the team") }
+        ) { Text("Join Our Team") }
         LegalBlock("More from Nivara", "Visit the website or connect through social media.", isHeading = true)
         OutlinedButton(
             onClick = {
