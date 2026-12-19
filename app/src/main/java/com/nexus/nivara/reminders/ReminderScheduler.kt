@@ -180,12 +180,14 @@ object ReminderScheduler {
         val start = runCatching { LocalDate.parse(profile.pregnancyStartDate) }.getOrNull()
         if (start == null) {
             alarm.cancel(deliveryPendingIntent(context))
+            NotificationManagerCompat.from(context).cancel(DELIVERY_NOTIFICATION_ID)
             return
         }
         val dueDate = start.plusDays(280)
         val today = LocalDate.now()
         if (dueDate.isBefore(today)) {
             alarm.cancel(deliveryPendingIntent(context))
+            NotificationManagerCompat.from(context).cancel(DELIVERY_NOTIFICATION_ID)
             return
         }
         var trigger = dueDate.atTime(9, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
