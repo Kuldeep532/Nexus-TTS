@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2457a6"><meta name="description" content="Nivara — a private, offline-first wellness companion.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css">
+<title>Nivara — Your private wellness space</title>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="topbar"><a class="brand" href="#home" aria-label="Nivara home">Nivara</a><div class="top-actions"><span id="connection" role="status">Checking connection</span><button id="theme" class="quiet" type="button" aria-label="Switch colour theme">Dark theme</button></div></header>
+<div id="app">
+<main id="main" tabindex="-1">
+<section id="welcome" class="welcome panel" hidden aria-labelledby="welcome-title">
+<p class="eyebrow">A PRIVATE SPACE FOR YOU</p><h1 id="welcome-title">Welcome to Nivara</h1>
+<p>Your wellness notes stay on this device. You can use the app without creating an account.</p>
+<form id="setup-form">
+<label for="profile-name">What should we call you?</label><input id="profile-name" name="name" autocomplete="given-name" maxlength="60" required>
+<label for="cycle-length">Usual cycle length in days</label><input id="cycle-length" name="cycle" type="number" min="15" max="60" value="28" required>
+<label for="period-length">Usual period duration in days</label><input id="period-length" name="period" type="number" min="1" max="10" value="5" required>
+<label for="last-period">First day of your last period (optional)</label><input id="last-period" name="lastPeriod" type="date">
+<label class="check"><input id="privacy-confirm" type="checkbox" required> I understand that this web version stores my records in this browser on this device.</label>
+<button class="primary" type="submit">Create my private space</button>
+</form>
+<p class="notice">Important: Browser storage is not the same as Android's protected storage. Use a private, trusted device and do not share its browser profile. Clearing browser data may erase your records.</p>
+</section>
+<section id="workspace" hidden>
+<nav class="tabs" aria-label="Main sections">
+<button type="button" data-page="home" aria-current="page">Home</button><button type="button" data-page="records">Records</button><button type="button" data-page="guide">Health Guide</button><button type="button" data-page="ask">Ask Nivara</button><button type="button" data-page="settings">Settings</button>
+</nav>
+<div id="page-home" class="page">
+<h1>Home</h1><p id="greeting" class="muted"></p>
+<div class="grid"><article class="panel"><h2>Cycle overview</h2><p id="cycle-summary">Add a period start date to begin your cycle record.</p><button type="button" data-action="period">Record a period</button></article>
+<article class="panel"><h2>Daily check-in</h2><p>A simple note can help you notice changes over time.</p><button type="button" data-action="checkin">Add a daily check-in</button></article>
+<article class="panel"><h2>Pregnancy Mode</h2><p id="pregnancy-summary">Optional information and a simple appointment checklist.</p><button type="button" data-action="pregnancy">Open Pregnancy Mode</button></article>
+<article class="panel"><h2>Quick symptom note</h2><p>Record how you are feeling. Nivara does not diagnose symptoms.</p><button type="button" data-action="symptom">Record a symptom</button></article></div>
+</div>
+<div id="page-records" class="page" hidden><h1>Records</h1><p>Your saved entries appear newest first.</p><div class="toolbar"><button type="button" data-action="period">Record period</button><button type="button" data-action="checkin">Daily check-in</button><button type="button" data-action="symptom">Record symptom</button></div><div id="records-list" aria-live="polite"></div></div>
+<div id="page-guide" class="page" hidden><h1>Health Guide</h1><p>General information from the offline Nivara library. It is not a diagnosis or a substitute for professional care.</p><label for="guide-search">Search health information</label><input id="guide-search" type="search" placeholder="Search a topic"><div id="guide-results" aria-live="polite"></div></div>
+<div id="page-ask" class="page" hidden><h1>Ask Nivara</h1><p>Search the offline question library. Answers are general information, not personal medical advice.</p><form id="ask-form"><label for="question">What would you like to ask?</label><input id="question" type="search" required placeholder="For example: Why is my period late?"><button class="primary" type="submit">Find an answer</button></form><div id="answer" aria-live="polite"></div><p class="notice">If a question is not in the library, Nivara will say so rather than inventing an answer.</p></div>
+<div id="page-settings" class="page" hidden><h1>Settings</h1><section class="panel"><h2>Your profile</h2><p id="profile-summary"></p><button type="button" data-action="edit-profile">Edit profile</button></section>
+<section class="panel"><h2>Pregnancy Mode</h2><p>Pause cycle estimates while using pregnancy information. Existing period records are kept.</p><label class="check"><input id="pregnancy-toggle" type="checkbox"> Turn on Pregnancy Mode</label><label for="due-date">Estimated due date (optional)</label><input id="due-date" type="date"><button type="button" id="save-pregnancy">Save pregnancy settings</button></section>
+<section class="panel"><h2>Your data</h2><p>Records are stored in this browser on this device. Export a copy before changing phones or browsers.</p><button type="button" id="export-data">Export my data</button><label for="import-file">Restore from a Nivara export</label><input id="import-file" type="file" accept="application/json"><button type="button" id="delete-data" class="danger">Delete all my records</button></section>
+<section class="panel"><h2>About Nivara</h2><p>Private, offline-first wellness tracking. No account, advertising, analytics or cloud health-record sync.</p><p><a href="../privacy-policy.html">Privacy Policy</a> · <a href="../terms-and-conditions.html">Terms and Conditions</a> · <a href="mailto:kuldeepky538@gmail.com">Contact support</a></p></section>
+</div>
+</section>
+</main>
+</div>
+<dialog id="entry-dialog" aria-labelledby="dialog-title"><form id="entry-form" method="dialog"><div class="dialog-head"><h2 id="dialog-title">New entry</h2><button type="button" id="close-dialog" aria-label="Close">Close</button></div><div id="entry-fields"></div><div class="dialog-actions"><button type="button" id="cancel-entry">Cancel</button><button class="primary" type="submit">Save entry</button></div></form></dialog>
+<div id="live-message" class="sr-only" role="status" aria-live="polite"></div>
+<script src="app.js" defer></script>
+</body></html>
