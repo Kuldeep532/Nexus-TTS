@@ -89,18 +89,6 @@ private val DarkColors = darkColorScheme(
     onSurfaceVariant = androidx.compose.ui.graphics.Color(0xFFC0CBD7)
 )
 
-internal data class ProfileTestExample(
-    val displayName: String,
-    val cycleLength: Int,
-    val periodLength: Int,
-    val includeLastPeriod: Boolean,
-    val lastPeriodStart: String,
-    val remindersEnabled: Boolean,
-    val reminderDays: Int,
-    val reminderTime: String,
-    val message: String
-)
-
 private enum class Screen(val title: String) {
     PROFILE_SETUP("Get started"), PROFILE("Personal details"),
     HOME("Nivara"), HEALTH_GUIDE("Health guide"), PREGNANCY("Pregnancy support"), PRIVATE_QUESTIONS("Private questions"), RECORDS("Records"), INSIGHTS("Symptom insights"), VISIT_SUMMARY("Doctor visit summary"), CHECK_IN("Daily check-in"),
@@ -1362,17 +1350,6 @@ private fun ProfileSetupScreen(
         else "Change your name, cycle details and reminders.",
         isHeading = true
     ) {
-        ProfileTestingFields { example ->
-            displayName = example.displayName
-            cycleLength = example.cycleLength.toString()
-            periodLength = example.periodLength.toString()
-            includeLastPeriod = example.includeLastPeriod
-            lastPeriodStart = example.lastPeriodStart
-            remindersEnabled = example.remindersEnabled
-            reminderDays = example.reminderDays
-            reminderTime = example.reminderTime
-            message = example.message
-        }
         OutlinedTextField(
             value = displayName,
             onValueChange = { if (it.length <= 60) displayName = it },
