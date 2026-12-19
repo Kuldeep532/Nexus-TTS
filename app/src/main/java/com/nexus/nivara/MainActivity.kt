@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -210,8 +211,9 @@ private fun NivaraApp() {
     val preferences = remember { context.getSharedPreferences("nivara_preferences", android.content.Context.MODE_PRIVATE) }
     val store = remember { EncryptedWellnessStore(context.filesDir.resolve("private_wellness.bin")) }
     val scope = rememberCoroutineScope()
-    var theme by remember { mutableStateOf(if (preferences.getString("theme", "light") == "dark") "dark" else "light") }
-    val dark = theme == "dark"
+    var theme by remember { mutableStateOf(preferences.getString("theme", "system") ?: "system") }
+    val systemDark = isSystemInDarkTheme()
+    val dark = when (theme) { "dark" -> true; "light" -> false; else -> systemDark }
     var screen by remember { mutableStateOf(Screen.HOME) }
     var profile by remember { mutableStateOf<UserProfile?>(null) }
     var editingEntry by remember { mutableStateOf<WellnessEntry?>(null) }
@@ -1519,41 +1521,32 @@ private fun RemindersScreen(
 ) {
     val context = LocalContext.current
     var daysBefore by remember(profile) { mutableStateOf(profile.reminderDaysBefore) }
-    var message by remember { mutableStateOf("") }
     val starts = cycles.filter { it.event == "start" }.mapNotNull { parseDate(it.date) }
     val forecast = if (profile.pregnancyModeEnabled) null else CycleCalculator.forecast(starts, profile.usualCycleLength)
     val predictedPeriod = forecast?.nextPeriodStart
 
     val scheduleReminder: () -> Unit = {
         val reminderDate = predictedPeriod?.minusDays(daysBefore.toLong())
-        if (reminderDate == null) {
-            message = "Add the date your last period started in Personal details or Cycle Tracking, and then you can set a reminder."
-        } else if (!reminderDate.isAfter(LocalDate.now())) {
-            message = "That reminder date has passed. Update your dates to choose a new one."
-        } else {
+        if (reminderDate != null && reminderDate.isAfter(LocalDate.now())) {
             onProfileChange(profile.copy(remindersEnabled = true, reminderDaysBefore = daysBefore))
-            message = "All set. Your reminder is planned for " +
-                formatDate(reminderDate) + " at " + formatReminderTime(profile.reminderHour, profile.reminderMinute) + "."
         }
     }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) scheduleReminder()
-        else message = "Nivara can't send reminders yet. Allow notifications in your phone settings if you'd like to receive them."
-    }
+    ) { granted -> if (granted) scheduleReminder() }
 
-    Section("Period reminder", "Choose when you would like a reminder before your expected date.", isHeading = true) {
+    Section("Period reminder", "Set a reminder before your estimated period date.", isHeading = true) {
         if (profile.pregnancyModeEnabled) {
-            Text("Period reminders are paused while Pregnancy Mode is active. Existing cycle records remain saved. End Pregnancy Mode in Settings when you are ready; reminders will stay off until you turn them on again.")
+            Text("Period reminders are paused while Pregnancy Mode is on.")
         } else if (predictedPeriod == null) {
-            Text("Add the date your last period started in Personal details or Cycle Tracking to see an estimate.")
+            Text("Add a period start date to see your next estimate and set a reminder.")
         } else {
-            Text("Estimated next period date: " + formatDate(predictedPeriod))
-            Text("Estimate based on your recorded dates and your usual cycle length of " + profile.usualCycleLength + " days.")
-            Text("How many days before should Nivara remind you?")
-            ChoiceRow(listOf("1 day", "2 days", "3 days", "5 days", "7 days"),
-                if (daysBefore == 1) "1 day" else "$daysBefore days") { daysBefore = it.substringBefore(" ").toInt() }
+            Text("Estimated next period: " + formatDate(predictedPeriod))
+            ChoiceRow(
+                listOf("1 day", "2 days", "3 days", "5 days", "7 days"),
+                if (daysBefore == 1) "1 day" else "$daysBefore days",
+                label = "Remind me"
+            ) { daysBefore = it.substringBefore(" ").toInt() }
             ChoiceRow(
                 listOf("8:00 AM", "9:00 AM", "10:00 AM", "6:00 PM", "Custom time"),
                 formatReminderTime(profile.reminderHour, profile.reminderMinute),
@@ -1562,42 +1555,38 @@ private fun RemindersScreen(
                 if (selected == "Custom time") {
                     TimePickerDialog(context, { _, hour, minute ->
                         onProfileChange(profile.copy(reminderHour = hour, reminderMinute = minute))
-                        message = "Your preferred reminder time has been updated."
                     }, profile.reminderHour, profile.reminderMinute, false).show()
                 } else {
                     val time = parseReminderTime(selected)
                     onProfileChange(profile.copy(reminderHour = time.first, reminderMinute = time.second))
-                    message = "Your preferred reminder time has been updated."
                 }
             }
-            Button(onClick = { NivaraSoundEffects.playClick(); 
-                if (Build.VERSION.SDK_INT >= 33 &&
-                    ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
-                        != PackageManager.PERMISSION_GRANTED
-                ) {
-                    permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                } else scheduleReminder()
-            }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (profile.remindersEnabled) "Update period reminder" else "Turn on period reminder")
+            val reminderDate = predictedPeriod.minusDays(daysBefore.toLong())
+            Button(
+                onClick = {
+                    NivaraSoundEffects.playClick()
+                    if (Build.VERSION.SDK_INT >= 33 &&
+                        ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
+                            != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                    } else scheduleReminder()
+                },
+                enabled = reminderDate.isAfter(LocalDate.now()),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (profile.remindersEnabled) "Update reminder" else "Turn on reminder")
             }
         }
         if (!profile.pregnancyModeEnabled && profile.remindersEnabled) {
-            if (predictedPeriod != null) {
-                Text("Your reminder updates when you change your cycle dates or profile.")
-            } else {
-                Text("Your reminder preference is on. Add a last period start date to schedule the first reminder.")
-            }
-            OutlinedButton(onClick = { NivaraSoundEffects.playClick(); 
-                onProfileChange(profile.copy(remindersEnabled = false))
-                message = "Your period reminder has been turned off."
-            }, modifier = Modifier.fillMaxWidth()) { Text("Turn off period reminder") }
+            OutlinedButton(
+                onClick = {
+                    NivaraSoundEffects.playClick()
+                    onProfileChange(profile.copy(remindersEnabled = false))
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Turn off reminder") }
         }
-        if (message.isNotBlank()) Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-    }
-    Section("About reminders", "A few details about when notifications appear.") {
-        Text("The notification uses a general message. It does not show your period dates or other personal details on your lock screen.")
-        Text("Your phone's battery-saving settings may sometimes delay a reminder. Make sure Nivara notifications are allowed if you want to receive them.")
-        Text("This date is only an estimate and may change as you add more dates. Reminders pause while Pregnancy Mode is on.")
     }
 }
 
@@ -1688,36 +1677,6 @@ private fun SettingsScreen(
         }
     }
 
-    var testNotificationMessage by remember { mutableStateOf("") }
-    var pendingTestDailyCheckIn by remember { mutableStateOf(false) }
-    val testNotificationPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            testNotificationMessage = if (ReminderScheduler.sendTestNotification(context, dailyCheckIn = pendingTestDailyCheckIn)) {
-                "Test notification sent."
-            } else {
-                "The notification could not be shown. Check that Nivara notifications are allowed in phone settings."
-            }
-        } else {
-            testNotificationMessage = "Allow Nivara notifications in phone settings to test them."
-        }
-    }
-    fun sendDebugNotification(dailyCheckIn: Boolean) {
-        if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED
-        ) {
-            pendingTestDailyCheckIn = dailyCheckIn
-            testNotificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-            return
-        }
-        testNotificationMessage = if (ReminderScheduler.sendTestNotification(context, dailyCheckIn)) {
-            "Test notification sent."
-        } else {
-            "The notification could not be shown. Check Nivara's notification permission and channel settings."
-        }
-    }
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream")
     ) { uri ->
@@ -1918,12 +1877,22 @@ private fun SettingsScreen(
             )
         }
     }
-    SettingsGroup("Appearance", "Choose how Nivara should look.") {
-        val themeLabel = if (theme == "dark") "Dark" else "Light"
+    SettingsGroup("Appearance", "Choose Light, Dark or follow your phone settings.") {
+        val themeLabel = when (theme) {
+            "light" -> "Light"
+            "dark" -> "Dark"
+            else -> "System default"
+        }
         ChoiceRow(
-            options = listOf("Light", "Dark"),
+            options = listOf("Light", "Dark", "System default"),
             selected = themeLabel,
-            onSelect = { selected -> onTheme(if (selected == "Dark") "dark" else "light") },
+            onSelect = { selected ->
+                onTheme(when (selected) {
+                    "Light" -> "light"
+                    "Dark" -> "dark"
+                    else -> "system"
+                })
+            },
             label = "App appearance"
         )
     }
@@ -2088,27 +2057,6 @@ private fun SettingsScreen(
         }, modifier = Modifier.fillMaxWidth()) { Text("Rate Nivara and send feedback") }
     }
 
-    if (BuildConfig.DEBUG) {
-        SettingsGroup("Testing tools", "Send notifications immediately. These controls are available only in the testing version.") {
-            Text("Use these buttons to check notification display, sound and vibration. They do not wait for the scheduled reminder time and do not change your saved reminder settings.")
-            Button(
-                onClick = { sendDebugNotification(dailyCheckIn = false) },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Test period reminder notification")
-            }
-            OutlinedButton(
-                onClick = { sendDebugNotification(dailyCheckIn = true) },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Test daily check-in notification")
-            }
-            if (testNotificationMessage.isNotBlank()) {
-                Text(testNotificationMessage, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            }
-            Text("Testing notifications do not count toward the normal daily notification limit. The production version does not include these controls.")
-        }
-    }
 
     SettingsGroup("Delete personal records", "Permanently remove your saved health information.") {
         var confirmDelete by remember { mutableStateOf(false) }
