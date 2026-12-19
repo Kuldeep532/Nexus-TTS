@@ -159,8 +159,40 @@ fun AboutNivaraScreen() {
     LegalPage {
         LegalBlock(
             "About Nivara",
-            "Nivara is a menstrual and everyday wellness companion for recording cycle dates, symptoms and daily wellbeing. It includes cycle estimates, Pregnancy Mode, an offline health guide, a journal and encrypted backups. Your records stay encrypted on your phone. Fingerprint or face checks are handled by Android; Nivara never sees or saves your biometric data. The app is designed with clear labels and screen-reader use in mind. Some interactions still need manual TalkBack testing on real devices.",
+            "Nivara is a private menstrual and everyday wellness companion. It helps you understand and record your cycle, symptoms and daily wellbeing in one place. The app is designed to keep your personal information on your phone.",
             isHeading = true
+        )
+        LegalBlock(
+            "Cycle tracking and calendar",
+            "Record period start and end dates, spotting and cycle notes. View your history in the calendar and see approximate next-period, cycle, ovulation and fertile-window estimates based on the dates you enter."
+        )
+        LegalBlock(
+            "Symptoms and daily wellbeing",
+            "Record symptoms, their severity and notes. Use Daily check-in to keep track of mood, energy, sleep and water intake. Review your entries in your private journal, reports and insights."
+        )
+        LegalBlock(
+            "Pregnancy Mode",
+            "Pregnancy Mode provides an approximate pregnancy timeline based on the date you enter. It pauses period predictions and period reminders while it is active. It does not confirm pregnancy or replace medical care."
+        )
+        LegalBlock(
+            "Health guide and reminders",
+            "The Health Guide provides general information for common cycle and wellbeing questions and works offline. Optional period and daily check-in reminders are scheduled on your phone. You can choose reminder times and manage notification sound and vibration in Settings."
+        )
+        LegalBlock(
+            "Privacy and security",
+            "Nivara does not require an account. Your profile, cycle history, symptoms, journal and check-ins are encrypted on your phone using Android Keystore. Nivara does not receive your fingerprint or face data. Your personal wellness records are not uploaded or shared with the developer. An internet connection is used when you choose to contact support or open an external link."
+        )
+        LegalBlock(
+            "Backups and personal controls",
+            "You can create a password-protected backup and restore it when needed. You control your app appearance, sounds, vibration, biometric protection and reminders. You can also delete your saved personal records from Settings."
+        )
+        LegalBlock(
+            "Accessibility",
+            "Nivara is designed with clear labels, simple navigation and screen-reader support to make its features easier to use."
+        )
+        LegalBlock(
+            "Important health information",
+            "Nivara is a personal tracking and information tool, not a medical device or healthcare provider. Cycle and pregnancy dates are estimates. Do not use them for contraception or medical decisions. Speak with a qualified healthcare professional about health concerns."
         )
         LegalBlock("More from Nivara", "Visit the website or connect through social media.", isHeading = true)
         OutlinedButton(
@@ -175,6 +207,7 @@ fun AboutNivaraScreen() {
         ) { Text("Nivara website") }
         SocialProfiles()
         Text("Developed by Kuldeep Kumar Yadav", style = MaterialTheme.typography.bodyMedium)
+        Text("Operated by Kuldeep Digital Services", style = MaterialTheme.typography.bodyMedium)
         Text("© 2026 Kuldeep Kumar Yadav. All rights reserved.", style = MaterialTheme.typography.bodySmall)
     }
 }
