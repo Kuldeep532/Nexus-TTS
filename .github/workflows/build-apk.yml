@@ -13,13 +13,12 @@ on:
           - production_apk_aab
           - compile_and_upload
       store:
-        description: Store to upload to (used only for Compile and Upload)
+        description: Store to upload to (Google Play upload is supported here; use the saved AAB for other stores)
         required: true
         default: google_play
         type: choice
         options:
           - google_play
-          - indus_appstore
       version_name:
         description: App version name
         required: true
@@ -110,7 +109,6 @@ jobs:
           CONFIRM_STORE: ${{ inputs.confirm_store_requirements }}
           CONFIRM_UPLOAD: ${{ inputs.confirm_production }}
           PLAY_SERVICE_ACCOUNT: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
-          INDUS_API_TOKEN: ${{ secrets.INDUS_APP_STORE_API_TOKEN }}
         run: |
           set -euo pipefail
           if [ -z "$STORE_PASSWORD" ]; then
@@ -132,10 +130,6 @@ jobs:
             fi
             if [ "$STORE" = "google_play" ] && [ -z "$PLAY_SERVICE_ACCOUNT" ]; then
               echo "Google Play upload needs the GOOGLE_PLAY_SERVICE_ACCOUNT_JSON secret."
-              exit 1
-            fi
-            if [ "$STORE" = "indus_appstore" ] && [ -z "$INDUS_API_TOKEN" ]; then
-              echo "Indus Appstore upload needs the INDUS_APP_STORE_API_TOKEN secret. The app must already have its first approved/published release there."
               exit 1
             fi
           fi
@@ -225,22 +219,6 @@ jobs:
           track: ${{ inputs.track }}
           status: completed
           releaseName: Nivara ${{ inputs.version_name }}
-
-      - name: Upload AAB to Indus Appstore
-        if: inputs.build_option == 'compile_and_upload' && inputs.store == 'indus_appstore'
-        uses: indusappstore/appstore-release@v1
-        with:
-          file_path: app/build/outputs/bundle/release/app-release.aab
-          file_type: aab
-          package_name: com.nexus.nivara
-          api_token: ${{ secrets.INDUS_APP_STORE_API_TOKEN }}
-          keystore_source: base64
-          keystore_base64: ${{ secrets.NIVARA_KEYSTORE_BASE64 }}
-          keystore_password: ${{ secrets.NIVARA_KEYSTORE_PASSWORD }}
-          key_alias: nivara
-          key_password: ${{ secrets.NIVARA_KEYSTORE_PASSWORD }}
-          keystore_validation: 'true'
-          release_notes: Nivara ${{ inputs.version_name }}
 
       - name: Remove temporary signing files
         if: always()
